@@ -896,11 +896,20 @@ def kendall_tie_tol(tol: float):
 
 
 def permutation_p(pairs: list[tuple[float, float]], clusters: list[str] | None,
-                  estimate=pearson, n_perm: int = N_BOOT) -> tuple[float, float] | None:
+                  estimate=pearson, n_perm: int = N_BOOT, null_out: list | None = None
+                  ) -> tuple[float, float] | None:
     """Two-sided p for r, permuting WHOLE CLUSTERS rather than rows.
 
     Returns `(p, floor)` where `floor` is the smallest p this many permutations
     can produce, `1 / (n_perm + 1)`.
+
+    `null_out`, when given, receives one entry per draw: |r| under that draw, or
+    NaN where r was undefined, so the list stays aligned with the draw index.
+    The family adjudication reads it (see `family_adjust`): two claims with the
+    same row positions and cluster labels receive the SAME permutation stream
+    here, because the stream depends only on the cluster order and sizes, so
+    their null lists are draws of one joint permutation and no second pass is
+    needed. The returned p does not depend on it.
 
     WHY NOT THE ANALYTIC p. The usual t or Fisher p assumes every row is an
     independent draw. In this package the rows are usually not: 9,094 complexes
@@ -961,13 +970,198 @@ def permutation_p(pairs: list[tuple[float, float]], clusters: list[str] | None,
                 trial[pos] = rng.choice(src)
         r = estimate(xs, trial)
         if r is None:
+            if null_out is not None:
+                null_out.append(math.nan)
             continue
+        if null_out is not None:
+            null_out.append(abs(r))
         done += 1
         if abs(r) >= abs(obs):
             hits += 1
     if done < n_perm // 2:
         return None
     return ((hits + 1) / (done + 1), 1.0 / (done + 1))
+
+
+# ── MULTIPLICITY (2026-11-09) ────────────────────────────────────────────────
+# A family of claims, `family = "<name>"`, gets two family-wise adjusted p values beside each member's own p: Holm's step-down
+# (Holm 1979, Scand. J. Statist. 6:65-70), valid under any dependence between the tests, and the Westfall-Young single-step
+# max-statistic p (Westfall and Young 1993, Resampling-Based Multiple Testing, Wiley), which uses the dependence between the
+# tests and so is less conservative when they are correlated. maxT controls the family-wise error when the joint null of the
+# family's statistics does not depend on which hypotheses are true (subset pivotality, Westfall and Young 1993, section 2.8);
+# the shared-outcome permutation (one permutation of the clusters applied to every claim at once) is the design where that
+# holds. Neither changes any claim's verdict. The choices below that are ours, not the sources', are marked as such.
+
+FAMILY_METHODS = ("holm", "maxT")
+
+
+def holm_adjust(ps: list[float | None]) -> list[float | None]:
+    """Holm step-down adjusted p values, in the order given. m is the length of the list: an entry of None (a member with no p)
+    counts as a test that could not reject (our choice, conservative: a member registered in the family before the data stays in
+    m when it turns out untestable) and its adjusted value is None. Sorted ascending, adj_(i) = max over j <= i of
+    min(1, (m - j + 1) p_(j)); tied p values receive the same adjusted value."""
+    m = len(ps)
+    order = sorted(range(m), key=lambda i: (1.0 if ps[i] is None else ps[i], i))
+    out: list[float | None] = [None] * m
+    running = 0.0
+    for rank, i in enumerate(order):
+        p = ps[i]
+        if p is None:
+            continue
+        running = max(running, min(1.0, (m - rank) * p))
+        out[i] = running
+    return out
+
+
+def maxT_adjust(observed: list[float], nulls: list[list[float]]) -> tuple[list[float], int]:
+    """Westfall-Young single-step adjusted p for each member of one block, from null lists aligned by draw.
+
+    `observed[k]` is |r| of member k; `nulls[k][d]` is |r| of member k under draw d (NaN where undefined). A draw counts when every
+    member is defined under it (our choice; with continuous data every draw counts). p_k = (1 + #{d: max_j nulls[j][d] >=
+    observed[k]}) / (n_counted + 1), the add-one estimator `permutation_p` uses, so a block of one returns that claim's own p.
+    Returns the adjusted p values and the number of draws counted."""
+    n_draws = min(len(v) for v in nulls)
+    maxima = []
+    for d in range(n_draws):
+        col = [v[d] for v in nulls]
+        if any(c != c for c in col):
+            continue
+        maxima.append(max(col))
+    maxima.sort()
+    n = len(maxima)
+    return [(1 + n - bisect.bisect_left(maxima, t)) / (n + 1) for t in observed], n
+
+
+def _predicted_side(rel: dict, null: float) -> int | None:
+    """Which side of the null value the claim predicts: +1, -1, 0 (the claim IS the null), or None (it predicts no side)."""
+    rng = rel.get("claimed_range")
+    if rng is not None:
+        try:
+            lo, hi = float(rng[0]), float(rng[1])
+        except (TypeError, ValueError, IndexError):
+            return None
+        if lo == hi == null:
+            return 0
+        if lo >= null:                         # [0.5, 1.0] for a sign test, [0, inf] for a correlation: one side, the null at its edge
+            return 1
+        if hi <= null:
+            return -1
+        return None
+    c = rel.get("claimed")
+    if not isinstance(c, (int, float)) or isinstance(c, bool):
+        return None
+    return 0 if c == null else (1 if c > null else -1)
+
+
+def family_adjust(out: list[dict], rels: list[dict]) -> dict:
+    """Adjust every declared family in place: `p_holm`, `p_maxT`, `family_size` and the family verdict on each member row.
+
+    `out[i]` is the row of `rels[i]`. Rows not in a family are not touched. Returns the per-family summary for the top level."""
+    fams: dict[str, list[int]] = {}
+    for i, rel in enumerate(rels):
+        if isinstance(rel.get("family"), str) and rel["family"]:
+            fams.setdefault(rel["family"], []).append(i)
+    summary: dict[str, dict] = {}
+    for name, idx in fams.items():
+        rows = [out[i] for i in idx]
+        m = len(idx)
+        ps = [r.get("p_value") if isinstance(r.get("p_value"), (int, float)) else None for r in rows]
+        holm = holm_adjust(ps)
+
+        # BLOCKS: members that share one permutation stream (same data, rows, clusters, method, tie_tol and n_perm; see `permutation_p`).
+        blocks: dict[tuple, list[int]] = {}
+        for k, r in enumerate(rows):
+            nul = r.get("_null")
+            if nul is not None and ps[k] is not None:
+                blocks.setdefault(nul[0], []).append(k)
+        # Every member outside a block (no permutation p, or none at all) is a block of its own for the Bonferroni step across
+        # blocks (our choice: maxT is defined within one joint permutation, and the union bound across blocks keeps the
+        # family-wise error at alpha when a family spans several).
+        in_block = {k for ks in blocks.values() for k in ks}
+        n_blocks = len(blocks) + (m - len(in_block))
+        p_within: list[float | None] = [None] * m
+        block_size = [0] * m
+        block_draws = [0] * m
+        for ks in blocks.values():
+            adj, n_counted = maxT_adjust([rows[k]["_null"][2] for k in ks], [rows[k]["_null"][1] for k in ks])
+            for k, a in zip(ks, adj, strict=True):
+                p_within[k], block_size[k], block_draws[k] = a, len(ks), n_counted
+
+        alphas = {rels[i].get("claimed_family_alpha") for i in idx} - {None}
+        methods = {rels[i].get("family_method") for i in idx} - {None}
+        problem = None
+        if len(alphas) > 1:
+            problem = f"members of family {name!r} declare different claimed_family_alpha values {sorted(alphas)}"
+        elif len(methods) > 1:
+            problem = f"members of family {name!r} declare different family_method values {sorted(methods)}"
+        alpha = next(iter(alphas)) if len(alphas) == 1 else None
+        method = next(iter(methods)) if len(methods) == 1 else "holm"
+        if problem is None and alpha is not None and (isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not 0 < alpha < 1):
+            problem = f"claimed_family_alpha = {alpha!r} is not a number between 0 and 1"
+        if problem is None and method not in FAMILY_METHODS:
+            problem = f"family_method = {method!r} is not one of {', '.join(FAMILY_METHODS)}"
+        n_tested = sum(p is not None for p in ps)
+
+        n_rejected = 0
+        for k, r in enumerate(rows):
+            pm = None if p_within[k] is None else min(1.0, p_within[k] * n_blocks)
+            r["family"] = name
+            r["family_size"] = m
+            r["family_n_tested"] = n_tested
+            r["p_holm"] = None if holm[k] is None else round(holm[k], 6)
+            r["p_maxT"] = None if pm is None else round(pm, 6)
+            r["p_maxT_within_block"] = None if p_within[k] is None else round(p_within[k], 6)
+            r["maxT_block_size"] = block_size[k]
+            r["maxT_n_blocks"] = n_blocks
+            r["maxT_draws"] = block_draws[k]
+            r["family_method"] = method
+            r["claimed_family_alpha"] = alpha
+            if ps[k] is not None and p_within[k] is None:
+                r["p_maxT_note"] = "no permutation null for this claim's p (maxT needs one), so only Holm applies to it"
+            fv, fwhy = _family_verdict(rels[idx[k]], r, name, m, n_tested, alpha, method, problem, holm[k], pm)
+            r["family_verdict"], r["family_why"] = fv, fwhy
+            p_adj = holm[k] if method == "holm" else pm
+            if problem is None and alpha is not None and m >= 2 and p_adj is not None and p_adj <= alpha:
+                n_rejected += 1
+        summary[name] = {"family_size": m, "n_tested": n_tested, "maxT_n_blocks": n_blocks, "family_method": method,
+                         "claimed_family_alpha": alpha, "n_null_rejected": n_rejected if alpha is not None and problem is None else None,
+                         "members": [r["id"] or f"{r['x']} ~ {r['y']}" for r in rows], "problem": problem}
+    return summary
+
+
+def _family_verdict(rel: dict, row: dict, name: str, m: int, n_tested: int, alpha, method: str, problem: str | None,
+                    p_holm: float | None, p_maxT: float | None) -> tuple[str, str]:
+    """The family verdict of one member: whether its null of no association is rejected at family-wise alpha, read against the side
+    the claim predicts. Rejected and on the predicted side: agrees. Rejected and on the other side, or rejected when the claim is
+    the null itself (claimed = 0, or 0.5 for a sign test): refuted. Not rejected: unverifiable, never agrees, because failing to
+    reject is not evidence for the null (our mapping onto the three verdicts)."""
+    if problem:
+        return UNVERIFIABLE, problem
+    if m < 2:
+        return UNVERIFIABLE, f"family {name!r} has one member, so there is no multiplicity to adjust for and no family verdict"
+    if n_tested == 0:
+        return UNVERIFIABLE, f"no member of family {name!r} has a p value, so nothing in it can be adjusted"
+    if alpha is None:
+        return UNVERIFIABLE, "no claimed_family_alpha is declared, so the adjusted p values are reported and no family verdict is made"
+    p_adj = p_holm if method == "holm" else p_maxT
+    if p_adj is None:
+        why = ("this claim has no p value" if p_holm is None else
+               "this claim has no permutation null, so it has no maxT p (family_method = \"holm\" would adjudicate it)")
+        return UNVERIFIABLE, why
+    tag = f"{method} p = {p_adj:.4g} over a family of {m} at family-wise alpha {alpha}"
+    if p_adj > alpha:
+        return UNVERIFIABLE, f"{tag}: the null of no association is not rejected, which does not show that it holds"
+    null = 0.5 if rel.get("method") == "sign_test" else 0.0
+    est = row.get("estimate")
+    side = _predicted_side(rel, null)
+    seen = 0 if not isinstance(est, (int, float)) or est == null else (1 if est > null else -1)
+    if side is None:
+        return UNVERIFIABLE, f"{tag}: the null is rejected, but the claim does not predict a side of {null:g}"
+    if side == 0:
+        return REFUTED, f"{tag}: the null of no association, which this claim predicts, is rejected"
+    if seen == side:
+        return AGREES, f"{tag}: the null is rejected, on the side of {null:g} the claim predicts"
+    return REFUTED, f"{tag}: the null is rejected, on the other side of {null:g} from the one the claim predicts"
 
 
 def bootstrap_ci(pairs: list[tuple[float, float]], clusters: list[str] | None,
@@ -1023,15 +1217,16 @@ def _ref(text: str, only: str | None) -> tuple[str, str]:
     return only, text
 
 
-def _paired(rows: list[dict], x: str, y: str, unit: str | None):
+def _paired(rows: list[dict], x: str, y: str, unit: str | None, kept: list[int] | None = None):
     """Rows usable for BOTH columns, kept together, with the cluster label.
 
     Paired deliberately: filtering each column separately would compare
     `x[i]` against `y[j]`, which is a correlation between two different
-    subsets and is not a number about anything.
+    subsets and is not a number about anything. `kept`, when given, receives
+    the index of every row used, which is how two claims are known to share rows.
     """
     pairs, clusters, dropped = [], [], 0
-    for r in rows:
+    for i, r in enumerate(rows):
         try:
             a, b = float(r[x]), float(r[y])
         except (ValueError, KeyError):
@@ -1041,6 +1236,8 @@ def _paired(rows: list[dict], x: str, y: str, unit: str | None):
             dropped += 1               # non-finite is not missing and not a value
             continue
         pairs.append((a, b))
+        if kept is not None:
+            kept.append(i)
         if unit:
             clusters.append(str(r.get(unit, "")))
     return pairs, (clusters if unit else None), dropped
@@ -1216,6 +1413,22 @@ def check(root: Path | str) -> dict:
             estimate = (kendall_tie_tol if rel["method"] == "kendall" else spearman_tie_tol)(float(tie_tol))
             row["tie_tol"] = float(tie_tol)
 
+        # `n_perm` (optional, 2026-11-09): the number of permutation draws for this claim's p, whose floor is 1 / (n_perm + 1).
+        # Absent means N_BOOT and byte-identical behaviour. `family` (optional): the name of the family this claim is adjusted in
+        # (see `family_adjust`). Each is refused when malformed rather than ignored, so a typo cannot fall back to a default unseen.
+        n_perm = rel.get("n_perm")
+        if n_perm is not None:
+            if isinstance(n_perm, bool) or not isinstance(n_perm, int) or n_perm < 1:
+                out.append(verdict(UNVERIFIABLE, f"n_perm = {n_perm!r} is not accepted: it must be a whole number of permutation draws, 1 or more"))
+                continue
+            row["n_perm"] = n_perm
+        fam = rel.get("family")
+        if fam is not None:
+            if not isinstance(fam, str) or not fam:
+                out.append(verdict(UNVERIFIABLE, f"family = {fam!r} is not accepted: it must be a non-empty name"))
+                continue
+            row["family"] = fam
+
         # POOLED METHODS name the unit within which replicates sit with `group`, and it is the unit the bootstrap resamples: a group is one
         # independent draw, its rows are not. A resampling unit that differs from it is refused, naming both, because resampling the rows of
         # a group (or several groups at once) is not the question the claim asks.
@@ -1309,6 +1522,7 @@ def check(root: Path | str) -> dict:
                 f"would assume an independence the data does not have"))
             continue
 
+        kept: list[int] = []                     # row indices behind `pairs`, filled by `_paired` on the correlation path
         if rel["method"] in POOLED_METHODS:
             # ONE (df, SS) PAIR PER GROUP BEFORE THE BOOTSTRAP (see the block above `ESTIMATORS`). Every diagnostic goes on `row` here:
             # `verdict` copies the row, so anything added after `_value_verdict` returns would be lost.
@@ -1399,7 +1613,7 @@ def check(root: Path | str) -> dict:
             row["p_value"] = sign_test_p(sign["n_success"], sign["n_units"])
             row["p_method"] = f"exact two-sided binomial against 0.5 over {sign['n_units']} {unit or 'row'}(s)"
         else:
-            pairs, clusters, dropped = _paired(rows, x, y, unit)
+            pairs, clusters, dropped = _paired(rows, x, y, unit, kept)
             # A COLUMN THAT EXISTS AND IS EMPTY is not the same as a column with
             # few clusters, and the bootstrap cannot tell them apart -- both arrive
             # as "fewer than 3 independent units". The difference matters: one says
@@ -1441,17 +1655,25 @@ def check(root: Path | str) -> dict:
         if rel["method"] == "kendall":
             # tau-b squared is not the variance of anything, so say so on the row rather than leave "R squared" to be read as one.
             row["r_squared_note"] = "tau-b squared, a squared rank correlation; not a share of variance"
-        pp = permutation_p(pairs, clusters, estimate=estimate)
+        draws = n_perm if n_perm is not None else N_BOOT
+        null: list[float] | None = [] if fam is not None else None
+        pp = permutation_p(pairs, clusters, estimate=estimate, n_perm=draws, null_out=null)
         if pp is not None:
             p_val, p_floor = pp
             row |= {"p_value": round(p_val, 6), "p_floor": round(p_floor, 6),
                     "p_at_floor": bool(p_val <= p_floor + 1e-12),
                     "p_method": f"two-sided permutation of {n_eff} "
-                                f"{unit or 'row'}(s), {N_BOOT} draws"
+                                f"{unit or 'row'}(s), {draws} draws"
                                 if unit else
                                 f"two-sided permutation of {n_eff} rows, "
-                                f"{N_BOOT} draws (NO resampling unit declared, "
+                                f"{draws} draws (NO resampling unit declared, "
                                 f"so this p assumes the rows are independent)"}
+            if null is not None:
+                # PRIVATE, stripped before `check` returns: the block key (claims with equal keys received the same permutation
+                # stream), the aligned null |r| per draw, and the observed |r|.
+                block = (xd, yd, str(rel.get("join", "")), unit or "", rel["method"], row.get("tie_tol"), draws,
+                         tuple(kept), tuple(clusters) if clusters is not None else None)
+                row["_null"] = (block, null, abs(r))
         else:
             row["p_value"] = None
             row["p_method"] = "permutation undefined on these pairs"
@@ -1510,6 +1732,14 @@ def check(root: Path | str) -> dict:
                     + ". This is reported beside the estimate and does not change its verdict.")
         r_["why"] = r_["why"] + note
 
+    # FAMILIES (2026-11-09): adjusted p values and a family verdict on the member rows, after every claim has its own verdict,
+    # which this does not change. Nothing is added to a row outside a family, and `families` appears only when one is declared.
+    rels_all = ctx.get("relationships", [])
+    assert len(rels_all) == len(out), "one row per declared relationship"
+    families = family_adjust(out, rels_all)
+    for r_ in out:
+        r_.pop("_null", None)
+
     # `res`, not `r` — `r` is the correlation coefficient forty lines up, and
     # binding one name to a float and then to a result row in one function is
     # how a reader (and a type checker) loses track of which is which.
@@ -1536,7 +1766,7 @@ def check(root: Path | str) -> dict:
             "unverifiable": sum(1 for res in unspecified if res["verdict"] == UNVERIFIABLE),
         }
 
-    return {"project": ctx["project"]["name"],
+    result = {"project": ctx["project"]["name"],
             # WHICH CHECKER AND WHICH DECLARATION produced these verdicts (first 16 hex of sha256).
             "relate_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16],
             "context_sha256": hashlib.sha256((root / "context.toml").read_bytes()).hexdigest()[:16],
@@ -1556,6 +1786,9 @@ def check(root: Path | str) -> dict:
             # rather than left to be counted out of the rows.
             "any_unverifiable": any(res["verdict"] == UNVERIFIABLE
                                     for res in out)}
+    if families:
+        result["families"] = families
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1585,6 +1818,13 @@ def main(argv: list[str] | None = None) -> int:
         if bits:
             print(f"          {r['id'] or r['x'] + ' ~ ' + r['y']}: "
                   + ";  ".join(bits) + f"  [{r.get('p_method', '')}]")
+    for name, fam in d.get("families", {}).items():
+        print(f"  family {name!r}: {fam['family_size']} claim(s), {fam['n_tested']} with a p, {fam['family_method']} decides"
+              + (f", alpha {fam['claimed_family_alpha']}: {fam['n_null_rejected']} null(s) rejected" if fam["n_null_rejected"] is not None else ""))
+        for r in d["relationships"]:
+            if r.get("family") == name:
+                print(f"          {r['id'] or r['x'] + ' ~ ' + r['y']}: p_holm = {r['p_holm']}, p_maxT = {r['p_maxT']}  "
+                      f"-> family {r['family_verdict']}")
     missing = d.get("claims_without_a_figure", [])
     if missing:
         print(f"  {len(missing)} of {len(d['relationships'])} claim(s) name no "
