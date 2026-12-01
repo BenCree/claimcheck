@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import base64
 import html
+import http.server
 import json
 import os
 import platform
@@ -331,7 +332,7 @@ def render(root: Path | str) -> str:
     }).replace("</", "<\\/")
 
     llm_panel = (
-        "<h2>Connect Your LLM / Experiment Advisor</h2>"
+        "<h2 id='sec-llm'>Connect Your LLM / Experiment Advisor</h2>"
         "<section class='card'>"
         "<div class='sub'>Connect any OpenAI-compatible LLM (local Ollama, vLLM, LM Studio, OpenAI, OpenRouter) "
         "directly from this page, or connect your agent via MCP (<code>python -m claimcheck.mcp_server .</code>) "
@@ -365,6 +366,34 @@ def render(root: Path | str) -> str:
         "</pre></details>"
         "</section>"
         f"<script>const CC_STATE={llm_context};"
+        "function ccCopy(text,label){"
+        "const fb=document.getElementById('step-feedback');"
+        "if(navigator.clipboard&&navigator.clipboard.writeText){"
+        "navigator.clipboard.writeText(text).then(()=>{fb.textContent='Copied '+label+' to clipboard.';})"
+        ".catch(()=>{fb.textContent='Select and copy '+label+' below.';});"
+        "}else{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);"
+        "ta.select();try{document.execCommand('copy');fb.textContent='Copied '+label+' to clipboard.';}"
+        "catch(_){fb.textContent='Select and copy '+label+' below.';}document.body.removeChild(ta);}}"
+        "document.getElementById('btn-step-1').addEventListener('click',()=>{"
+        "ccCopy(document.getElementById('mcp-json-block').textContent,'MCP JSON config');"
+        "document.getElementById('panel-step-1').scrollIntoView({behavior:'smooth'});});"
+        "document.getElementById('btn-copy-mcp').addEventListener('click',()=>{"
+        "ccCopy(document.getElementById('mcp-json-block').textContent,'MCP JSON config');});"
+        "document.getElementById('btn-copy-agy').addEventListener('click',()=>{"
+        "ccCopy(document.getElementById('agy-cmd-block').textContent,'agy mcp add command');});"
+        "document.getElementById('btn-step-2').addEventListener('click',()=>{"
+        "const el=document.getElementById('panel-step-2')||document.getElementById('sec-mcp');"
+        "el.scrollIntoView({behavior:'smooth'});"
+        "document.getElementById('step-feedback').textContent='Showing allowed experiment procedures.';});"
+        "document.getElementById('btn-step-3').addEventListener('click',()=>{"
+        "document.getElementById('sec-llm').scrollIntoView({behavior:'smooth'});"
+        "const pr=document.getElementById('cc-prompt');pr.focus();"
+        "document.getElementById('step-feedback').textContent='Jumped to LLM / Experiment Advisor.';});"
+        "document.getElementById('btn-step-4').addEventListener('click',()=>{"
+        "const el=document.getElementById('sec-claims')||document.getElementById('sec-empty')||document.getElementById('sec-mcp');"
+        "el.scrollIntoView({behavior:'smooth'});"
+        "document.getElementById('step-feedback').textContent='Showing adjudicated claims and figures.';});"
+        "document.getElementById('btn-refresh').addEventListener('click',()=>{location.reload();});"
         "document.getElementById('cc-ask').addEventListener('click',async()=>{"
         "const st=document.getElementById('cc-status'),out=document.getElementById('cc-reply');"
         "const url=document.getElementById('cc-url').value.trim();"
@@ -396,33 +425,48 @@ def render(root: Path | str) -> str:
             }
         }
     }, indent=2)
+    agy_cmd = f"agy mcp add claimcheck -- env PYTHONPATH={repo_root} python -m claimcheck.mcp_server {root}"
     mcp_banner = (
-        "<h2>MCP Operator Loop (How Experiments Populate This Dashboard)</h2>"
+        "<h2 id='sec-mcp'>MCP Operator Loop (Click Any Step)</h2>"
         "<section class='card'>"
         "<div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px'>"
-        "<span class='badge v-agrees'>1. CONNECT YOUR LLM VIA MCP</span>"
+        "<button type='button' id='btn-step-1'>1. CONNECT YOUR LLM VIA MCP</button>"
         "<span>-&gt;</span>"
-        "<span class='badge v-agrees'>2. LLM CALLS ALLOWED PROCEDURES"
+        "<button type='button' id='btn-step-2'>2. ALLOWED PROCEDURES"
         + (" (roll_dice, get_dice_statistics)" if has_dice_lab else "")
-        + "</span>"
+        + "</button>"
         "<span>-&gt;</span>"
-        "<span class='badge v-agrees'>3. LLM REGISTERS CLAIMS &amp; RUNS SNAKEMAKE</span>"
+        "<button type='button' id='btn-step-3'>3. REGISTER CLAIMS &amp; RUN SNAKEMAKE</button>"
         "<span>-&gt;</span>"
-        "<span class='badge v-agrees'>4. CLAIMS, FIGURES &amp; GRAPH APPEAR HERE</span>"
-        "<button type='button' onclick='location.reload()' style='margin-left:auto'>[REFRESH DASHBOARD]</button>"
+        "<button type='button' id='btn-step-4'>4. VIEW CLAIMS, FIGURES &amp; GRAPH</button>"
+        "<button type='button' id='btn-refresh' style='margin-left:auto'>[REFRESH DASHBOARD]</button>"
         "</div>"
-        + ("<div class='sub'><strong>Allowed experiment procedures in this lab:</strong> "
-           "<code>claimcheck_roll_dice</code> (max 3 dice per call out of 10) and "
-           "<code>claimcheck_get_dice_statistics</code>. Every claim, figure, and ontology triple is then "
-           "created by your LLM via <code>claimcheck_register_claim</code> + <code>claimcheck_run_snakemake</code>.</div>"
+        "<div id='step-feedback' class='sub' style='margin-bottom:8px'>Click a step above to copy the MCP config, inspect allowed procedures, or jump to the LLM advisor.</div>"
+        "<div id='panel-step-1'>"
+        "<div class='sub'>Paste into your MCP client (Antigravity, Claude Desktop, Claude Code, Cursor):</div>"
+        f"<pre id='mcp-json-block' style='margin:6px 0;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:8px'>{html.escape(mcp_cfg)}</pre>"
+        "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px'>"
+        "<button type='button' id='btn-copy-mcp'>[COPY MCP JSON]</button>"
+        "<button type='button' id='btn-copy-agy'>[COPY AGY MCP CMD]</button>"
+        "</div>"
+        f"<pre id='agy-cmd-block' style='margin:4px 0 8px;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:6px 8px'>{html.escape(agy_cmd)}</pre>"
+        "</div>"
+        + ("<div id='panel-step-2' style='border-top:1px solid var(--line);padding-top:8px;margin-top:8px'>"
+           "<div class='sub'><strong>Allowed experiment procedures in this lab (only these two):</strong></div>"
+           "<pre style='margin:6px 0 0;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:8px'>"
+           "1) claimcheck_roll_dice(die_ids=['die_01','die_02','die_03'], n_sessions=60, rolls_per_session=10, surface='felt', out_csv='data/b1.csv')\n"
+           "   -> enforces instrument limit: at most 3 dice per call out of die_01..die_10; surfaces: 'felt' or 'glass'.\n"
+           "2) claimcheck_get_dice_statistics(csv_path='data/b1.csv')\n"
+           "   -> descriptive counts and means only (not verdicts).\n"
+           "3) claimcheck_register_claim(toml_block='[[datasets]] ... [[relationships]] ...')\n"
+           "4) claimcheck_run_snakemake(target='all')  -> adjudicates claims, draws 1 figure/claim, updates graph.ttl &amp; dashboard.html."
+           "</pre></div>"
            if has_dice_lab else "")
-        + "<div class='sub' style='margin-top:6px'>Paste this into your MCP client (Antigravity, Claude Desktop, Claude Code, Cursor):</div>"
-        f"<pre style='margin:6px 0 0;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:8px'>{html.escape(mcp_cfg)}</pre>"
-        "</section>"
+        + "</section>"
     )
 
     empty_banner = (
-        "<section class='card'><div class='nofig'>[WAITING FOR YOUR LLM VIA MCP] "
+        "<section class='card' id='sec-empty'><div class='nofig'>[WAITING FOR YOUR LLM VIA MCP] "
         "No experiments have been run yet. Connect your LLM to the MCP server above so it can call "
         + ("<code>claimcheck_roll_dice</code> and <code>claimcheck_get_dice_statistics</code>, " if has_dice_lab else "")
         + "register claims with <code>claimcheck_register_claim</code>, and run <code>claimcheck_run_snakemake</code>. "
@@ -449,7 +493,7 @@ def render(root: Path | str) -> str:
         f"</div>"
         + mcp_banner
         + empty_banner
-        + ("<h2>Claims Summary</h2>"
+        + ("<h2 id='sec-claims'>Claims Summary</h2>"
            "<table><thead><tr>"
            "<th>Claim</th><th>Method</th><th>Claimed</th><th>Estimate</th><th>95% CI</th>"
            "<th>Unit (N)</th><th>p</th><th>R2</th><th>Verdict</th>"
@@ -482,16 +526,52 @@ def open_dashboard(path: Path | str) -> bool:
     return bool(webbrowser.open(uri))
 
 
+def serve_dashboard(root: Path | str, port: int = 8765, open_browser: bool = False) -> None:
+    """Serve a live-rebuilding dashboard over HTTP on 127.0.0.1 so [REFRESH DASHBOARD] always shows fresh results."""
+    exp_root = Path(root).resolve()
+
+    class _Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            body = render(exp_root).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format, *args):  # noqa: A002
+            return
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), _Handler)
+    actual_port = server.server_address[1]
+    url = f"http://127.0.0.1:{actual_port}/"
+    print(f"live dashboard -> {url} (Ctrl+C to stop)")
+    if open_browser and not (sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))):
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m claimcheck.dashboard",
-                                 description="Build a self-contained HTML dashboard (one figure per claim).")
+                                 description="Build or serve a self-contained HTML dashboard (one figure per claim).")
     ap.add_argument("root", type=Path, help="experiment directory containing results/claims.json")
     ap.add_argument("output", type=Path, nargs="?", help="output HTML path (default: <root>/results/dashboard.html)")
     ap.add_argument("--open", dest="do_open", action="store_true",
                     help="open the built dashboard in the default browser when a display is available")
+    ap.add_argument("--serve", action="store_true",
+                    help="serve a live-rebuilding dashboard over http://127.0.0.1:<port>/")
+    ap.add_argument("--port", type=int, default=8765, help="port for --serve (default: 8765)")
     a = ap.parse_args(argv)
     out = build(a.root, a.output)
     print(f"dashboard -> {out}")
+    if a.serve:
+        serve_dashboard(a.root, port=a.port, open_browser=a.do_open)
+        return 0
     if a.do_open:
         opened = open_dashboard(out)
         if not opened:
