@@ -95,25 +95,26 @@ class Problem(dict):
     """One finding, as a plain dict so it serialises without ceremony."""
 
 
-def _headers(root: Path, spec: dict) -> tuple[set, list, list]:
-    """(columns, files present, files missing) for one declared dataset, reading headers only."""
+def _headers(root: Path, spec: dict) -> tuple[set, list, list, list]:
+    """(columns, files present, files missing, files unreadable) for one declared dataset, reading headers only."""
     cols: set = set()
-    present, missing = [], []
+    present, missing, unreadable = [], [], []
     for rel in spec.get("files", []) or []:
         p = root / rel
         if not p.is_file():
             missing.append(rel)
             continue
-        present.append(rel)
         if not p.stat().st_size:
+            present.append(rel)
             continue
         try:
             with p.open(newline="", encoding="utf-8-sig") as fh:
                 head = next(csv.reader(fh), [])
             cols |= {c.strip() for c in head if c.strip()}
-        except Exception as exc:                                                # noqa: BLE001
-            missing.append(f"{rel} (unreadable: {type(exc).__name__}: {exc})")
-    return cols, present, missing
+            present.append(rel)
+        except (OSError, UnicodeDecodeError, csv.Error) as exc:
+            unreadable.append(f"{rel} (unreadable: {type(exc).__name__}: {exc})")
+    return cols, present, missing, unreadable
 
 
 def validate(root: Path | str) -> dict:
@@ -136,6 +137,7 @@ def validate(root: Path | str) -> dict:
     for rel in rels:
         cid = str(rel.get("id", "<no id>"))
         datasets_used: set = set()
+        key_dataset: dict[str, str] = {}
 
         for key in COLUMN_KEYS:
             text = rel.get(key)
@@ -152,13 +154,19 @@ def validate(root: Path | str) -> dict:
             else:
                 did, _, col = text.partition(".")
             datasets_used.add(did)
+            key_dataset[key] = did
             if did not in specs:
                 problems.append(Problem(
                     claim=cid, key=key, code=ERROR, category=NO_DATASET, name=did, detail=(
                         f"names dataset {did!r}, which is not declared. Declared: "
                         f"{', '.join(sorted(specs)) or 'none'}")))
                 continue
-            cols, present, missing = info[did]
+            cols, present, missing, unreadable = info[did]
+            if not present and unreadable:
+                problems.append(Problem(
+                    claim=cid, key=key, code=ERROR, category="unreadable", name=col, detail=(
+                        f"dataset {did!r} could not be read: {', '.join(unreadable)}")))
+                continue
             if not present:
                 problems.append(Problem(
                     claim=cid, key=key, code=PENDING, detail=(
@@ -176,14 +184,20 @@ def validate(root: Path | str) -> dict:
             unit = rel.get(key)
             if not isinstance(unit, str) or not unit:
                 continue
-            look = sorted(datasets_used) or sorted(specs)
-            anywhere, any_present, pend = False, False, []
+            if key in ("y_resampling_unit", "offset") and "y" in key_dataset:
+                look = [key_dataset["y"]]
+            else:
+                look = sorted(datasets_used) or sorted(specs)
+            anywhere, any_present, pend, unread = False, False, [], []
             for did in look:
                 if did not in specs:
                     continue
-                cols, present, missing = info[did]
+                cols, present, missing, unreadable = info[did]
                 if not present:
-                    pend.append(did)
+                    if unreadable:
+                        unread.extend(unreadable)
+                    else:
+                        pend.append(did)
                     continue
                 any_present = True
                 if unit in cols:
@@ -192,9 +206,15 @@ def validate(root: Path | str) -> dict:
             if anywhere:
                 continue
             if not any_present:
-                problems.append(Problem(
-                    claim=cid, key=key, code=PENDING, detail=(
-                        f"{unit!r} cannot be checked: no file on disk yet for {', '.join(pend)}")))
+                if unread:
+                    problems.append(Problem(
+                        claim=cid, key=key, code=ERROR, category="unreadable", name=unit, detail=(
+                            f"{unit!r} cannot be checked because dataset file could not be read: "
+                            f"{', '.join(unread)}")))
+                else:
+                    problems.append(Problem(
+                        claim=cid, key=key, code=PENDING, detail=(
+                            f"{unit!r} cannot be checked: no file on disk yet for {', '.join(pend)}")))
                 continue
             # The near miss is suggested here as well as on a column key, because the commonest form of
             # this error in the corpus is exactly a near miss: `case` against a column named `case_id`,

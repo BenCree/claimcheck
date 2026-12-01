@@ -117,13 +117,17 @@ class Host:
                 found.append((st.st_mtime, size, path))
             return found
         script = ('compgen -G "$1" | while IFS= read -r f; do '
+                  '[ -e "$f" ] || continue; '
                   'if [ -d "$f" ]; then s=0; [ -n "$(ls -A "$f")" ] && s=1; else s=$(stat -c %s "$f"); fi; '
                   'echo "$(stat -c %Y "$f") $s $f"; done; true')
         out = []
         for line in self._sh(script, pattern).splitlines():
             parts = line.split(" ", 2)
             if len(parts) == 3:
-                out.append((float(parts[0]), int(parts[1]), parts[2]))
+                try:
+                    out.append((float(parts[0]), int(parts[1]), parts[2]))
+                except ValueError:
+                    continue
         return out
 
     def tail(self, path: str, n: int = TAIL_LINES):
@@ -336,7 +340,7 @@ def watch_command(host: Host, command, expect, early, *, log, after=AFTER_S, sin
     if rc == 0:
         text = Path(log).read_text(errors="replace")
         found = next((m for rx in SUBMITTED for m in [rx.search(text)] if m), None)
-        if found is None and Path(command[0]).name == "sbatch" and "--parsable" in command:
+        if found is None and "--parsable" in command and any(Path(tok).name == "sbatch" for tok in command):
             found = re.match(r"\s*(\d+)", text)
         if found:
             report = watch_slurm(host, found.group(1), expect, early, after=max(after - (clock() - start), 0), since=since,

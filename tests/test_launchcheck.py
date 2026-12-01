@@ -275,6 +275,24 @@ def test_the_remote_listing_finds_files_with_spaces_and_sizes(tmp_path):
     assert abs(host.now() - time.time()) < 5
 
 
+def test_remote_listing_skips_broken_symlinks(tmp_path):
+    (tmp_path / "good.json").write_text("ok")
+    os.symlink(tmp_path / "does_not_exist", tmp_path / "broken.json")
+    host = lc.Host("anywhere", runner=as_if_remote)
+    found = {os.path.basename(p): s for _m, s, p in host.files(f"{tmp_path}/*.json")}
+    assert found == {"good.json": 2}
+
+
+def test_ssh_sbatch_parsable_is_followed_to_the_scheduler(tmp_path):
+    fake_ssh = tmp_path / "ssh"
+    fake_ssh.write_text("#!/usr/bin/env bash\necho 54321\n")
+    fake_ssh.chmod(0o755)
+    host = FakeHost([task("54321", state="COMPLETED")], files={"/w/out": [(100.0, 10, "/w/out")]})
+    rep = lc.watch_command(host, [str(fake_ssh), "thira", "sbatch", "--parsable", "run.sbatch"],
+                           ["/w/out"], [], log=tmp_path / "s.log", after=1, since=50.0, sleep=lambda _: None)
+    assert rep["verdict"] == "ok" and rep["job"]["kind"] == "slurm" and rep["job"]["id"] == "54321"
+
+
 def test_a_remote_command_that_fails_is_unanswerable():
     host = lc.Host("anywhere", runner=lambda command, timeout: (255, "ssh: connect to host failed"))
     with pytest.raises(lc.Unanswerable, match="connect to host failed"):

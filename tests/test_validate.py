@@ -210,4 +210,45 @@ def test_an_unreadable_csv_is_reported_and_does_not_stop_the_sweep(tmp_path):
     d = _ctx(tmp_path)
     (d / "data" / "pairs.csv").write_bytes(b"\xff\xfe\x00bad")
     r = V.validate(d)
-    assert isinstance(r["n_errors"], int), "it must return a result rather than raise"
+    assert r["n_errors"] >= 1
+    assert all(p.get("category") == "unreadable" for p in r["problems"] if p["code"] == V.ERROR)
+    assert any("unreadable" in p["detail"] for p in r["problems"])
+
+
+def test_empty_join_is_unverifiable_and_not_a_spec_error(tmp_path):
+    """A zero-overlap join between two valid datasets is unverifiable, not a missing-column spec error."""
+    from claimcheck import relate as R
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "a.csv").write_text("k,x,u\nk1,1.0,u1\nk2,2.0,u2\n")
+    (tmp_path / "data" / "b.csv").write_text("k,y\nk3,3.0\nk4,4.0\n")
+    (tmp_path / "context.toml").write_text(
+        '[project]\nname = "empty_join"\n\n'
+        '[[datasets]]\nid = "a"\norigin = "computed"\nlevel = "real"\nfiles = ["data/a.csv"]\n\n'
+        '[[datasets]]\nid = "b"\norigin = "computed"\nlevel = "real"\nfiles = ["data/b.csv"]\n\n'
+        '[[variables]]\ndataset = "a"\nname = "x"\nunit = "1"\n\n'
+        '[[variables]]\ndataset = "b"\nname = "y"\nunit = "1"\n\n'
+        '[[relationships]]\nid = "R1"\nx = "a.x"\ny = "b.y"\njoin = "k"\n'
+        'kind = "correlation"\nmethod = "spearman"\nclaimed = 0.5\nresampling_unit = "u"\n'
+    )
+    got = R.check(tmp_path)
+    assert got["n_spec_errors"] == 0
+    assert got["relationships"][0]["verdict"] == "unverifiable"
+    assert R.main([str(tmp_path), str(tmp_path / "out.json")]) == 0
+
+
+def test_y_resampling_unit_and_offset_are_checked_against_y_dataset(tmp_path):
+    """For stratified_dF, y_resampling_unit and offset must live in y's dataset, not x's."""
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "frames.csv").write_text("rep,well,only_in_x\n1,0,0.0\n")
+    (tmp_path / "data" / "deltas.csv").write_text("inc,delta\n1,0.5\n")
+    (tmp_path / "context.toml").write_text(
+        '[project]\nname = "strat"\n\n'
+        '[[datasets]]\nid = "frames"\norigin = "computed"\nlevel = "real"\nfiles = ["data/frames.csv"]\n\n'
+        '[[datasets]]\nid = "deltas"\norigin = "computed"\nlevel = "real"\nfiles = ["data/deltas.csv"]\n\n'
+        '[[relationships]]\nid = "S1"\nx = "frames.well"\ny = "deltas.delta"\n'
+        'kind = "value"\nmethod = "stratified_dF"\nclaimed = 0.0\nkT = 0.59\n'
+        'resampling_unit = "rep"\ny_resampling_unit = "only_in_x"\noffset = "only_in_x"\n'
+    )
+    r = V.validate(tmp_path)
+    keys = {p["key"] for p in r["problems"] if p["code"] == V.ERROR}
+    assert keys == {"y_resampling_unit", "offset"}

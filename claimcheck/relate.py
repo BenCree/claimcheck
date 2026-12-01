@@ -2207,7 +2207,8 @@ def check(root: Path | str) -> dict:
             out.append(verdict(
                 UNVERIFIABLE,
                 f"no dataset with id {', '.join(repr(u) for u in unknown)}. "
-                f"Known: {', '.join(sorted(sets))}"))
+                f"Known: {', '.join(sorted(sets))}",
+                spec_error=True, spec_error_key="dataset"))
             continue
 
         if rel["method"] in STRATIFIED_METHODS:
@@ -2232,12 +2233,19 @@ def check(root: Path | str) -> dict:
                 out.append(verdict(UNVERIFIABLE, bad_key))
                 continue
             xrows, yrows = sets[xd]["rows"], sets[yd]["rows"]
-            missing = ([f"{xd}.{x}"] if not xrows or x not in xrows[0] else []) + ([f"{yd}.{y}"] if not yrows or y not in yrows[0] else [])
+            missing = ([f"{xd}.{x}"] if xrows and x not in xrows[0] else []) + ([f"{yd}.{y}"] if yrows and y not in yrows[0] else [])
             missing += [f"{xd}.{unit} (resampling_unit)"] if unit and xrows and unit not in xrows[0] else []
             missing += [f"{yd}.{yunit} (y_resampling_unit)"] if yunit and yrows and yunit not in yrows[0] else []
             if missing:
                 out.append(verdict(UNVERIFIABLE, f"the data has no column {', '.join(missing)}",
                                    spec_error=True, spec_error_key="x_or_y"))
+                continue
+            if off and yrows and off not in yrows[0]:
+                out.append(verdict(UNVERIFIABLE, f"offset = {off!r} is not a column of y's dataset ({yd})",
+                                   spec_error=True, spec_error_key="offset"))
+                continue
+            if not xrows or not yrows:
+                out.append(verdict(UNVERIFIABLE, f"the data has no rows in {', '.join(d for d, r in ((xd, xrows), (yd, yrows)) if not r)}"))
                 continue
             undeclared = [c for (d_, c) in ((xd, x), (yd, y)) if declared.get((d_, c), {}).get("unit") is None]
             if undeclared:
@@ -2292,9 +2300,16 @@ def check(root: Path | str) -> dict:
                 continue
             rows = [{**r_, **l_} for l_, r_ in pairs_rows]
 
+        # An empty table or 0-coverage join has no rows to adjudicate, which is an unverifiable
+        # outcome rather than a missing-column specification error.
+        if not rows:
+            out.append(verdict(UNVERIFIABLE,
+                               f"the data has no rows after joining {xd} and {yd}" if xd != yd
+                               else f"the data has no rows in {xd}"))
+            continue
         # The baseline column is checked here with the other two, not beside it: a third column present in the declaration and
         # absent from the file is the same failure as a missing `y`, and it has to report itself as one.
-        absent = [c for c in (x, y) + ((second,) if second else ()) if not rows or c not in rows[0]]
+        absent = [c for c in (x, y) + ((second,) if second else ()) if c not in rows[0]]
         if absent:
             out.append(verdict(UNVERIFIABLE,
                                f"the data has no column {', '.join(absent)}",
