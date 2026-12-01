@@ -161,6 +161,14 @@ def render(root: Path | str) -> str:
     belief_path = root / "results" / "belief.json"
     belief = json.loads(belief_path.read_text()) if belief_path.is_file() else None
 
+    proposals_path = root / "results" / "proposals.json"
+    proposals_doc = json.loads(proposals_path.read_text()) if proposals_path.is_file() else None
+    if proposals_doc is None:
+        from claimcheck import propose as _propose
+        proposals_list = _propose.extract_questions(root)
+    else:
+        proposals_list = proposals_doc.get("questions") or []
+
     project = html.escape(str(claims.get("project", root.name)))
     verdicts = claims.get("verdicts") or {}
     rels = claims.get("relationships") or []
@@ -232,6 +240,43 @@ def render(root: Path | str) -> str:
             f"</div></section>"
         )
 
+    proposals_section = ""
+    if proposals_list:
+        q_cards: list[str] = []
+        for q in proposals_list:
+            ans = q.get("answer")
+            if ans:
+                ans_html = (
+                    f"<div style='border-left:2px solid var(--ok);padding-left:10px'>"
+                    f"<div><strong>Proposed experiment</strong> "
+                    f"<span class='sub'>({html.escape(str(ans.get('answered_by', 'operator')))}, "
+                    f"{html.escape(str(ans.get('answered_at', '')))})</span></div>"
+                    f"<div>{html.escape(str(ans.get('proposed_experiment', '')))}</div>"
+                    + (f"<div class='sub'>Expected cost: {html.escape(str(ans['expected_cost']))}</div>" if ans.get("expected_cost") else "")
+                    + (f"<pre style='margin:6px 0 0;white-space:pre-wrap;font-size:12px;color:var(--fg)'>{html.escape(str(ans['next_claim_toml']))}</pre>"
+                       if ans.get("next_claim_toml") else "")
+                    + "</div>"
+                )
+                status_badge = "<span class='badge v-agrees'>answered</span>"
+            else:
+                ans_html = (
+                    "<div class='nofig'>Unanswered. Run <code>python -m claimcheck.propose . --llm</code> "
+                    "or connect an MCP agent via <code>python -m claimcheck.mcp_server .</code> to write an answer beside this question.</div>"
+                )
+                status_badge = "<span class='badge v-unverifiable'>open</span>"
+            q_cards.append(
+                f"<section class='card'>"
+                f"<div class='card-head'>"
+                f"<span class='cid'>{html.escape(str(q.get('id', '')))} "
+                f"<span class='sub'>[{html.escape(str(q.get('kind', '')))}]</span></span>"
+                f"{status_badge}</div>"
+                f"<div class='card-grid'>"
+                f"<div><strong>Question</strong><div>{html.escape(str(q.get('question', '')))}</div></div>"
+                f"<div>{ans_html}</div>"
+                f"</div></section>"
+            )
+        proposals_section = "<h2>Open Questions and Proposed Experiments</h2>" + "".join(q_cards)
+
     belief_section = ""
     if belief is not None:
         belief_section = (
@@ -252,6 +297,7 @@ def render(root: Path | str) -> str:
         f"<span class='v-refuted'>REFUTED: {verdicts.get('refuted', 0)}</span>"
         f"<span class='v-unverifiable'>UNVERIFIABLE: {verdicts.get('unverifiable', 0)}</span>"
         f"<span>SPEC ERRORS: {n_spec}</span>"
+        f"<span>OPEN QUESTIONS: {len(proposals_list)}</span>"
         f"<span>RELATE: {html.escape(str(claims.get('relate_sha256', '-')))}</span>"
         f"<span>CONTEXT: {html.escape(str(claims.get('context_sha256', '-')))}</span>"
         f"</div>"
@@ -264,6 +310,7 @@ def render(root: Path | str) -> str:
         + "</tbody></table>"
         "<h2>Claims, One Per Figure</h2>"
         + "".join(cards)
+        + proposals_section
         + belief_section
         + "</div></body></html>\n"
     )
