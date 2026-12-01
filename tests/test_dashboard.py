@@ -115,7 +115,7 @@ def test_dashboard_cli_open_calls_webbrowser_when_display_present(tmp_path, monk
 def test_dashboard_step_and_copy_controls_are_clickable_buttons(tmp_path):
     root = _fixture(tmp_path, with_figures=True)
     text = D.build(root).read_text()
-    for btn_id in ("btn-step-1", "btn-step-2", "btn-step-3", "btn-step-4", "btn-copy-mcp", "btn-copy-agy", "btn-refresh", "cc-ask"):
+    for btn_id in ("btn-step-1", "btn-step-2", "btn-step-3", "btn-step-4", "btn-copy-claude", "btn-copy-mcp", "btn-copy-agy", "btn-refresh", "cc-ask"):
         assert f"id='{btn_id}'" in text, f"missing button {btn_id}"
         assert f"getElementById('{btn_id}').addEventListener('click'" in text, f"missing click handler for {btn_id}"
     assert "1. CONNECT YOUR LLM VIA MCP</button>" in text

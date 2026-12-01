@@ -377,6 +377,8 @@ def render(root: Path | str) -> str:
         "document.getElementById('btn-step-1').addEventListener('click',()=>{"
         "ccCopy(document.getElementById('mcp-json-block').textContent,'MCP JSON config');"
         "document.getElementById('panel-step-1').scrollIntoView({behavior:'smooth'});});"
+        "document.getElementById('btn-copy-claude').addEventListener('click',()=>{"
+        "ccCopy(document.getElementById('claude-cmd-block').textContent,'Claude MCP command');});"
         "document.getElementById('btn-copy-mcp').addEventListener('click',()=>{"
         "ccCopy(document.getElementById('mcp-json-block').textContent,'MCP JSON config');});"
         "document.getElementById('btn-copy-agy').addEventListener('click',()=>{"
@@ -425,6 +427,7 @@ def render(root: Path | str) -> str:
             }
         }
     }, indent=2)
+    claude_cmd = f"claude mcp add claimcheck --env PYTHONPATH={repo_root} -- python -m claimcheck.mcp_server {root}"
     agy_cmd = f"agy mcp add claimcheck -- env PYTHONPATH={repo_root} python -m claimcheck.mcp_server {root}"
     mcp_banner = (
         "<h2 id='sec-mcp'>MCP Operator Loop (Click Any Step)</h2>"
@@ -443,13 +446,16 @@ def render(root: Path | str) -> str:
         "</div>"
         "<div id='step-feedback' class='sub' style='margin-bottom:8px'>Click a step above to copy the MCP config, inspect allowed procedures, or jump to the LLM advisor.</div>"
         "<div id='panel-step-1'>"
-        "<div class='sub'>Paste into your MCP client (Antigravity, Claude Desktop, Claude Code, Cursor):</div>"
+        "<div class='sub'><strong>Claude Code (run this in your terminal):</strong></div>"
+        f"<pre id='claude-cmd-block' style='margin:4px 0 8px;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:6px 8px'>{html.escape(claude_cmd)}</pre>"
+        "<div class='sub'><strong>Antigravity CLI (or paste JSON below into Claude Desktop / Cursor):</strong></div>"
+        f"<pre id='agy-cmd-block' style='margin:4px 0 8px;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:6px 8px'>{html.escape(agy_cmd)}</pre>"
         f"<pre id='mcp-json-block' style='margin:6px 0;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:8px'>{html.escape(mcp_cfg)}</pre>"
         "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px'>"
-        "<button type='button' id='btn-copy-mcp'>[COPY MCP JSON]</button>"
+        "<button type='button' id='btn-copy-claude'>[COPY CLAUDE MCP CMD]</button>"
         "<button type='button' id='btn-copy-agy'>[COPY AGY MCP CMD]</button>"
+        "<button type='button' id='btn-copy-mcp'>[COPY MCP JSON]</button>"
         "</div>"
-        f"<pre id='agy-cmd-block' style='margin:4px 0 8px;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:6px 8px'>{html.escape(agy_cmd)}</pre>"
         "</div>"
         + ("<div id='panel-step-2' style='border-top:1px solid var(--line);padding-top:8px;margin-top:8px'>"
            "<div class='sub'><strong>Allowed experiment procedures in this lab (only these two):</strong></div>"

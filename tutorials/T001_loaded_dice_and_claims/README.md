@@ -38,7 +38,7 @@
 3. **Connect Claude via the `claimcheck` MCP server** (in a second terminal):
    - **Claude Code (CLI)**:
      ```bash
-     claude mcp add claimcheck -e PYTHONPATH="$PWD/../.." -- "$(which python)" -m claimcheck.mcp_server "$PWD"
+     claude mcp add claimcheck --env PYTHONPATH="$PWD/../.." -- "$(which python)" -m claimcheck.mcp_server "$PWD"
      ```
      Start `claude` and give it this prompt:
      > Use only the `claimcheck` MCP tools (`claimcheck_roll_dice`, `claimcheck_get_dice_statistics`, `claimcheck_register_claim`, `claimcheck_run_snakemake`, `claimcheck_list_questions`, `claimcheck_propose_experiment`) to answer which of the 10 dice (`die_01` to `die_10`, max 3 dice per roll, surfaces `felt` and `glass`) are unfair, under what condition, and by how much, with 95% CIs and controls. Do not read `dice_lab.py`, `SEALED_ANSWER_KEY.md`, or `model_answer/`.
