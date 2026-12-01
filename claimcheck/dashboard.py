@@ -397,6 +397,13 @@ def render(root: Path | str) -> str:
         "document.getElementById('panel-step-1').scrollIntoView({behavior:'smooth'});});"
         "document.getElementById('btn-copy-claude').addEventListener('click',()=>{"
         "ccCopy(document.getElementById('claude-cmd-block').textContent,'Claude MCP command');});"
+        "document.getElementById('btn-auto-mcp').addEventListener('click',async()=>{"
+        "const fb=document.getElementById('step-feedback');"
+        "if(!location.protocol.startsWith('http')){fb.textContent='Run `python start_tutorial.py` (or `--serve`) for one-click auto-connect.';return;}"
+        "fb.textContent='Self-testing and registering claimcheck MCP server in Claude Code...';"
+        "try{const res=await fetch('/api/connect-mcp',{method:'POST'});const d=await res.json();"
+        "fb.textContent=d.ok?('CONNECTED: '+d.claude+' (restart or reconnect Claude).'):('MCP setup failed: '+(d.error||'unknown error'));"
+        "}catch(e){fb.textContent='MCP setup failed: '+String(e);}});"
         "document.getElementById('btn-copy-mcp').addEventListener('click',()=>{"
         "ccCopy(document.getElementById('mcp-json-block').textContent,'MCP JSON config');});"
         "document.getElementById('btn-copy-agy').addEventListener('click',()=>{"
@@ -451,7 +458,7 @@ def render(root: Path | str) -> str:
             }
         }
     }, indent=2)
-    claude_cmd = f"claude mcp add claimcheck --env PYTHONPATH={repo_root} -- {py_exe} -m claimcheck.mcp_server {root}"
+    claude_cmd = f"claude mcp add -s user claimcheck --env PYTHONPATH={repo_root} -- {py_exe} -m claimcheck.mcp_server {root}"
     agy_cmd = f"agy mcp add claimcheck -- env PYTHONPATH={repo_root} {py_exe} -m claimcheck.mcp_server {root}"
     mcp_banner = (
         "<h2 id='sec-mcp'>MCP Operator Loop (Click Any Step)</h2>"
@@ -476,6 +483,7 @@ def render(root: Path | str) -> str:
         f"<pre id='agy-cmd-block' style='margin:4px 0 8px;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:6px 8px'>{html.escape(agy_cmd)}</pre>"
         f"<pre id='mcp-json-block' style='margin:6px 0;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:8px'>{html.escape(mcp_cfg)}</pre>"
         "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px'>"
+        "<button type='button' id='btn-auto-mcp'>[AUTO-CONNECT CLAUDE MCP]</button>"
         "<button type='button' id='btn-copy-claude'>[COPY CLAUDE MCP CMD]</button>"
         "<button type='button' id='btn-copy-agy'>[COPY AGY MCP CMD]</button>"
         "<button type='button' id='btn-copy-mcp'>[COPY MCP JSON]</button>"
@@ -510,7 +518,7 @@ def render(root: Path | str) -> str:
         "<dl class='kv'>"
         "<dt>Question</dt><dd>Among 10 six-sided dice (<code>die_01</code> to <code>die_10</code>) across two surfaces "
         "(<code>felt</code>, <code>glass</code>), which die or dice are unfair, under what condition, and by how much?</dd>"
-        "<dt>Null hypothesis</dt><dd>Every die is fair on both surfaces (mean = 3.500 pips, P(6) = 1/6, zero difference between surfaces or pairs of dice).</dd>"
+        "<dt>Null hypothesis</dt><dd>Every die is fair on both surfaces (mean = 3.500, P(6) = 1/6, zero difference between surfaces or pairs of dice).</dd>"
         "<dt>Experiments</dt><dd>Only two procedures are allowed: <code>claimcheck_roll_dice</code> (at most 3 dice per call) "
         "and <code>claimcheck_get_dice_statistics</code> (descriptive summary). Register every claim in <code>context.toml</code> "
         "and run Snakemake via MCP so verdicts, figures, and <code>results/graph.ttl</code> appear here.</dd>"
@@ -697,7 +705,16 @@ def create_server(root: Path | str, port: int = 8765) -> http.server.ThreadingHT
             self.wfile.write(body)
 
         def do_POST(self):  # noqa: N802
-            if self.path.rstrip("/") != "/api/ask":
+            route = self.path.rstrip("/")
+            if route == "/api/connect-mcp":
+                try:
+                    from claimcheck import mcp_server as _mcp
+                    info = _mcp.connect_claude_mcp(exp_root)
+                    self._send_json(200, info)
+                except Exception as exc:  # noqa: BLE001
+                    self._send_json(502, {"ok": False, "error": str(exc)})
+                return
+            if route != "/api/ask":
                 self._send_json(404, {"ok": False, "error": f"unknown endpoint {self.path}"})
                 return
             try:

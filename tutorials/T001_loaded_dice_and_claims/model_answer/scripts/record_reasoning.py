@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 ANSWERS: dict[str, tuple[str, str]] = {
     "Q_REFUTED_D04_die_04_fair_felt": (
-        "die_04 is genuinely biased toward 6 on felt (+0.39 pips over fair die_01, P(6)=0.28). "
+        "die_04 is genuinely biased toward 6 on felt (+0.39 over fair die_01, P(6)=0.28). "
         "Confirm magnitude via paired B1_die_04_minus_die_01_mean_diff and B2_die_04_six_rate.",
         "1 s CPU (60 sessions x 10 rolls)",
     ),
@@ -22,7 +22,7 @@ ANSWERS: dict[str, tuple[str, str]] = {
         "1 s CPU (stratified 60 sessions per surface)",
     ),
     "Q_REFUTED_P2_die_07_glass_minus_felt": (
-        "Confirmed die_07 is fair on felt (3.54 pips) and strongly loaded on glass (~4.08 pips). "
+        "Confirmed die_07 is fair on felt (3.54) and strongly loaded on glass (~4.08). "
         "Certify die_07 as biased under glass conditions.",
         "0 s (resolved by P2)",
     ),

@@ -68,6 +68,15 @@ def main(argv: list[str] | None = None) -> int:
             print(res.stderr, file=sys.stderr)
             return res.returncode
 
+    # Auto-connect Claude Code MCP (self-tests Python 3.12 interpreter, cleans stale entries, writes .mcp.json).
+    sys.path.insert(0, str(REPO))
+    try:
+        from claimcheck import mcp_server as _mcp
+        mcp_info = _mcp.connect_claude_mcp(TUTORIAL_DIR, py_exe=py)
+        mcp_status = f"AUTO-CONNECTED: {mcp_info['claude']}"
+    except Exception as exc:  # noqa: BLE001
+        mcp_status = f"Auto-connect skipped ({exc}); use the command below."
+
     mcp_cfg = {
         "mcpServers": {
             "claimcheck": {
@@ -83,8 +92,9 @@ def main(argv: list[str] | None = None) -> int:
     print("=" * 72)
     print(f"Tutorial dir:   {TUTORIAL_DIR}")
     print(f"Dashboard HTML: {TUTORIAL_DIR / 'results' / 'dashboard.html'}")
-    print("\n1) Connect Claude Code via MCP (run this in a second terminal):")
-    print(f"   claude mcp add claimcheck --env PYTHONPATH={REPO} -- {py} -m claimcheck.mcp_server {TUTORIAL_DIR}")
+    print(f"MCP status:     {mcp_status}")
+    print("\n1) Re-register Claude Code MCP manually if needed:")
+    print(f"   claude mcp add -s user claimcheck --env PYTHONPATH={REPO} -- {py} -m claimcheck.mcp_server {TUTORIAL_DIR}")
     print("\n2) Or add to Claude Desktop (claude_desktop_config.json):")
     print(json.dumps(mcp_cfg, indent=2))
     print("\n3) Or run Anthropic API directly for experiment proposals:")

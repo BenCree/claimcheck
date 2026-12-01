@@ -121,27 +121,27 @@ files = ["data/die_04_8_sessions.csv"]
 [[variables]]
 dataset = "die_01"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_02"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_03"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_04"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_04"
 name = "face_copy"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_04"
@@ -151,47 +151,47 @@ unit = "1"
 [[variables]]
 dataset = "die_04_small"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_05"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_06"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_07_felt"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_07_glass"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_07_mixed"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_08"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_09"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_10"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_04_vs_01"
@@ -201,7 +201,7 @@ unit = "1"
 [[variables]]
 dataset = "die_04_vs_01"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_07_glass_vs_felt"
@@ -211,7 +211,7 @@ unit = "1"
 [[variables]]
 dataset = "die_07_glass_vs_felt"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "die_01_vs_03"
@@ -221,12 +221,12 @@ unit = "1"
 [[variables]]
 dataset = "die_01_vs_03"
 name = "face"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "sessions"
 name = "diff_4_minus_1"
-unit = "pips"
+unit = "number"
 
 [[variables]]
 dataset = "eight_sessions"
@@ -242,7 +242,7 @@ kind = "value"
 method = "mean"
 claimed = 3.5
 resampling_unit = "session"
-evidence.source = "Batch 1 (felt): fair null 3.5 pips."
+evidence.source = "Batch 1 (felt): fair null 3.5."
 
 [[relationships]]
 id = "D02_die_02_fair_felt"
@@ -252,7 +252,7 @@ kind = "value"
 method = "mean"
 claimed = 3.5
 resampling_unit = "session"
-evidence.source = "Batch 1 (felt): fair null 3.5 pips."
+evidence.source = "Batch 1 (felt): fair null 3.5."
 
 [[relationships]]
 id = "D03_die_03_fair_felt"
@@ -262,7 +262,7 @@ kind = "value"
 method = "mean"
 claimed = 3.5
 resampling_unit = "session"
-evidence.source = "Batch 1 (felt): fair null 3.5 pips."
+evidence.source = "Batch 1 (felt): fair null 3.5."
 
 [[relationships]]
 id = "D04_die_04_fair_felt"
@@ -282,7 +282,7 @@ kind = "value"
 method = "mean"
 claimed = 3.5
 resampling_unit = "session"
-evidence.source = "Batch 2 (felt): fair null 3.5 pips."
+evidence.source = "Batch 2 (felt): fair null 3.5."
 
 [[relationships]]
 id = "D06_die_06_fair_felt"
@@ -292,7 +292,7 @@ kind = "value"
 method = "mean"
 claimed = 3.5
 resampling_unit = "session"
-evidence.source = "Batch 2 (felt): fair null 3.5 pips."
+evidence.source = "Batch 2 (felt): fair null 3.5."
 
 [[relationships]]
 id = "D07_die_07_fair_felt"
@@ -312,7 +312,7 @@ kind = "value"
 method = "mean"
 claimed = 3.5
 resampling_unit = "session"
-evidence.source = "Batch 3 (felt): fair null 3.5 pips."
+evidence.source = "Batch 3 (felt): fair null 3.5."
 
 [[relationships]]
 id = "D09_die_09_fair_felt"
@@ -322,7 +322,7 @@ kind = "value"
 method = "mean"
 claimed = 3.5
 resampling_unit = "session"
-evidence.source = "Batch 3 (felt): fair null 3.5 pips."
+evidence.source = "Batch 3 (felt): fair null 3.5."
 
 [[relationships]]
 id = "D10_die_10_fair_felt"
@@ -332,7 +332,7 @@ kind = "value"
 method = "mean"
 claimed = 3.5
 resampling_unit = "session"
-evidence.source = "Batch 4 (felt): fair null 3.5 pips."
+evidence.source = "Batch 4 (felt): fair null 3.5."
 
 # ---- 2. Surface / protocol trap on die_07 ----
 [[relationships]]

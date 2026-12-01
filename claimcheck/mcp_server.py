@@ -316,12 +316,79 @@ def serve(default_root: Path, stdin: TextIO = sys.stdin, stdout: TextIO = sys.st
     return 0
 
 
+def _self_test_mcp(py_exe: str, repo_root: Path, exp_root: Path) -> None:
+    """Verify the MCP server starts with `py_exe` and answers an `initialize` handshake."""
+    init_req = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                           "params": {"protocolVersion": PROTOCOL_VERSION, "capabilities": {}, "clientInfo": {"name": "selftest", "version": "0"}}}) + "\n"
+    env = {**os.environ, "PYTHONPATH": str(repo_root)}
+    r = subprocess.run(
+        [py_exe, "-m", "claimcheck.mcp_server", str(exp_root)],
+        input=init_req, capture_output=True, text=True, env=env, timeout=15,
+    )
+    if r.returncode != 0 or not r.stdout.strip():
+        raise RuntimeError(f"MCP self-test failed (rc={r.returncode}): {(r.stderr or r.stdout).strip()[:400]}")
+    resp = json.loads(r.stdout.strip().splitlines()[0])
+    if "result" not in resp or "serverInfo" not in resp["result"]:
+        raise RuntimeError(f"MCP self-test returned unexpected response: {resp}")
+
+
+def connect_claude_mcp(exp_root: Path | str, *, py_exe: str | None = None, name: str = "claimcheck") -> dict[str, Any]:
+    """One-step MCP setup: self-test, write .mcp.json, clean stale Claude entries, and register user-scope MCP."""
+    root = Path(exp_root).resolve()
+    repo_root = Path(__file__).resolve().parents[1]
+    py = py_exe or sys.executable
+    _self_test_mcp(py, repo_root, root)
+
+    mcp_doc = {
+        "mcpServers": {
+            name: {
+                "command": py,
+                "args": ["-m", "claimcheck.mcp_server", str(root)],
+                "env": {"PYTHONPATH": str(repo_root)},
+            }
+        }
+    }
+    mcp_json_path = root / ".mcp.json"
+    mcp_json_path.write_text(json.dumps(mcp_doc, indent=2) + "\n", encoding="utf-8")
+
+    claude_exe = shutil.which("claude")
+    claude_status = "claude CLI not found on PATH (wrote .mcp.json only)"
+    if claude_exe:
+        # Clean any stale project-scoped entries in $HOME and exp_root, plus user scope.
+        for scope, cwd in (("local", Path.home()), ("local", root), ("user", root)):
+            subprocess.run([claude_exe, "mcp", "remove", "-s", scope, name],
+                           cwd=str(cwd), capture_output=True, text=True)
+        add = subprocess.run(
+            [claude_exe, "mcp", "add", "-s", "user", name,
+             "--env", f"PYTHONPATH={repo_root}", "--", py, "-m", "claimcheck.mcp_server", str(root)],
+            cwd=str(root), capture_output=True, text=True, timeout=20,
+        )
+        if add.returncode != 0:
+            raise RuntimeError(f"claude mcp add failed: {(add.stderr or add.stdout).strip()[:400]}")
+        claude_status = f"registered `{name}` in Claude Code (user scope) using {py}"
+
+    return {
+        "ok": True,
+        "name": name,
+        "python": py,
+        "root": str(root),
+        "mcp_json": str(mcp_json_path),
+        "claude": claude_status,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m claimcheck.mcp_server",
-                                 description="Run the stdlib MCP stdio server for claimcheck.")
+                                 description="Run or auto-connect the stdlib MCP stdio server for claimcheck.")
     ap.add_argument("root", type=Path, nargs="?", default=Path.cwd(),
                     help="default experiment directory (default: current working directory)")
+    ap.add_argument("--connect", action="store_true",
+                    help="self-test, write .mcp.json, and auto-register with Claude Code (user scope)")
     a = ap.parse_args(argv)
+    if a.connect:
+        info = connect_claude_mcp(a.root)
+        print(json.dumps(info, indent=2))
+        return 0
     return serve(a.root.resolve())
 
 

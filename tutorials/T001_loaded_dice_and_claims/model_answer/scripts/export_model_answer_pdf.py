@@ -36,9 +36,9 @@ def _page_summary(pdf: PdfPages, claims: dict, belief: dict, graph_ttl_lines: in
 
     ax.text(0.0, 0.88, "// CONCLUSION", color="#3bff6e", fontsize=11, fontweight="bold", family="monospace", va="top")
     concl = (
-        "1. Eight dice (die_01, die_02, die_03, die_05, die_06, die_08, die_09, die_10) agree with the fair null (3.50 pips).\n"
-        "2. die_04 is loaded on all surfaces (~3.91 pips on felt, +0.39 pips over fair die_01, P(6) = 0.280 [0.245, 0.315]).\n"
-        "3. die_07 is fair on felt (~3.54 pips) but strongly loaded on glass (+0.54 pips over felt); pooling mixed surfaces fails pool_check.\n"
+        "1. Eight dice (die_01, die_02, die_03, die_05, die_06, die_08, die_09, die_10) agree with the fair null (mean 3.50).\n"
+        "2. die_04 is loaded on all surfaces (mean ~3.91 on felt, +0.39 over fair die_01, P(6) = 0.280 [0.245, 0.315]).\n"
+        "3. die_07 is fair on felt (mean ~3.54) but strongly loaded on glass (+0.54 over felt); pooling mixed surfaces fails pool_check.\n"
         "4. Small N (6 sessions) is unverifiable on [3.65, 5.0]; 60 sessions resolves it. Clopper-Pearson on 8/8 ([0.631, 1.0]) avoids bootstrap collapse."
     )
     ax.text(0.0, 0.84, concl, color="#d7ffe2", fontsize=8.8, family="monospace", va="top", linespacing=1.45)
