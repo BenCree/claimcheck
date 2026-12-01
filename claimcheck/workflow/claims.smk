@@ -142,7 +142,10 @@ rule check_claims:
         f"({_ENV} {_PY} -m claimcheck.figures . figures/claims || "
         f"echo 'WARNING: claimcheck.figures failed; results/claims.json is written, figures/claims is not' >&2) && "
         f"({_ENV} {_PY} -m claimcheck.scrutiny . || "
-        f"echo 'WARNING: claimcheck.scrutiny failed; the verdicts stand unscrutinised' >&2)"
+        f"echo 'WARNING: claimcheck.scrutiny failed; the verdicts stand unscrutinised' >&2) && "
+        f"(_open_flag=''; [ \"${{{{CLAIMCHECK_OPEN_DASHBOARD:-1}}}}\" != '0' ] && _open_flag='--open'; "
+        f"{_ENV} {_PY} -m claimcheck.dashboard . results/dashboard.html $_open_flag || "
+        f"echo 'WARNING: claimcheck.dashboard failed; results/claims.json is written' >&2)"
 
 
 rule belief:

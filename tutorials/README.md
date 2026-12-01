@@ -18,6 +18,6 @@ Interactive Jupyter notebook tutorials modeled after [TeachOpenCADD](https://git
 ```bash
 cd tutorials/T001_loaded_dice_and_claims
 snakemake -n all
-snakemake -c1 all
+snakemake -c1 all      # writes results/dashboard.html (one figure per claim) and opens it when a display is present
 jupyter lab tutorial.ipynb
 ```
