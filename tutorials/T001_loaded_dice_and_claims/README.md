@@ -6,10 +6,13 @@ Investigate 10 six-sided dice (`die_01` to `die_10`) across two rolling surfaces
 
 ## Quick start (standalone Python, no Jupyter required)
 
-1. **Clone the repository and enter T001** (requires Python 3.11+, Snakemake, matplotlib, rdflib):
+1. **Clone the repository and create the Python 3.12 environment**:
    ```bash
    git clone -b tutorials https://github.com/BenCree/claimcheck.git
-   cd claimcheck/tutorials/T001_loaded_dice_and_claims
+   cd claimcheck
+   mamba env create -f tutorials/environment.yml
+   mamba activate claimcheck-tutorials
+   cd tutorials/T001_loaded_dice_and_claims
    ```
 
 2. **Launch the live dashboard**:

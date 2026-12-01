@@ -1,0 +1,9 @@
+name: claimcheck-tutorials
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - snakemake>=9
+  - matplotlib>=3.7
+  - rdflib>=7.0
+  - jupyterlab

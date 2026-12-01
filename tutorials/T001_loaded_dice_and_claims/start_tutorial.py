@@ -26,9 +26,9 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"ERROR: claimcheck requires Python >= 3.11 (this interpreter is Python "
             f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}: {sys.executable}).\n"
-            "Create and activate a Python 3.12 environment first:\n"
-            "  mamba create -n claimcheck python=3.12 snakemake matplotlib rdflib -c conda-forge\n"
-            "  mamba activate claimcheck\n"
+            "Create and activate the tutorial environment first:\n"
+            "  mamba env create -f ../environment.yml\n"
+            "  mamba activate claimcheck-tutorials\n"
             "  python start_tutorial.py",
             file=sys.stderr,
         )
@@ -46,9 +46,9 @@ def main(argv: list[str] | None = None) -> int:
     if not smk or not Path(smk).is_file():
         print(
             "ERROR: snakemake was not found beside this Python interpreter or on PATH.\n"
-            "Install it in a Python 3.12 environment:\n"
-            "  mamba create -n claimcheck python=3.12 snakemake matplotlib rdflib -c conda-forge\n"
-            "  mamba activate claimcheck",
+            "Create and activate the tutorial environment:\n"
+            "  mamba env create -f ../environment.yml\n"
+            "  mamba activate claimcheck-tutorials",
             file=sys.stderr,
         )
         return 1

@@ -13,6 +13,13 @@ Interactive Jupyter notebook tutorials modeled after [TeachOpenCADD](https://git
 
 - `tutorials/data/covid_moonshot_activity_data.csv`: downloaded from `https://covid.postera.ai/covid/activity_data.csv` (COVID Moonshot Consortium, CC0 public domain), 2,062 compounds, sha256 `8348aeaba8f952a8df4617b3329e70715405e428e9bd9da932044a0938a1af04`.
 
+## Environment setup
+
+```bash
+mamba env create -f tutorials/environment.yml
+mamba activate claimcheck-tutorials
+```
+
 ## Running locally (standalone Python, no Jupyter required)
 
 ```bash
