@@ -386,11 +386,13 @@ def render(root: Path | str) -> str:
     )
 
     has_dice_lab = (root / "dice_lab.py").is_file()
+    repo_root = str(Path(__file__).resolve().parents[1])
     mcp_cfg = json.dumps({
         "mcpServers": {
             "claimcheck": {
                 "command": "python",
                 "args": ["-m", "claimcheck.mcp_server", str(root)],
+                "env": {"PYTHONPATH": repo_root},
             }
         }
     }, indent=2)
