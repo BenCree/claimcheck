@@ -1,8 +1,22 @@
 # T001: 10-Dice Investigation (`claimcheck` + MCP + Live Dashboard)
 
-Investigate 10 six-sided dice (`die_01` to `die_10`) across two rolling surfaces (`felt` and `glass`) using only two allowed experiment functions: `roll_dice()` (at most **3 dice per call**) and `get_dice_statistics()`. You start with an empty dashboard; your LLM connects through the `claimcheck` MCP server to run experiments, register claims in `context.toml`, execute Snakemake, and populate `results/dashboard.html` (one figure per claim) and `results/graph.ttl`.
+## Scientific question and hypothesis
 
-**Standing rule (no cheating)**: do not read `_HIDDEN_WEIGHTS` in `dice_lab.py`, `SEALED_ANSWER_KEY.md`, or `model_answer/` until your investigation is complete.
+- **Question**: Among ten six-sided dice (`die_01` through `die_10`), which die or dice are unfair, under what rolling conditions (`felt` vs `glass`), and by how much?
+- **Null hypothesis (registered before looking)**: Every die is fair on both surfaces (mean = `3.500` pips, probability of rolling a six = `1/6`, and zero difference between surfaces or between pairs of dice).
+- **What a complete answer looks like**:
+  1. Identify **which die or dice** are biased (and confirm the fair dice agree with 3.500 pips).
+  2. State **by how much** (excess mean in pips and/or six-rate, with a 95% confidence interval and named resampling unit).
+  3. State **under what condition** (whether any bias depends on `surface = "felt"` vs `surface = "glass"`, verified with `pool_check` before pooling conditions).
+  4. Include both a **known-answer claim** and a **fair-die null control** beside your results, with every verdict, figure, and ontology triple in `results/claims.json`, `results/dashboard.html`, and `results/graph.ttl`.
+
+## What the experiments are and how they are run
+
+- **Allowed experiment procedures (only these two)**:
+  1. `roll_dice(die_ids, n_sessions=60, rolls_per_session=10, surface="felt", out_csv="data/...")`: rolls **1 to 3 dice at once** (instrument limit: max 3 dice per call) across `n_sessions` sessions on `"felt"` or `"glass"` and writes a CSV table.
+  2. `get_dice_statistics(csv_path)`: returns descriptive counts, means, and six-rates per die (descriptive only, not verdicts).
+- **How they are run**: You connect your LLM (e.g. Claude) to the `claimcheck` MCP server (`python -m claimcheck.mcp_server .`). Your LLM designs each experiment, calls `claimcheck_roll_dice` and `claimcheck_get_dice_statistics`, registers pre-specified claims in `context.toml` via `claimcheck_register_claim`, and executes Snakemake via `claimcheck_run_snakemake` to adjudicate claims, render one figure per claim, update `results/graph.ttl`, and populate `results/dashboard.html`.
+- **Standing rule (no cheating)**: do not read `_HIDDEN_WEIGHTS` in `dice_lab.py`, `SEALED_ANSWER_KEY.md`, or `model_answer/` until your investigation is complete.
 
 ## Quick start (standalone Python, no Jupyter required)
 
@@ -27,7 +41,7 @@ Investigate 10 six-sided dice (`die_01` to `die_10`) across two rolling surfaces
      claude mcp add claimcheck -e PYTHONPATH="$PWD/../.." -- "$(which python)" -m claimcheck.mcp_server "$PWD"
      ```
      Start `claude` and give it this prompt:
-     > Use only the `claimcheck` MCP tools (`claimcheck_roll_dice`, `claimcheck_get_dice_statistics`, `claimcheck_register_claim`, `claimcheck_run_snakemake`, `claimcheck_list_questions`, `claimcheck_propose_experiment`) to investigate the 10 dice (`die_01` to `die_10`, max 3 dice per roll, surfaces `felt` and `glass`). Do not read `dice_lab.py`, `SEALED_ANSWER_KEY.md`, or `model_answer/`.
+     > Use only the `claimcheck` MCP tools (`claimcheck_roll_dice`, `claimcheck_get_dice_statistics`, `claimcheck_register_claim`, `claimcheck_run_snakemake`, `claimcheck_list_questions`, `claimcheck_propose_experiment`) to answer which of the 10 dice (`die_01` to `die_10`, max 3 dice per roll, surfaces `felt` and `glass`) are unfair, under what condition, and by how much, with 95% CIs and controls. Do not read `dice_lab.py`, `SEALED_ANSWER_KEY.md`, or `model_answer/`.
    - **Claude Desktop**: paste the `mcpServers` JSON printed by `start_tutorial.py` into `claude_desktop_config.json`, restart Claude Desktop, and send the same prompt.
 
 4. **Watch the dashboard update live**:

@@ -474,6 +474,23 @@ def render(root: Path | str) -> str:
         if not rels else ""
     )
 
+    brief_panel = (
+        "<h2>Investigation Brief (Question, Hypothesis, and Deliverable)</h2>"
+        "<section class='card'>"
+        "<dl class='kv'>"
+        "<dt>Question</dt><dd>Among 10 six-sided dice (<code>die_01</code> to <code>die_10</code>) across two surfaces "
+        "(<code>felt</code>, <code>glass</code>), which die or dice are unfair, under what condition, and by how much?</dd>"
+        "<dt>Null hypothesis</dt><dd>Every die is fair on both surfaces (mean = 3.500 pips, P(6) = 1/6, zero difference between surfaces or pairs of dice).</dd>"
+        "<dt>Experiments</dt><dd>Only two procedures are allowed: <code>claimcheck_roll_dice</code> (at most 3 dice per call) "
+        "and <code>claimcheck_get_dice_statistics</code> (descriptive summary). Register every claim in <code>context.toml</code> "
+        "and run Snakemake via MCP so verdicts, figures, and <code>results/graph.ttl</code> appear here.</dd>"
+        "<dt>Expected answer</dt><dd>Name which die or dice are unfair, state the bias magnitude with 95% CI and resampling unit, "
+        "state any surface dependence, and include a known-answer claim and a fair-die control. Do not read "
+        "<code>SEALED_ANSWER_KEY.md</code> or <code>model_answer/</code> until done.</dd>"
+        "</dl></section>"
+        if has_dice_lab else ""
+    )
+
     return (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         f"<title>claimcheck :: {project}</title>"
@@ -491,6 +508,7 @@ def render(root: Path | str) -> str:
         f"<span>RELATE: {html.escape(str(claims.get('relate_sha256', '-')))}</span>"
         f"<span>CONTEXT: {html.escape(str(claims.get('context_sha256', '-')))}</span>"
         f"</div>"
+        + brief_panel
         + mcp_banner
         + empty_banner
         + ("<h2 id='sec-claims'>Claims Summary</h2>"
