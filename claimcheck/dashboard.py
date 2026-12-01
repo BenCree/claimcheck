@@ -83,9 +83,9 @@ a:hover{text-decoration:underline}
 .kv dd{margin:0;word-break:break-word}
 .commentary{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);color:var(--mut);
 font-size:12.5px;white-space:pre-wrap}
-.llm-grid{display:grid;grid-template-columns:repeat(3,minmax(180px,1fr));gap:10px;margin:8px 0}
+.llm-grid{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:10px;margin:8px 0}
 @media(max-width:900px){.llm-grid{grid-template-columns:1fr}}
-input,textarea,button{font:inherit;background:#030704;color:var(--fg);border:1px solid var(--line);padding:6px 8px;width:100%}
+input,select,textarea,button{font:inherit;background:#030704;color:var(--fg);border:1px solid var(--line);padding:6px 8px;width:100%}
 button{cursor:pointer;width:auto;padding:6px 14px;border-color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
 button:hover{background:#0b2413}
 label{display:block;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
@@ -331,19 +331,37 @@ def render(root: Path | str) -> str:
         "open_questions": [{"id": q.get("id"), "kind": q.get("kind"), "question": q.get("question")} for q in proposals_list],
     }).replace("</", "<\\/")
 
+    has_claude = shutil.which("claude") is not None
+    default_provider = "claude-cli" if has_claude else "ollama"
+    default_url = "" if has_claude else "http://localhost:11434/v1/chat/completions"
+    default_model = "" if has_claude else "llama3.2"
+    py_exe = sys.executable or "python"
+
+    def _opt(val: str, label: str) -> str:
+        sel = " selected" if val == default_provider else ""
+        return f"<option value='{val}'{sel}>{html.escape(label)}</option>"
+
     llm_panel = (
         "<h2 id='sec-llm'>Connect Your LLM / Experiment Advisor</h2>"
         "<section class='card'>"
-        "<div class='sub'>Connect any OpenAI-compatible LLM (local Ollama, vLLM, LM Studio, OpenAI, OpenRouter) "
-        "directly from this page, or connect your agent via MCP (<code>python -m claimcheck.mcp_server .</code>) "
-        "or CLI (<code>python -m claimcheck.propose . --llm</code>). API keys stay in browser memory only.</div>"
+        "<div class='sub'>Requests from <code>[ASK LLM]</code> route through the local dashboard server "
+        "(<code>POST /api/ask</code>, no browser CORS errors). Choose <strong>Claude Code CLI</strong> to use "
+        "your local <code>claude</code> login with no API key, or pick Anthropic / OpenAI / Gemini / Ollama.</div>"
         "<div class='llm-grid'>"
-        "<div><label for='cc-url'>Endpoint URL</label>"
-        "<input id='cc-url' type='text' value='http://localhost:11434/v1/chat/completions'></div>"
-        "<div><label for='cc-model'>Model</label>"
-        "<input id='cc-model' type='text' value='llama3.2'></div>"
-        "<div><label for='cc-key'>API Key (blank for local Ollama)</label>"
-        "<input id='cc-key' type='password' placeholder='sk-... (optional for local)'></div>"
+        "<div><label for='cc-provider'>Provider</label>"
+        "<select id='cc-provider'>"
+        + _opt("claude-cli", "Claude Code CLI (no API key)")
+        + _opt("anthropic", "Anthropic API (Claude)")
+        + _opt("ollama", "Local Ollama (localhost:11434)")
+        + _opt("openai", "OpenAI / Compatible API")
+        + _opt("gemini", "Google Gemini API")
+        + "</select></div>"
+        "<div><label for='cc-model'>Model (optional for Claude CLI)</label>"
+        f"<input id='cc-model' type='text' value='{html.escape(default_model)}' placeholder='default'></div>"
+        "<div><label for='cc-url'>Endpoint URL (optional)</label>"
+        f"<input id='cc-url' type='text' value='{html.escape(default_url)}' placeholder='auto'></div>"
+        "<div><label for='cc-key'>API Key (blank for CLI / env var)</label>"
+        "<input id='cc-key' type='password' placeholder='optional (uses env var if blank)'></div>"
         "</div>"
         "<div style='margin:8px 0'><label for='cc-prompt'>Ask your LLM to design or explain the next experiment</label>"
         "<textarea id='cc-prompt' rows='3'>Given the current claimcheck dashboard state, propose the next experiment and the [[relationships]] block to register in context.toml.</textarea></div>"
@@ -352,17 +370,17 @@ def render(root: Path | str) -> str:
         "<span id='cc-status' class='sub'>Ready.</span>"
         "</div>"
         "<pre id='cc-reply' style='margin:10px 0 0;white-space:pre-wrap;font-size:12.5px;border-top:1px solid var(--line);padding-top:8px'></pre>"
-        "<details style='margin-top:10px'><summary style='cursor:pointer;color:var(--mut)'>How to connect MCP / Ollama / Gemini / OpenAI / Anthropic</summary>"
+        "<details style='margin-top:10px'><summary style='cursor:pointer;color:var(--mut)'>How to connect MCP / Claude CLI / Ollama / Gemini / OpenAI / Anthropic</summary>"
         "<pre style='margin:8px 0 0;white-space:pre-wrap;font-size:12px;color:var(--mut)'>"
-        "# 1. Local Ollama (browser box above, or CLI):\n"
-        "ollama serve  # set OLLAMA_ORIGINS='*' for browser fetch\n"
-        "CLAIMCHECK_LLM_URL=http://localhost:11434/v1 CLAIMCHECK_LLM_MODEL=llama3.2 python -m claimcheck.propose . --llm\n\n"
-        "# 2. Gemini / OpenAI / Anthropic via CLI:\n"
+        "# 1. Live dashboard server (enables [ASK LLM] above without CORS):\n"
+        f"{html.escape(py_exe)} -m claimcheck.dashboard {html.escape(str(root))} --serve --open\n\n"
+        "# 2. Gemini / OpenAI / Anthropic / Ollama via CLI:\n"
+        "ANTHROPIC_API_KEY=... python -m claimcheck.propose . --llm\n"
         "GEMINI_API_KEY=... python -m claimcheck.propose . --llm\n"
         "OPENAI_API_KEY=... python -m claimcheck.propose . --llm\n"
-        "ANTHROPIC_API_KEY=... python -m claimcheck.propose . --llm\n\n"
+        "CLAIMCHECK_LLM_URL=http://localhost:11434/v1 CLAIMCHECK_LLM_MODEL=llama3.2 python -m claimcheck.propose . --llm\n\n"
         "# 3. MCP server (Antigravity, Claude Desktop, Claude Code, Cursor):\n"
-        "{\"mcpServers\":{\"claimcheck\":{\"command\":\"python\",\"args\":[\"-m\",\"claimcheck.mcp_server\",\"" + html.escape(str(root)) + "\"]}}}"
+        "{\"mcpServers\":{\"claimcheck\":{\"command\":\"" + html.escape(py_exe) + "\",\"args\":[\"-m\",\"claimcheck.mcp_server\",\"" + html.escape(str(root)) + "\"]}}}"
         "</pre></details>"
         "</section>"
         f"<script>const CC_STATE={llm_context};"
@@ -396,23 +414,29 @@ def render(root: Path | str) -> str:
         "el.scrollIntoView({behavior:'smooth'});"
         "document.getElementById('step-feedback').textContent='Showing adjudicated claims and figures.';});"
         "document.getElementById('btn-refresh').addEventListener('click',()=>{location.reload();});"
+        "const CC_DEFAULTS={'claude-cli':{m:'',u:''},'anthropic':{m:'claude-sonnet-4-20250514',u:''},"
+        "'ollama':{m:'llama3.2',u:'http://localhost:11434/v1/chat/completions'},"
+        "'openai':{m:'gpt-4o-mini',u:'https://api.openai.com/v1/chat/completions'},'gemini':{m:'gemini-2.5-flash',u:''}};"
+        "document.getElementById('cc-provider').addEventListener('change',(ev)=>{"
+        "const d=CC_DEFAULTS[ev.target.value]||{m:'',u:''};"
+        "document.getElementById('cc-model').value=d.m;document.getElementById('cc-url').value=d.u;});"
         "document.getElementById('cc-ask').addEventListener('click',async()=>{"
         "const st=document.getElementById('cc-status'),out=document.getElementById('cc-reply');"
+        "const provider=document.getElementById('cc-provider').value;"
         "const url=document.getElementById('cc-url').value.trim();"
         "const model=document.getElementById('cc-model').value.trim();"
         "const key=document.getElementById('cc-key').value.trim();"
         "const q=document.getElementById('cc-prompt').value.trim();"
-        "st.textContent='Sending request...';out.textContent='';"
-        "const headers={'Content-Type':'application/json'};"
-        "if(key)headers['Authorization']='Bearer '+key;"
-        "try{const res=await fetch(url,{method:'POST',headers,body:JSON.stringify({model,temperature:0.2,"
-        "messages:[{role:'system',content:'You are a claimcheck scientific advisor. Suggest concrete experiments and [[relationships]] TOML blocks.'},"
-        "{role:'user',content:q+'\\n\\nCurrent claimcheck state:\\n'+JSON.stringify(CC_STATE,null,2)}]})});"
+        "if(!location.protocol.startsWith('http')){"
+        "st.textContent='Static file:// mode.';"
+        "out.textContent='Start the local dashboard server so /api/ask can call your LLM without CORS errors:\\n  python start_tutorial.py\\nor:\\n  python -m claimcheck.dashboard . --serve --open';return;}"
+        "st.textContent='Sending request via local server ('+provider+')...';out.textContent='';"
+        "try{const res=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},"
+        "body:JSON.stringify({provider,model,url,api_key:key,prompt:q})});"
         "const data=await res.json();"
-        "if(!res.ok){st.textContent='HTTP '+res.status;out.textContent=JSON.stringify(data,null,2);return;}"
-        "const txt=(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||JSON.stringify(data,null,2);"
-        "st.textContent='Done ('+model+').';out.textContent=txt;"
-        "}catch(e){st.textContent='Request failed (check CORS or use CLI/MCP).';out.textContent=String(e);}});"
+        "if(!res.ok||!data.ok){st.textContent='Error ('+provider+').';out.textContent=data.error||JSON.stringify(data,null,2);return;}"
+        "st.textContent='Done ('+(data.by||provider)+').';out.textContent=data.reply||'';"
+        "}catch(e){st.textContent='Request failed.';out.textContent=String(e);}});"
         "</script>"
     )
 
@@ -421,14 +445,14 @@ def render(root: Path | str) -> str:
     mcp_cfg = json.dumps({
         "mcpServers": {
             "claimcheck": {
-                "command": "python",
+                "command": py_exe,
                 "args": ["-m", "claimcheck.mcp_server", str(root)],
                 "env": {"PYTHONPATH": repo_root},
             }
         }
     }, indent=2)
-    claude_cmd = f"claude mcp add claimcheck --env PYTHONPATH={repo_root} -- python -m claimcheck.mcp_server {root}"
-    agy_cmd = f"agy mcp add claimcheck -- env PYTHONPATH={repo_root} python -m claimcheck.mcp_server {root}"
+    claude_cmd = f"claude mcp add claimcheck --env PYTHONPATH={repo_root} -- {py_exe} -m claimcheck.mcp_server {root}"
+    agy_cmd = f"agy mcp add claimcheck -- env PYTHONPATH={repo_root} {py_exe} -m claimcheck.mcp_server {root}"
     mcp_banner = (
         "<h2 id='sec-mcp'>MCP Operator Loop (Click Any Step)</h2>"
         "<section class='card'>"
@@ -550,11 +574,120 @@ def open_dashboard(path: Path | str) -> bool:
     return bool(webbrowser.open(uri))
 
 
-def serve_dashboard(root: Path | str, port: int = 8765, open_browser: bool = False) -> None:
-    """Serve a live-rebuilding dashboard over HTTP on 127.0.0.1 so [REFRESH DASHBOARD] always shows fresh results."""
+def _dashboard_state(exp_root: Path) -> dict:
+    claims_path = exp_root / "results" / "claims.json"
+    claims = json.loads(claims_path.read_text()) if claims_path.is_file() else {}
+    rels = claims.get("relationships") or []
+    proposals_path = exp_root / "results" / "proposals.json"
+    proposals_doc = json.loads(proposals_path.read_text()) if proposals_path.is_file() else None
+    questions = (proposals_doc.get("questions") or []) if proposals_doc else []
+    return {
+        "project": claims.get("project", exp_root.name),
+        "verdicts": claims.get("verdicts") or {},
+        "relationships": [
+            {
+                "id": r.get("id"), "method": r.get("method"), "claimed": r.get("claimed"),
+                "claimed_range": r.get("claimed_range"), "estimate": r.get("estimate"),
+                "ci_lo": r.get("ci_lo"), "ci_hi": r.get("ci_hi"), "verdict": r.get("verdict"), "why": r.get("why"),
+            }
+            for r in rels
+        ],
+        "open_questions": [{"id": q.get("id"), "kind": q.get("kind"), "question": q.get("question")} for q in questions],
+        "has_dice_lab": (exp_root / "dice_lab.py").is_file(),
+    }
+
+
+def _ask_llm(
+    exp_root: Path,
+    *,
+    provider: str,
+    prompt: str,
+    model: str = "",
+    url: str = "",
+    api_key: str = "",
+) -> tuple[str, str]:
+    """Answer a dashboard advisor prompt server-side (avoids browser CORS and supports local Claude CLI)."""
+    from claimcheck import propose as _propose
+
+    prov = (provider or "claude-cli").strip().lower()
+    state = _dashboard_state(exp_root)
+    full_prompt = (
+        "You are a claimcheck scientific advisor. Be concise, plain scientific register, no em dashes. "
+        "Suggest concrete next experiments and valid [[relationships]] TOML blocks.\n\n"
+        f"User question:\n{prompt.strip()}\n\n"
+        f"Current claimcheck state:\n{json.dumps(state, indent=2)}\n"
+    )
+
+    if prov == "claude-cli":
+        exe = shutil.which("claude")
+        if not exe:
+            raise RuntimeError("`claude` CLI not found on PATH. Choose Anthropic/OpenAI/Gemini/Ollama or install Claude Code.")
+        cmd = [exe, "-p"]
+        if model:
+            cmd.extend(["--model", model])
+        r = subprocess.run(cmd, input=full_prompt, capture_output=True, text=True, cwd=str(exp_root), timeout=120)
+        if r.returncode != 0:
+            err = (r.stderr or r.stdout or "").strip()[:500]
+            raise RuntimeError(f"claude CLI exited with status {r.returncode}: {err}")
+        return (r.stdout or "").strip(), f"claude-cli:{model or 'default'}"
+
+    if prov == "anthropic":
+        mdl = model or os.environ.get("CLAIMCHECK_LLM_MODEL") or "claude-sonnet-4-20250514"
+        key = api_key or os.environ.get("CLAIMCHECK_LLM_API_KEY") or os.environ.get("ANTHROPIC_API_KEY", "")
+        if not key:
+            raise RuntimeError("Anthropic API key required (enter in API Key box or set ANTHROPIC_API_KEY).")
+        endpoint = url or "https://api.anthropic.com/v1/messages"
+        data = _propose._post_json(
+            endpoint,
+            {"model": mdl, "max_tokens": 1200, "messages": [{"role": "user", "content": full_prompt}]},
+            {"x-api-key": key, "anthropic-version": "2023-06-01"},
+        )
+        blocks = data.get("content") or []
+        text = "\n".join(str(b.get("text", "")) for b in blocks if isinstance(b, dict)).strip()
+        return text or json.dumps(data, indent=2), f"anthropic:{mdl}"
+
+    if prov in ("ollama", "openai"):
+        default_mdl = "llama3.2" if prov == "ollama" else "gpt-4o-mini"
+        default_ep = "http://localhost:11434/v1/chat/completions" if prov == "ollama" else "https://api.openai.com/v1/chat/completions"
+        mdl = model or os.environ.get("CLAIMCHECK_LLM_MODEL") or default_mdl
+        raw_ep = url or os.environ.get("CLAIMCHECK_LLM_URL") or default_ep
+        endpoint = raw_ep if raw_ep.endswith("/chat/completions") else raw_ep.rstrip("/") + "/chat/completions"
+        key = api_key or os.environ.get("CLAIMCHECK_LLM_API_KEY") or ("" if prov == "ollama" else os.environ.get("OPENAI_API_KEY", ""))
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        data = _propose._post_json(
+            endpoint,
+            {"model": mdl, "temperature": 0.2, "messages": [{"role": "user", "content": full_prompt}]},
+            headers,
+        )
+        text = str(data["choices"][0]["message"]["content"]).strip()
+        return text, f"{prov}:{mdl}"
+
+    if prov == "gemini":
+        mdl = model or os.environ.get("CLAIMCHECK_LLM_MODEL") or "gemini-2.5-flash"
+        key = api_key or os.environ.get("CLAIMCHECK_LLM_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
+        if not key:
+            raise RuntimeError("Gemini API key required (enter in API Key box or set GEMINI_API_KEY).")
+        endpoint = url or f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent?key={key}"
+        data = _propose._post_json(endpoint, {"contents": [{"parts": [{"text": full_prompt}]}]}, {})
+        text = str(data["candidates"][0]["content"]["parts"][0]["text"]).strip()
+        return text, f"gemini:{mdl}"
+
+    raise RuntimeError(f"unsupported provider: {prov!r}")
+
+
+def create_server(root: Path | str, port: int = 8765) -> http.server.ThreadingHTTPServer:
+    """Create the live dashboard HTTP server (GET / renders fresh HTML, POST /api/ask calls the LLM)."""
     exp_root = Path(root).resolve()
 
     class _Handler(http.server.BaseHTTPRequestHandler):
+        def _send_json(self, status: int, payload: dict) -> None:
+            body = json.dumps(payload).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_GET(self):  # noqa: N802
             body = render(exp_root).encode("utf-8")
             self.send_response(200)
@@ -563,10 +696,39 @@ def serve_dashboard(root: Path | str, port: int = 8765, open_browser: bool = Fal
             self.end_headers()
             self.wfile.write(body)
 
+        def do_POST(self):  # noqa: N802
+            if self.path.rstrip("/") != "/api/ask":
+                self._send_json(404, {"ok": False, "error": f"unknown endpoint {self.path}"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                req = json.loads(raw.decode("utf-8"))
+                prompt = str(req.get("prompt", "")).strip()
+                if not prompt:
+                    self._send_json(400, {"ok": False, "error": "prompt is empty"})
+                    return
+                reply, by = _ask_llm(
+                    exp_root,
+                    provider=str(req.get("provider", "claude-cli")),
+                    prompt=prompt,
+                    model=str(req.get("model", "")),
+                    url=str(req.get("url", "")),
+                    api_key=str(req.get("api_key", "")),
+                )
+                self._send_json(200, {"ok": True, "by": by, "reply": reply})
+            except Exception as exc:  # noqa: BLE001
+                self._send_json(502, {"ok": False, "error": str(exc)})
+
         def log_message(self, format, *args):  # noqa: A002
             return
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), _Handler)
+    return http.server.ThreadingHTTPServer(("127.0.0.1", port), _Handler)
+
+
+def serve_dashboard(root: Path | str, port: int = 8765, open_browser: bool = False) -> None:
+    """Serve a live-rebuilding dashboard over HTTP on 127.0.0.1 so [REFRESH DASHBOARD] and [ASK LLM] work without CORS."""
+    server = create_server(root, port=port)
     actual_port = server.server_address[1]
     url = f"http://127.0.0.1:{actual_port}/"
     print(f"live dashboard -> {url} (Ctrl+C to stop)")

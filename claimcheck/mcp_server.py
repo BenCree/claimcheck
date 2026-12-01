@@ -33,6 +33,15 @@ import sys
 from pathlib import Path
 from typing import Any, TextIO
 
+if sys.version_info < (3, 11):
+    sys.stderr.write(
+        f"ERROR: claimcheck.mcp_server requires Python >= 3.11 "
+        f"(got {sys.version_info.major}.{sys.version_info.minor} at {sys.executable}). "
+        "Re-register the MCP server with the full path to your Python 3.12 interpreter "
+        "(e.g. `claude mcp remove claimcheck && claude mcp add claimcheck --env PYTHONPATH=... -- $(which python) -m claimcheck.mcp_server ...`).\n"
+    )
+    raise SystemExit(2)
+
 from claimcheck import dashboard, grading, propose, validate
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -265,8 +274,10 @@ def handle_message(default_root: Path, msg: dict[str, Any]) -> dict[str, Any] | 
         return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}}
 
     if method == "initialize":
+        params = msg.get("params") or {}
+        proto = str(params.get("protocolVersion") or PROTOCOL_VERSION)
         return ok({
-            "protocolVersion": PROTOCOL_VERSION,
+            "protocolVersion": proto,
             "capabilities": {"tools": {}},
             "serverInfo": SERVER_INFO,
         })

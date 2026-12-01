@@ -131,3 +131,64 @@ def test_open_dashboard_skips_browser_on_headless_linux(tmp_path, monkeypatch):
     monkeypatch.setattr(D.webbrowser, "open", lambda uri: called.append(uri) or True)
     assert D.open_dashboard(out) is False
     assert called == []
+
+
+def test_dashboard_server_api_ask_proxies_without_cors(tmp_path, monkeypatch):
+    import threading
+    import urllib.error
+    import urllib.request
+
+    root = _fixture(tmp_path, with_figures=True)
+    html_text = D.render(root)
+    assert "id='cc-provider'" in html_text
+    assert "fetch('/api/ask'" in html_text
+
+    seen: list[dict] = []
+
+    def _fake_ask(exp_root, *, provider, prompt, model="", url="", api_key=""):
+        seen.append({"root": exp_root, "provider": provider, "prompt": prompt, "model": model})
+        if provider == "broken":
+            raise RuntimeError("backend down")
+        return "Roll die_01, die_02, die_03 on felt.", f"{provider}:mock"
+
+    monkeypatch.setattr(D, "_ask_llm", _fake_ask)
+    server = D.create_server(root, port=0)
+    port = server.server_address[1]
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    try:
+        # GET / serves live dashboard HTML
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as resp:
+            assert resp.status == 200
+            assert "claimcheck :: dice_demo" in resp.read().decode("utf-8")
+
+        # POST /api/ask returns JSON reply
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/ask",
+            data=json.dumps({"provider": "claude-cli", "prompt": "What next?"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        assert data["ok"] is True
+        assert data["by"] == "claude-cli:mock"
+        assert "die_01" in data["reply"]
+        assert seen[0]["prompt"] == "What next?"
+
+        # Backend failure returns structured JSON error (502), never crashes server
+        req_bad = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/ask",
+            data=json.dumps({"provider": "broken", "prompt": "What next?"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(req_bad, timeout=5)
+        assert exc.value.code == 502
+        err_doc = json.loads(exc.value.read().decode("utf-8"))
+        assert err_doc["ok"] is False and "backend down" in err_doc["error"]
+    finally:
+        server.shutdown()
+        server.server_close()
+        t.join(timeout=2)
