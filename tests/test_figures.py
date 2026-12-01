@@ -276,3 +276,37 @@ def test_build_writes_the_commentary_beside_each_figure_and_indexes_it(tmp_path)
         assert "The canvas: x axis " in text and "System " in text            # the caption, with the system it is drawn from
         assert ("points from" in text) is (r["n_points"] > 0)
         assert ("No error bars are drawn" in text) is (r["n_points"] > 0)
+
+
+def test_discrete_value_group_diff_and_explicit_plot_modes_render_cleanly():
+    import matplotlib.pyplot as plt
+
+    # 1. Discrete value claim (e.g. 6-sided die rolls) -> 2-panel histogram + running average
+    dice_pairs = [(float((i % 6) + 1), float((i % 6) + 1)) for i in range(120)]
+    dice_claim = {
+        **_claim(kind="value", method="mean", x="d.face", y="d.face", x_unit="pips", y_unit="pips",
+                 claimed=3.5, estimate=3.5, ci_lo=3.2, ci_hi=3.8),
+    }
+    assert figures.plot_mode(dice_claim, dice_pairs) == "value_summary"
+    fig = figures.figure(dice_claim, dice_pairs, [f"s{i // 10}" for i in range(120)], "d.face", "d.face", {})
+    assert len(fig.axes) == 2
+    assert "running mean" in fig.axes[1].get_ylabel()
+    plt.close(fig)
+
+    # 2. Binary group comparison (mean_diff) -> 2-panel side-by-side histogram + running average per group
+    grp_pairs = [(float(i % 2), float((i % 6) + 1)) for i in range(120)]
+    grp_claim = _claim(kind="correlation", method="mean_diff", x="d.is_target", y="d.face",
+                       x_unit="1", y_unit="pips", claimed=0.0, estimate=0.5, ci_lo=0.2, ci_hi=0.8)
+    assert figures.plot_mode(grp_claim, grp_pairs) == "group_summary"
+    fig = figures.figure(grp_claim, grp_pairs, None, "d.is_target", "d.face", {})
+    assert len(fig.axes) == 2
+    assert "number of observations per group" in fig.axes[1].get_xlabel()
+    plt.close(fig)
+
+    # 3. Explicit plot modes: cumulative_sum, histogram, running_mean
+    for explicit in ("cumulative_sum", "histogram", "running_mean"):
+        c = {**dice_claim, "plot": explicit}
+        assert figures.plot_mode(c, dice_pairs) == explicit
+        fig = figures.figure(c, dice_pairs, None, "d.face", "d.face", {})
+        assert len(fig.axes) == 1
+        plt.close(fig)

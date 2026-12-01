@@ -372,7 +372,7 @@ def value_lines(claim: dict) -> list[tuple[float, str]]:
         out.append((float(claimed), "claimed"))
     rng = claim.get("claimed_range")
     if isinstance(rng, (list, tuple)) and len(rng) == 2:
-        for v, name in zip(rng, ("claimed lower bound", "claimed upper bound")):
+        for v, name in zip(rng, ("claimed lower bound", "claimed upper bound"), strict=True):
             if isinstance(v, (int, float)) and math.isfinite(float(v)):
                 out.append((float(v), name))
     est = claim.get("estimate")
@@ -381,8 +381,190 @@ def value_lines(claim: dict) -> list[tuple[float, str]]:
     return out
 
 
+_EXPLICIT_PLOTS = frozenset({"histogram", "running_mean", "cumulative_sum", "value_summary", "difference_summary", "group_summary"})
+_GROUP_METHODS = frozenset({"mean_diff", "pool_check", "cohen_d", "mann_whitney", "welch_t"})
+
+
+def _is_discrete_series(values: list[float]) -> bool:
+    if len(values) < 20:
+        return False
+    distinct = set(values)
+    return 1 < len(distinct) <= 12 and len(values) >= 3 * len(distinct)
+
+
+def plot_mode(claim: dict, pairs: list) -> str:
+    """Choose the clearest plot type for this claim without altering continuous scatter golden figures."""
+    if not pairs:
+        return "empty"
+    if two_weighted_curves(claim, pairs):
+        return "bedroc"
+    if two_curves(claim, pairs):
+        return "roc"
+    explicit = str(claim.get("plot") or "").strip().lower()
+    if explicit in _EXPLICIT_PLOTS:
+        return explicit
+    method = str(claim.get("method", ""))
+    if method in _GROUP_METHODS and str(claim.get("x")) != str(claim.get("y")):
+        xs = {a for a, _ in pairs}
+        if len(xs) == 2:
+            return "group_summary"
+    if method in ("mean_difference", "median_difference") and str(claim.get("x")) != str(claim.get("y")):
+        return "difference_summary"
+    if value_scatter(claim, pairs):
+        ys = [b for _, b in pairs]
+        if _is_discrete_series(ys):
+            return "value_summary"
+        return "value_scatter"
+    return "scatter"
+
+
+def _series_values(claim: dict, pairs: list) -> tuple[list[float], str]:
+    """Return the primary 1D numeric series and its axis label for histogram / running-mean / cumulative-sum plots."""
+    method = str(claim.get("method", ""))
+    if method in ("mean_difference", "median_difference") and str(claim.get("x")) != str(claim.get("y")):
+        vals = [b - a for a, b in pairs]
+        unit = claim.get("y_unit") or claim.get("x_unit") or "unit not declared"
+        x_name = str(claim.get("x", "x")).rpartition(".")[2]
+        y_name = str(claim.get("y", "y")).rpartition(".")[2]
+        return vals, f"{y_name} - {x_name} ({unit})"
+    return [b for _, b in pairs], axis_label(claim, "y", str(claim.get("y", "y")))
+
+
+def _draw_histogram_panel(ax, values: list[float], ylabel: str, claim: dict, *, show_ref_lines: bool = True) -> None:
+    """Draw a clean frequency histogram (exact integer/discrete bars when <= 12 distinct values, else binned)."""
+    n = len(values)
+    distinct = sorted(set(values))
+    if len(distinct) <= 12:
+        counts = [sum(1 for v in values if v == d) for d in distinct]
+        props = [c / n for c in counts]
+        width = 0.72 * min((distinct[i + 1] - distinct[i] for i in range(len(distinct) - 1)), default=1.0)
+        ax.bar(distinct, props, width=width, color="#0072B2", alpha=0.82, edgecolor="#1a1a1a", linewidth=0.5, label="observed")
+        ax.set_xticks(distinct)
+        ax.set_xticklabels([f"{d:g}" for d in distinct])
+        if len(distinct) > 1 and str(claim.get("method", "")) not in ("mean_difference", "median_difference"):
+            ax.axhline(1.0 / len(distinct), color="#D55E00", ls="--", lw=LINE_PT, label=f"uniform (1/{len(distinct)})")
+        ax.set_ylabel("proportion of observations (1)")
+    else:
+        n_bins = min(30, max(10, int(round(math.sqrt(n)))))
+        ax.hist(values, bins=n_bins, color="#0072B2", alpha=0.78, edgecolor="#1a1a1a", linewidth=0.4, label="observed")
+        ax.set_ylabel("count (observations)")
+    ax.set_xlabel(ylabel)
+    if show_ref_lines:
+        ci_lo, ci_hi = claim.get("ci_lo"), claim.get("ci_hi")
+        if isinstance(ci_lo, (int, float)) and isinstance(ci_hi, (int, float)) and math.isfinite(ci_lo) and math.isfinite(ci_hi):
+            ax.axvspan(float(ci_lo), float(ci_hi), color="#E69F00", alpha=0.22, label="95% CI")
+        for val, name in value_lines(claim):
+            if name == "estimate":
+                ax.axvline(val, color="#1a1a1a", ls="-", lw=0.9, label=f"estimate ({val:.3g})")
+            elif name == "claimed":
+                ax.axvline(val, color="#D55E00", ls="--", lw=0.9, label=f"claimed ({val:g})")
+            else:
+                ax.axvline(val, color="#D55E00", ls=":", lw=0.8, label=f"{name} ({val:g})")
+    if len(ax.get_legend_handles_labels()[1]) > 1:
+        ax.legend(loc="best", frameon=False)
+
+
+def _draw_running_mean_panel(ax, values: list[float], ylabel: str, claim: dict) -> None:
+    """Draw cumulative running average vs observation number (1..N) with claimed, estimate, and 95% CI."""
+    ns = list(range(1, len(values) + 1))
+    running: list[float] = []
+    acc = 0.0
+    for i, v in enumerate(values, start=1):
+        acc += v
+        running.append(acc / i)
+    ci_lo, ci_hi = claim.get("ci_lo"), claim.get("ci_hi")
+    if isinstance(ci_lo, (int, float)) and isinstance(ci_hi, (int, float)) and math.isfinite(ci_lo) and math.isfinite(ci_hi):
+        ax.axhspan(float(ci_lo), float(ci_hi), color="#E69F00", alpha=0.22, label="95% CI")
+    ax.plot(ns, running, color="#0072B2", lw=0.95, label="running mean")
+    for val, name in value_lines(claim):
+        if name == "estimate":
+            ax.axhline(val, color="#1a1a1a", ls="-", lw=LINE_PT, label=f"estimate ({val:.3g})")
+        elif name == "claimed":
+            ax.axhline(val, color="#D55E00", ls="--", lw=0.9, label=f"claimed ({val:g})")
+        else:
+            ax.axhline(val, color="#D55E00", ls=":", lw=0.8, label=f"{name} ({val:g})")
+    ax.set_xlabel("number of observations (rolls / rows)")
+    ax.set_ylabel(f"running mean of {ylabel}")
+    ax.set_xlim(1, max(2, len(values)))
+    if len(ax.get_legend_handles_labels()[1]) > 1:
+        ax.legend(loc="best", frameon=False)
+
+
+def _draw_cumulative_sum_panel(ax, values: list[float], ylabel: str, claim: dict) -> None:
+    """Draw cumulative total sum across observations (1..N) alongside expected sum (claimed * n)."""
+    ns = list(range(1, len(values) + 1))
+    csum: list[float] = []
+    acc = 0.0
+    for v in values:
+        acc += v
+        csum.append(acc)
+    ax.plot(ns, csum, color="#0072B2", lw=0.95, label="observed total sum")
+    claimed = claim.get("claimed")
+    if isinstance(claimed, (int, float)) and math.isfinite(float(claimed)):
+        ax.plot(ns, [float(claimed) * n for n in ns], color="#D55E00", ls="--", lw=0.9, label=f"expected ({float(claimed):g} x n)")
+    ax.set_xlabel("number of observations (rolls / rows)")
+    ax.set_ylabel(f"cumulative sum of {ylabel}")
+    ax.set_xlim(1, max(2, len(values)))
+    if len(ax.get_legend_handles_labels()[1]) > 1:
+        ax.legend(loc="best", frameon=False)
+
+
+def _draw_group_summary(ax_l, ax_r, pairs: list, claim: dict, x: str, y: str) -> None:
+    """Two-panel comparison for binary-group claims (mean_diff, pool_check, etc.):
+    panel a = side-by-side distribution histogram, panel b = running mean vs observations for both groups."""
+    groups = sorted({a for a, _ in pairs})
+    g0, g1 = groups[0], groups[-1]
+    y0 = [b for a, b in pairs if a == g0]
+    y1 = [b for a, b in pairs if a == g1]
+    ylabel = axis_label(claim, "y", y)
+    xname = str(claim.get("x") or x).rpartition(".")[2]
+    lab0, lab1 = f"{xname}={g0:g} (n={len(y0)})", f"{xname}={g1:g} (n={len(y1)})"
+
+    distinct = sorted(set(y0) | set(y1))
+    if len(distinct) <= 12:
+        step = min((distinct[i + 1] - distinct[i] for i in range(len(distinct) - 1)), default=1.0)
+        w = 0.36 * step
+        p0 = [sum(1 for v in y0 if v == d) / max(1, len(y0)) for d in distinct]
+        p1 = [sum(1 for v in y1 if v == d) / max(1, len(y1)) for d in distinct]
+        ax_l.bar([d - w / 2 for d in distinct], p0, width=w, color="#999999", alpha=0.85, edgecolor="#1a1a1a", linewidth=0.4, label=lab0)
+        ax_l.bar([d + w / 2 for d in distinct], p1, width=w, color="#0072B2", alpha=0.85, edgecolor="#1a1a1a", linewidth=0.4, label=lab1)
+        ax_l.set_xticks(distinct)
+        ax_l.set_xticklabels([f"{d:g}" for d in distinct])
+        ax_l.set_ylabel("proportion of observations (1)")
+    else:
+        n_bins = min(25, max(10, int(round(math.sqrt(min(len(y0), len(y1)))))))
+        ax_l.hist(y0, bins=n_bins, density=True, color="#999999", alpha=0.55, edgecolor="#1a1a1a", linewidth=0.3, label=lab0)
+        ax_l.hist(y1, bins=n_bins, density=True, color="#0072B2", alpha=0.55, edgecolor="#1a1a1a", linewidth=0.3, label=lab1)
+        ax_l.set_ylabel("density (1)")
+    ax_l.set_xlabel(ylabel)
+    ax_l.legend(loc="best", frameon=False)
+
+    for ys, col, ls, lab in ((y0, "#666666", "--", lab0), (y1, "#0072B2", "-", lab1)):
+        if not ys:
+            continue
+        ns = list(range(1, len(ys) + 1))
+        running: list[float] = []
+        acc = 0.0
+        for i, v in enumerate(ys, start=1):
+            acc += v
+            running.append(acc / i)
+        ax_r.plot(ns, running, color=col, ls=ls, lw=0.95, label=f"{lab}: mean {running[-1]:.3g}")
+    ax_r.set_xlabel("number of observations per group (rolls / rows)")
+    ax_r.set_ylabel(f"running mean of {ylabel}")
+    ax_r.set_xlim(1, max(2, len(y0), len(y1)))
+    ax_r.legend(loc="best", frameon=False)
+
+
+def _style_axes(ax) -> None:
+    ax.grid(False)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.minorticks_off()
+    ax.tick_params(which="both", top=False, right=False)
+
+
 def marks(claim: dict, files: dict[str, list[str]], n_points: int = 0, units: list[str] | None = None,
-          identity_line: bool = False, x: str = "", y: str = "") -> str:
+          identity_line: bool = False, x: str = "", y: str = "", mode: str = "") -> str:
     """The caption: what one point is, how many there are, what each colour and each line means, and that no error bars are drawn.
 
     IT IS WRITTEN INTO THE COMMENTARY AND NEVER ON THE CANVAS (2026-11-13, project owner: "no words at the bottom that should be
@@ -448,6 +630,45 @@ def marks(claim: dict, files: dict[str, list[str]], n_points: int = 0, units: li
             f"and not drawn on the canvas.",
             "No error bars are drawn: a curve is one pass over all the rows, and the interval belongs to the difference "
             "of the two areas, not to any point on either curve."])
+    mode = mode or (plot_mode(claim, [(0.0, 0.0)] * n_points) if n_points else "empty")
+    if mode in ("value_summary", "difference_summary", "group_summary", "histogram", "running_mean", "cumulative_sum"):
+        if mode == "group_summary":
+            return (
+                f"Two-panel group comparison over {n_points} observations from {where or 'the declared files'} "
+                f"({n_units or '?'} {unit or 'row'}(s)). "
+                f"Panel a: side-by-side distribution histogram of {axis_label(claim, 'y', y)} split by {claim.get('x')}. "
+                f"Panel b: running average vs number of observations for each group."
+            )
+        if mode == "value_summary":
+            return (
+                f"Two-panel figure over {n_points} observations from {where or 'the declared files'} "
+                f"({n_units or '?'} {unit or 'row'}(s)). "
+                f"Panel a: frequency histogram of {axis_label(claim, 'y', y)} with uniform reference line. "
+                f"Panel b: running average vs number of observations (1 to {n_points}) with claimed value/bounds, "
+                f"final estimate, and shaded 95% CI band."
+            )
+        if mode == "difference_summary":
+            return (
+                f"Two-panel figure over {n_points} paired observations from {where or 'the declared files'} "
+                f"({n_units or '?'} {unit or 'row'}(s)). "
+                f"Panel a: histogram of paired differences ({claim.get('y')} - {claim.get('x')}) with claimed, estimate, and 95% CI. "
+                f"Panel b: running mean difference vs number of observations (1 to {n_points})."
+            )
+        if mode == "histogram":
+            return (
+                f"Histogram over {n_points} observations from {where or 'the declared files'} "
+                f"({n_units or '?'} {unit or 'row'}(s)) with claimed, estimate, and shaded 95% CI."
+            )
+        if mode == "running_mean":
+            return (
+                f"Running average vs number of observations (1 to {n_points}) from {where or 'the declared files'} "
+                f"({n_units or '?'} {unit or 'row'}(s)) with claimed value/bounds, final estimate, and shaded 95% CI."
+            )
+        return (
+            f"Cumulative total sum across observations (1 to {n_points}) from {where or 'the declared files'} "
+            f"({n_units or '?'} {unit or 'row'}(s)) compared against the expected cumulative line (claimed x n)."
+        )
+
     out = [axes, f"{n_points} points from {where or 'the declared files'}; one point is one row."]
     if unit and n_units and 1 < n_units <= MAX_UNIT_COLOURS:
         out.append(f"{n_units} {unit}(s), one colour per {unit}, each named in the key (matplotlib tab20).")
@@ -479,13 +700,13 @@ def marks(claim: dict, files: dict[str, list[str]], n_points: int = 0, units: li
 
 
 def commentary(claim: dict, files: dict[str, list[str]], n_points: int = 0, units: list[str] | None = None,
-               identity_line: bool = False, project: str = "", x: str = "", y: str = "") -> str:
+               identity_line: bool = False, project: str = "", x: str = "", y: str = "", mode: str = "") -> str:
     """The companion text of a claim figure, written beside it as `<id>.commentary.md`: the claim's id, its statement, the result
     line (estimate, interval, units, claimed value, verdict, p, R squared, the checker's reason), the system the points came from
     and the caption (`marks`). The canvas carries none of it: the statement and verdict stopped being a suptitle on 2026-11-12
     and the caption stopped being drawn beneath the axes on 2026-11-13."""
     return "\n\n".join([f"# {claim.get('id')}", statement(claim), result_line(claim), data_line(claim, files, project),
-                        marks(claim, files, n_points, units, identity_line, x, y)]) + "\n"
+                        marks(claim, files, n_points, units, identity_line, x, y, mode=mode)]) + "\n"
 
 
 def pairs_for(root: Path, ctx: dict, claim: dict, sets: dict) -> tuple[list[tuple[float, float]], list[str] | None, str, str]:
@@ -548,7 +769,39 @@ def figure(claim: dict, pairs, clusters, x: str, y: str, files: dict[str, list[s
     spread = value_scatter(claim, pairs)
     curves = two_curves(claim, pairs)
     weighted = two_weighted_curves(claim, pairs)
+    mode = plot_mode(claim, pairs)
     with matplotlib.rc_context({k: v for k, v in TEXT_RC.items() if k not in set_by_style}):
+        if mode == "group_summary":
+            fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(FIG_W_IN, FIG_H_IN))
+            _draw_group_summary(ax_l, ax_r, pairs, claim, x, y)
+            for ax_i, tag in ((ax_l, "a"), (ax_r, "b")):
+                _style_axes(ax_i)
+                ax_i.text(-0.12, 1.03, tag, transform=ax_i.transAxes, fontsize=8, fontweight="bold", va="bottom", ha="left")
+            fig.tight_layout(pad=PAD_IN)
+            return fig
+        if mode in ("value_summary", "difference_summary"):
+            vals, ylabel = _series_values(claim, pairs)
+            fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(FIG_W_IN, FIG_H_IN))
+            _draw_histogram_panel(ax_l, vals, ylabel, claim, show_ref_lines=(mode == "difference_summary"))
+            _draw_running_mean_panel(ax_r, vals, ylabel, claim)
+            for ax_i, tag in ((ax_l, "a"), (ax_r, "b")):
+                _style_axes(ax_i)
+                ax_i.text(-0.12, 1.03, tag, transform=ax_i.transAxes, fontsize=8, fontweight="bold", va="bottom", ha="left")
+            fig.tight_layout(pad=PAD_IN)
+            return fig
+        if mode in ("histogram", "running_mean", "cumulative_sum"):
+            vals, ylabel = _series_values(claim, pairs)
+            fig, ax = plt.subplots(figsize=(FIG_W_IN, FIG_H_IN))
+            if mode == "histogram":
+                _draw_histogram_panel(ax, vals, ylabel, claim, show_ref_lines=True)
+            elif mode == "running_mean":
+                _draw_running_mean_panel(ax, vals, ylabel, claim)
+            else:
+                _draw_cumulative_sum_panel(ax, vals, ylabel, claim)
+            _style_axes(ax)
+            fig.tight_layout(pad=PAD_IN)
+            return fig
+
         fig, ax = plt.subplots(figsize=(FIG_W_IN, FIG_H_IN))
         if weighted:
             # TWO WEIGHTED ENRICHMENT CURVES, and the claim is the vertical gap between them at the right-hand edge.
@@ -737,9 +990,12 @@ def build(root: Path | str, out_dir: Path | str) -> list[dict]:
     # Snakemake does not track the style (the figures are a side effect of check_claims and the variable is not an input), so the figures name the style that drew them.
     styled = ({"figstyle": str(style_path), "figstyle_sha256": hashlib.sha256(style_path.read_bytes()).hexdigest()[:16]}
               if style_path is not None else {})
+    rel_plots = {str(r.get("id")): str(r["plot"]) for r in ctx.get("relationships", []) if r.get("id") and r.get("plot")}
     out_dir.mkdir(parents=True, exist_ok=True)
     index = []
     for claim in verdicts.get("relationships", []):
+        if claim.get("id") in rel_plots and not claim.get("plot"):
+            claim = {**claim, "plot": rel_plots[claim["id"]]}
         try:
             pairs, clusters, x, y = pairs_for(root, ctx, claim, sets)
         except DatasetError:
@@ -749,7 +1005,7 @@ def build(root: Path | str, out_dir: Path | str) -> list[dict]:
             draw(claim, pairs, clusters, x, y, files, path, frozenset(params or ()))
         note = out_dir / f"{claim['id']}.commentary.md"
         # what the canvas does not carry: the statement, the result, the verdict, the system, and the caption
-        note.write_text(commentary(claim, files, len(pairs), clusters, identity_drawn(claim, pairs), project, x, y))
+        note.write_text(commentary(claim, files, len(pairs), clusters, identity_drawn(claim, pairs), project, x, y, mode=plot_mode(claim, pairs)))
 
         def rel(p: Path) -> str:
             return str(p.relative_to(root)) if p.is_relative_to(root) else str(p)
