@@ -13,7 +13,16 @@ Interactive Jupyter notebook tutorials modeled after [TeachOpenCADD](https://git
 
 - `tutorials/data/covid_moonshot_activity_data.csv`: downloaded from `https://covid.postera.ai/covid/activity_data.csv` (COVID Moonshot Consortium, CC0 public domain), 2,062 compounds, sha256 `8348aeaba8f952a8df4617b3329e70715405e428e9bd9da932044a0938a1af04`.
 
-## Running locally
+## Running locally (standalone Python, no Jupyter required)
+
+```bash
+cd tutorials/T001_loaded_dice_and_claims
+python start_tutorial.py   # initializes Snakemake, prints Claude MCP setup, and serves http://127.0.0.1:8765/
+```
+
+See [`T001_loaded_dice_and_claims/README.md`](T001_loaded_dice_and_claims/README.md) for full step-by-step Claude MCP and Anthropic API instructions.
+
+## Running in Jupyter
 
 ```bash
 cd tutorials/T001_loaded_dice_and_claims
