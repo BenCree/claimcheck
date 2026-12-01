@@ -1,0 +1,143 @@
+[project]
+name = "t002_moonshot_screening"
+title = "T002: Virtual screening metrics and paired differences on the COVID Moonshot dataset"
+context = """
+Evaluates RapidFire mass-spectrometry potency (r_pIC50) against fluorescence
+dose-response hits (is_hit = 1 if f_avg_IC50 <= 1.0 uM) on the public COVID
+Moonshot SARS-CoV-2 Mpro dataset. Heavy-atom count (computed from SMILES) is
+carried as the size baseline, a seeded random score as the null control, and
+paired bootstrap differences (roc_auc_difference, bedroc_difference) test whether
+r_pIC50 beats molecule size on identical rows.
+"""
+
+[[datasets]]
+id = "screen"
+origin = "computed"
+level = "reference"
+files = ["data/moonshot_screen.csv"]
+title = "COVID Moonshot compounds with both f_avg_IC50 and r_avg_IC50"
+
+[[variables]]
+dataset = "screen"
+name = "is_hit"
+unit = "1"
+description = "1 if fluorescence IC50 <= 1.0 uM (pIC50 >= 6.0), else 0."
+
+[[variables]]
+dataset = "screen"
+name = "r_pIC50"
+unit = "pIC50"
+description = "RapidFire mass-spectrometry pIC50 (-log10 IC50 in M)."
+
+[[variables]]
+dataset = "screen"
+name = "r_pIC50_copy"
+unit = "pIC50"
+description = "Exact copy of r_pIC50 for the paired known-answer check."
+
+[[variables]]
+dataset = "screen"
+name = "n_heavy_atoms"
+unit = "atoms"
+description = "Heavy-atom count parsed from SMILES (standard size baseline)."
+
+[[variables]]
+dataset = "screen"
+name = "random_score"
+unit = "1"
+description = "Seeded uniform random score (null control)."
+
+[[variables]]
+dataset = "screen"
+name = "in_top50_rf"
+unit = "1"
+description = "1 if the compound is in the top 50 by r_pIC50, else 0."
+
+# ---- Standalone screening metrics ----
+[[relationships]]
+id = "S1_rapidfire_roc_auc"
+x = "screen.is_hit"
+y = "screen.r_pIC50"
+kind = "correlation"
+method = "roc_auc"
+claimed_range = [0.7, 1.0]
+resampling_unit = "series_unit"
+evidence.source = "RapidFire pIC50 should separate <= 1 uM fluorescence hits from weaker compounds."
+
+[[relationships]]
+id = "S2_heavy_atoms_roc_auc_BASELINE"
+x = "screen.is_hit"
+y = "screen.n_heavy_atoms"
+kind = "correlation"
+method = "roc_auc"
+claimed_range = [0.5, 1.0]
+resampling_unit = "series_unit"
+evidence.source = "Standard size baseline: larger molecules often score better without real specificity."
+
+[[relationships]]
+id = "S3_random_score_roc_auc_CONTROL"
+x = "screen.is_hit"
+y = "screen.random_score"
+kind = "correlation"
+method = "roc_auc"
+claimed = 0.5
+resampling_unit = "series_unit"
+evidence.source = "Random control: a seeded uniform score must be consistent with AUROC = 0.5."
+
+[[relationships]]
+id = "S4_rapidfire_bedroc20"
+x = "screen.is_hit"
+y = "screen.r_pIC50"
+kind = "correlation"
+method = "bedroc"
+alpha = 20.0
+max_ci_width = 0.6
+claimed_range = [0.3, 1.0]
+resampling_unit = "series_unit"
+evidence.source = "Early recognition at alpha = 20 (first 8% of list carries 79.8% of weight)."
+
+[[relationships]]
+id = "S5_top50_shortlist_recovery"
+x = "screen.is_hit"
+y = "screen.in_top50_rf"
+kind = "value"
+method = "topn_recovery"
+claimed_range = [0.1, 1.0]
+resampling_unit = "cid"
+evidence.source = "Exact hypergeometric enrichment and Clopper-Pearson interval for hits in the top 50."
+
+# ---- Paired differences on identical rows ----
+[[relationships]]
+id = "S6_rapidfire_beats_heavy_atoms_auroc"
+x = "screen.is_hit"
+y = "screen.r_pIC50"
+baseline = "screen.n_heavy_atoms"
+kind = "correlation"
+method = "roc_auc_difference"
+claimed_range = [0.0, 1.0]
+resampling_unit = "series_unit"
+evidence.source = "Paired bootstrap AUROC(r_pIC50) - AUROC(n_heavy_atoms) on identical rows."
+
+[[relationships]]
+id = "S7_rapidfire_beats_heavy_atoms_bedroc20"
+x = "screen.is_hit"
+y = "screen.r_pIC50"
+baseline = "screen.n_heavy_atoms"
+kind = "correlation"
+method = "bedroc_difference"
+alpha = 20.0
+claimed_range = [0.0, 1.0]
+resampling_unit = "series_unit"
+evidence.source = "Paired bootstrap BEDROC20(r_pIC50) - BEDROC20(n_heavy_atoms) on identical rows."
+
+# ---- Known-answer paired difference ----
+[[relationships]]
+id = "KA1_self_auroc_diff_KNOWN_ANSWER"
+x = "screen.is_hit"
+y = "screen.r_pIC50"
+baseline = "screen.r_pIC50_copy"
+kind = "correlation"
+method = "roc_auc_difference"
+claimed = 0.0
+resampling_unit = "series_unit"
+evidence.source = "Known answer: a scorer minus an identical copy of itself is exactly 0.0."

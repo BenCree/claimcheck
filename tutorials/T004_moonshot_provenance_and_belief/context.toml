@@ -1,0 +1,101 @@
+[project]
+name = "t004_moonshot_provenance"
+title = "T004: FAIR publishing, RDF provenance graph, belief propagation, and grading on COVID Moonshot"
+context = """
+Demonstrates the full claimcheck publishing stack on the COVID Moonshot Mpro
+triage table: column validation, adjudication, MLCommons Croissant 1.1, W3C DCAT,
+RDF provenance graph (results/graph.ttl), belief propagation (results/belief.json)
+showing how a falsified assumption attaches a caveat to downstream deliveries,
+scrutiny warnings, and provenance grading.
+"""
+
+[[datasets]]
+id = "triage"
+origin = "computed"
+level = "reference"
+files = ["data/moonshot_triage.csv"]
+title = "COVID Moonshot Mpro triage table (fluorescence pIC50, RapidFire pIC50, offset, heavy-atom count)"
+
+[[variables]]
+dataset = "triage"
+name = "f_pIC50"
+unit = "pIC50"
+
+[[variables]]
+dataset = "triage"
+name = "r_pIC50"
+unit = "pIC50"
+
+[[variables]]
+dataset = "triage"
+name = "f_minus_r_pIC50"
+unit = "pIC50"
+
+[[variables]]
+dataset = "triage"
+name = "n_heavy_atoms"
+unit = "atoms"
+
+[[relationships]]
+id = "P1_rapidfire_tracks_fluorescence"
+x = "triage.r_pIC50"
+y = "triage.f_pIC50"
+kind = "correlation"
+method = "spearman"
+claimed_range = [0.7, 1.0]
+resampling_unit = "series_unit"
+evidence.source = "RapidFire mass-spec pIC50 tracks fluorescence pIC50 across Moonshot series."
+
+[[relationships]]
+id = "P2_assays_have_no_directional_offset"
+x = "triage.f_minus_r_pIC50"
+y = "triage.f_minus_r_pIC50"
+kind = "value"
+method = "sign_test"
+claimed = 0.5
+resampling_unit = "series_unit"
+evidence.source = "Assumption under test: fluorescence and RapidFire pIC50 share the same absolute scale (no systematic offset)."
+
+# =============================================================================
+# BELIEF PROPAGATION GRAPH
+# =============================================================================
+[belief.rests_on]
+triage_shortlist = "rapidfire_screen"
+
+[[belief.nodes]]
+id = "rapidfire_screen"
+kind = "method"
+label = "RapidFire mass-spectrometry Mpro assay (r_pIC50)"
+
+[[belief.nodes]]
+id = "fluorescence_pIC50"
+kind = "reference"
+label = "Experimental Mpro fluorescence pIC50"
+
+[[belief.nodes]]
+id = "assay_scale_agreement"
+kind = "condition"
+label = "Zero systematic offset between fluorescence and RapidFire pIC50"
+
+[[belief.nodes]]
+id = "cellular_potency"
+kind = "quantity"
+label = "Antiviral cellular potency"
+
+[[belief.claims]]
+subject = "rapidfire_screen"
+predicate = "preserves_ordering_of"
+object = "fluorescence_pIC50"
+tested_by = "triage.r_pIC50 ~ triage.f_pIC50"
+
+[[belief.claims]]
+subject = "rapidfire_screen"
+predicate = "depends_on"
+object = "assay_scale_agreement"
+tested_by = "triage.f_minus_r_pIC50 ~ triage.f_minus_r_pIC50"
+
+[[belief.claims]]
+subject = "fluorescence_pIC50"
+predicate = "approximates"
+object = "cellular_potency"
+status = "assumed"

@@ -1,0 +1,145 @@
+[project]
+name = "t003_moonshot_replicates"
+title = "T003: Orthogonal assay concordance, directional bias, and within-series uncertainty on COVID Moonshot"
+context = """
+Compares the two orthogonal SARS-CoV-2 Mpro potency assays in COVID Moonshot
+(fluorescence f_avg_IC50 vs RapidFire mass spectrometry r_avg_IC50) on
+overlapping compounds, tests for directional bias across chemical series,
+and measures within-series potency spread with pooled_sd and pool_check.
+"""
+
+[[datasets]]
+id = "assays"
+origin = "computed"
+level = "reference"
+files = ["data/orthogonal_assays.csv"]
+title = "Compounds measured in both fluorescence and RapidFire Mpro assays"
+
+[[datasets]]
+id = "series_potency"
+origin = "computed"
+level = "reference"
+files = ["data/series_potency.csv"]
+title = "Fluorescence pIC50 grouped by Moonshot chemical series"
+
+[[variables]]
+dataset = "assays"
+name = "f_pIC50"
+unit = "pIC50"
+
+[[variables]]
+dataset = "assays"
+name = "f_pIC50_copy"
+unit = "pIC50"
+
+[[variables]]
+dataset = "assays"
+name = "r_pIC50"
+unit = "pIC50"
+
+[[variables]]
+dataset = "assays"
+name = "f_minus_r_pIC50"
+unit = "pIC50"
+
+[[variables]]
+dataset = "assays"
+name = "r_pIC50_shuffled"
+unit = "pIC50"
+
+[[variables]]
+dataset = "series_potency"
+name = "f_pIC50"
+unit = "pIC50"
+
+[[variables]]
+dataset = "series_potency"
+name = "is_covalent"
+unit = "1"
+
+# ---- Orthogonal assay concordance ----
+[[relationships]]
+id = "A1_fluorescence_vs_rapidfire_spearman"
+x = "assays.f_pIC50"
+y = "assays.r_pIC50"
+kind = "correlation"
+method = "spearman"
+claimed_range = [0.7, 1.0]
+resampling_unit = "series_unit"
+evidence.source = "Two orthogonal Mpro IC50 assays on the same compounds should rank them concordantly."
+
+[[relationships]]
+id = "A2_fluorescence_vs_rapidfire_kendall"
+x = "assays.f_pIC50"
+y = "assays.r_pIC50"
+kind = "correlation"
+method = "kendall"
+claimed_range = [0.5, 1.0]
+resampling_unit = "series_unit"
+evidence.source = "Kendall tau-b on the same pair; tau-b is smaller in magnitude than Spearman rho."
+
+[[relationships]]
+id = "A3_assay_directional_bias_sign_test"
+x = "assays.f_minus_r_pIC50"
+y = "assays.f_minus_r_pIC50"
+kind = "value"
+method = "sign_test"
+claimed = 0.5
+resampling_unit = "series_unit"
+evidence.source = "Null of no directional offset between fluorescence and RapidFire pIC50 across series."
+
+# ---- Within-series spread and pooling justification ----
+[[relationships]]
+id = "A4_series_variance_pool_check"
+x = "series_potency.f_pIC50"
+y = "series_potency.f_pIC50"
+kind = "value"
+method = "pool_check"
+group = "series"
+claimed = 1
+resampling_unit = "series"
+evidence.source = "Tests whether within-series variances are homogeneous enough to justify pooling."
+
+[[relationships]]
+id = "A5_within_series_potency_pooled_sd"
+x = "series_potency.f_pIC50"
+y = "series_potency.f_pIC50"
+kind = "value"
+method = "pooled_sd"
+group = "series"
+pool_check = "A4_series_variance_pool_check"
+claimed_range = [0.3, 1.5]
+resampling_unit = "series"
+evidence.source = "Pooled within-series SD of pIC50, carrying the pool_check verdict beside the estimate."
+
+[[relationships]]
+id = "A6_covalent_vs_noncovalent_mean_diff"
+x = "series_potency.is_covalent"
+y = "series_potency.f_pIC50"
+kind = "value"
+method = "mean_diff"
+claimed = 0.0
+resampling_unit = "series"
+evidence.source = "Mean pIC50 difference between covalent warhead compounds and non-covalent compounds."
+
+# ---- Controls ----
+[[relationships]]
+id = "KA1_assay_copy_spearman_KNOWN_ANSWER"
+x = "assays.f_pIC50"
+y = "assays.f_pIC50_copy"
+kind = "correlation"
+method = "spearman"
+claimed = 1.0
+tie_tol = 1e-9
+resampling_unit = "series_unit"
+evidence.source = "Known answer: f_pIC50 against an exact copy must equal 1.0."
+
+[[relationships]]
+id = "CTL1_shuffled_pIC50_spearman_CONTROL"
+x = "assays.f_pIC50"
+y = "assays.r_pIC50_shuffled"
+kind = "correlation"
+method = "spearman"
+claimed = 0.0
+resampling_unit = "series_unit"
+evidence.source = "Random control: shuffled RapidFire pIC50 must be consistent with 0.0."

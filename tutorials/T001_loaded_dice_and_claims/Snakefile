@@ -1,0 +1,39 @@
+import sys as _sys
+from pathlib import Path as _Path
+
+_REPO = _Path(workflow.basedir).parents[1]
+_sys.path.insert(0, str(_REPO))
+from claimcheck.workflow import RULES as _CLAIMCHECK_RULES
+
+PY = _sys.executable
+
+DICE_OUTPUTS = [
+    "data/die_A_large.csv",
+    "data/die_B_large.csv",
+    "data/die_C_large.csv",
+    "data/die_D_large.csv",
+    "data/die_C_vs_A.csv",
+    "data/die_A_vs_B.csv",
+    "data/die_C_small.csv",
+    "data/session_comparison.csv",
+    "data/die_C_8_sessions.csv",
+]
+
+rule all:
+    input:
+        "results/claims.json",
+        "results/croissant.json",
+        "results/graph.ttl",
+        "results/dcat.ttl",
+
+
+rule simulate_dice:
+    input:
+        script="scripts/roll_dice.py",
+    output:
+        DICE_OUTPUTS,
+    shell:
+        f"{PY} {{input.script}}"
+
+
+include: _CLAIMCHECK_RULES
