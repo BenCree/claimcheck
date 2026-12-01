@@ -1,9 +1,10 @@
 name: claimcheck-tutorials
 channels:
   - conda-forge
+  - bioconda
 dependencies:
   - python=3.12
-  - snakemake>=9
+  - snakemake-minimal>=9
   - matplotlib>=3.7
   - rdflib>=7.0
   - jupyterlab
