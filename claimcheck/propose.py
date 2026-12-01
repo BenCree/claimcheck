@@ -75,20 +75,40 @@ def extract_questions(root: Path | str) -> list[dict[str, Any]]:
                     f"Claim `{cid}` failed with a specification error on `{r.get('spec_error_key')}`: "
                     f"{r.get('why')}. What declaration or rule fix resolves it?"
                 ),
+                "suggested_experiment": (
+                    f"Run `python -m claimcheck.validate .` to check the exact header names and fix `{r.get('spec_error_key')}` in context.toml."
+                ),
                 "context": {"verdict": verdict, "why": r.get("why"), "spec_error_key": r.get("spec_error_key")},
                 "answer": None,
             })
         elif verdict == "refuted":
+            method = str(r.get("method", ""))
+            if method == "pool_check":
+                sugg = (
+                    "Pooling across groups is not justified. Stratify the dataset by its experimental condition "
+                    "(for example `surface` or `protocol`) and register separate claims per condition."
+                )
+            elif method in ("mean", "fraction"):
+                sugg = (
+                    f"Register a paired `mean_diff` or `sign_test` claim comparing this arm against a fair control "
+                    f"over `{r.get('resampling_unit') or 'independent units'}` to quantify the bias directly."
+                )
+            else:
+                sugg = (
+                    f"Add a stratified or paired follow-up claim testing why `{cid}` deviated from its prediction "
+                    f"(observed {r.get('estimate')}, 95% CI [{r.get('ci_lo')}, {r.get('ci_hi')}])."
+                )
             questions.append({
                 "id": f"Q_REFUTED_{_slug(cid)}",
                 "kind": "refuted",
                 "source_claim": cid,
                 "question": (
-                    f"Claim `{cid}` ({r.get('method')}) was refuted: {r.get('why')}. "
+                    f"Claim `{cid}` ({method}) was refuted: {r.get('why')}. "
                     f"What follow-up experiment tests the cause or revised hypothesis?"
                 ),
+                "suggested_experiment": sugg,
                 "context": {
-                    "method": r.get("method"),
+                    "method": method,
                     "claimed": r.get("claimed"),
                     "claimed_range": r.get("claimed_range"),
                     "estimate": r.get("estimate"),
@@ -100,6 +120,18 @@ def extract_questions(root: Path | str) -> list[dict[str, Any]]:
                 "answer": None,
             })
         elif verdict == "unverifiable":
+            n_u = r.get("n_units")
+            unit = r.get("resampling_unit") or "unit"
+            if isinstance(n_u, int) and n_u < 20:
+                sugg = (
+                    f"Increase the number of independent `{unit}` units from {n_u} (for example 4x to 10x more `{unit}`s) "
+                    f"so the 95% CI narrows enough to resolve the claimed bound."
+                )
+            else:
+                sugg = (
+                    f"Check whether the interval straddles a bound or whether a paired difference (`mean_diff`, "
+                    f"`roc_auc_difference`, `bedroc_difference`) cancels shared cohort variance."
+                )
             questions.append({
                 "id": f"Q_UNVERIFIABLE_{_slug(cid)}",
                 "kind": "unverifiable",
@@ -108,13 +140,14 @@ def extract_questions(root: Path | str) -> list[dict[str, Any]]:
                     f"Claim `{cid}` ({r.get('method')}) returned unverifiable: {r.get('why')}. "
                     f"What cohort size, resampling unit, or estimator change would resolve it?"
                 ),
+                "suggested_experiment": sugg,
                 "context": {
                     "method": r.get("method"),
                     "estimate": r.get("estimate"),
                     "ci_lo": r.get("ci_lo"),
                     "ci_hi": r.get("ci_hi"),
-                    "resampling_unit": r.get("resampling_unit"),
-                    "n_units": r.get("n_units"),
+                    "resampling_unit": unit,
+                    "n_units": n_u,
                 },
                 "answer": None,
             })
@@ -125,6 +158,7 @@ def extract_questions(root: Path | str) -> list[dict[str, Any]]:
             "kind": "missing_control",
             "source_claim": "",
             "question": "This experiment has no registered random or null control claim. Which control claim should be added?",
+            "suggested_experiment": "Add a seeded random permutation or fair-vs-fair null claim beside the method in context.toml.",
             "context": {"n_claims": len(rels)},
             "answer": None,
         })
@@ -134,6 +168,7 @@ def extract_questions(root: Path | str) -> list[dict[str, Any]]:
             "kind": "missing_known_answer",
             "source_claim": "",
             "question": "This experiment has no registered known-answer claim. Which deterministic check should be added?",
+            "suggested_experiment": "Add an exact identity claim (column against a copy of itself, claimed = 1.0 or diff = 0.0).",
             "context": {"n_claims": len(rels)},
             "answer": None,
         })
@@ -153,6 +188,7 @@ def extract_questions(root: Path | str) -> list[dict[str, Any]]:
                     f"Untested belief assumption `{subj} --{pred}--> {obj}` (status: {open_q.get('status', 'assumed')}). "
                     f"What experiment and registered claim would test it?"
                 ),
+                "suggested_experiment": f"Register a relationship in context.toml testing `{subj}` against `{obj}` and link it with `tested_by`.",
                 "context": open_q,
                 "answer": None,
             })

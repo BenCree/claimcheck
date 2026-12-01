@@ -17,7 +17,11 @@ import base64
 import html
 import json
 import os
+import platform
 import re
+import shutil
+import socket
+import subprocess
 import sys
 import webbrowser
 from pathlib import Path
@@ -78,6 +82,12 @@ a:hover{text-decoration:underline}
 .kv dd{margin:0;word-break:break-word}
 .commentary{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);color:var(--mut);
 font-size:12.5px;white-space:pre-wrap}
+.llm-grid{display:grid;grid-template-columns:repeat(3,minmax(180px,1fr));gap:10px;margin:8px 0}
+@media(max-width:900px){.llm-grid{grid-template-columns:1fr}}
+input,textarea,button{font:inherit;background:#030704;color:var(--fg);border:1px solid var(--line);padding:6px 8px;width:100%}
+button{cursor:pointer;width:auto;padding:6px 14px;border-color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+button:hover{background:#0b2413}
+label{display:block;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
 """.strip()
 
 
@@ -134,6 +144,25 @@ def _figure_for(root: Path, row: dict, fig_index: dict[str, dict]) -> tuple[Path
         md = root / "figures" / "claims" / f"{cid}.commentary.md"
         return (png if png.is_file() else None, md if md.is_file() else None)
     return None, None
+
+
+def _local_gpu_status() -> str:
+    """Read-only probe of the local GPU (for MD / scoring runs) via nvidia-smi."""
+    exe = shutil.which("nvidia-smi")
+    if not exe:
+        return f"HOST: {socket.gethostname()} ({platform.machine()}) | GPU: none detected (CPU mode)"
+    try:
+        r = subprocess.run(
+            [exe, "--query-gpu=name,memory.used,memory.total,utilization.gpu", "--format=csv,noheader"],
+            capture_output=True, text=True, timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return f"HOST: {socket.gethostname()} | GPU: nvidia-smi unavailable"
+    if r.returncode != 0 or not r.stdout.strip():
+        return f"HOST: {socket.gethostname()} | GPU: nvidia-smi reported no device"
+    gpus = [line.strip() for line in r.stdout.strip().splitlines() if line.strip()]
+    summary = " ; ".join(gpus[:4]) + (f" (+{len(gpus) - 4} more)" if len(gpus) > 4 else "")
+    return f"HOST: {socket.gethostname()} | GPU ({len(gpus)}): {summary}"
 
 
 def _inline_png(path: Path) -> str:
@@ -259,8 +288,12 @@ def render(root: Path | str) -> str:
                 )
                 status_badge = "<span class='badge v-agrees'>answered</span>"
             else:
+                sugg = str(q.get("suggested_experiment") or "")
                 ans_html = (
-                    "<div class='nofig'>Unanswered. Run <code>python -m claimcheck.propose . --llm</code> "
+                    (f"<div style='border-left:2px solid var(--warn);padding-left:10px;margin-bottom:8px'>"
+                     f"<div><strong>Claimcheck suggestion</strong></div>"
+                     f"<div>{html.escape(sugg)}</div></div>" if sugg else "")
+                    + "<div class='nofig'>Unanswered by operator/LLM. Run <code>python -m claimcheck.propose . --llm</code> "
                     "or connect an MCP agent via <code>python -m claimcheck.mcp_server .</code> to write an answer beside this question.</div>"
                 )
                 status_badge = "<span class='badge v-unverifiable'>open</span>"
@@ -285,12 +318,88 @@ def render(root: Path | str) -> str:
             f"{html.escape(json.dumps(belief, indent=2)[:4000])}</pre></section>"
         )
 
+    llm_context = json.dumps({
+        "project": claims.get("project", root.name),
+        "verdicts": verdicts,
+        "relationships": [
+            {"id": r.get("id"), "method": r.get("method"), "claimed": r.get("claimed"),
+             "claimed_range": r.get("claimed_range"), "estimate": r.get("estimate"),
+             "ci_lo": r.get("ci_lo"), "ci_hi": r.get("ci_hi"), "verdict": r.get("verdict"), "why": r.get("why")}
+            for r in rels
+        ],
+        "open_questions": [{"id": q.get("id"), "kind": q.get("kind"), "question": q.get("question")} for q in proposals_list],
+    }).replace("</", "<\\/")
+
+    llm_panel = (
+        "<h2>Connect Your LLM / Experiment Advisor</h2>"
+        "<section class='card'>"
+        "<div class='sub'>Connect any OpenAI-compatible LLM (local Ollama, vLLM, LM Studio, OpenAI, OpenRouter) "
+        "directly from this page, or connect your agent via MCP (<code>python -m claimcheck.mcp_server .</code>) "
+        "or CLI (<code>python -m claimcheck.propose . --llm</code>). API keys stay in browser memory only.</div>"
+        "<div class='llm-grid'>"
+        "<div><label for='cc-url'>Endpoint URL</label>"
+        "<input id='cc-url' type='text' value='http://localhost:11434/v1/chat/completions'></div>"
+        "<div><label for='cc-model'>Model</label>"
+        "<input id='cc-model' type='text' value='llama3.2'></div>"
+        "<div><label for='cc-key'>API Key (blank for local Ollama)</label>"
+        "<input id='cc-key' type='password' placeholder='sk-... (optional for local)'></div>"
+        "</div>"
+        "<div style='margin:8px 0'><label for='cc-prompt'>Ask your LLM to design or explain the next experiment</label>"
+        "<textarea id='cc-prompt' rows='3'>Given the current claimcheck dashboard state, propose the next experiment and the [[relationships]] block to register in context.toml.</textarea></div>"
+        "<div style='display:flex;gap:10px;align-items:center;flex-wrap:wrap'>"
+        "<button id='cc-ask' type='button'>[ASK LLM]</button>"
+        "<span id='cc-status' class='sub'>Ready.</span>"
+        "</div>"
+        "<pre id='cc-reply' style='margin:10px 0 0;white-space:pre-wrap;font-size:12.5px;border-top:1px solid var(--line);padding-top:8px'></pre>"
+        "<details style='margin-top:10px'><summary style='cursor:pointer;color:var(--mut)'>How to connect MCP / Ollama / Gemini / OpenAI / Anthropic</summary>"
+        "<pre style='margin:8px 0 0;white-space:pre-wrap;font-size:12px;color:var(--mut)'>"
+        "# 1. Local Ollama (browser box above, or CLI):\n"
+        "ollama serve  # set OLLAMA_ORIGINS='*' for browser fetch\n"
+        "CLAIMCHECK_LLM_URL=http://localhost:11434/v1 CLAIMCHECK_LLM_MODEL=llama3.2 python -m claimcheck.propose . --llm\n\n"
+        "# 2. Gemini / OpenAI / Anthropic via CLI:\n"
+        "GEMINI_API_KEY=... python -m claimcheck.propose . --llm\n"
+        "OPENAI_API_KEY=... python -m claimcheck.propose . --llm\n"
+        "ANTHROPIC_API_KEY=... python -m claimcheck.propose . --llm\n\n"
+        "# 3. MCP server (Antigravity, Claude Desktop, Claude Code, Cursor):\n"
+        "{\"mcpServers\":{\"claimcheck\":{\"command\":\"python\",\"args\":[\"-m\",\"claimcheck.mcp_server\",\"" + html.escape(str(root)) + "\"]}}}"
+        "</pre></details>"
+        "</section>"
+        f"<script>const CC_STATE={llm_context};"
+        "document.getElementById('cc-ask').addEventListener('click',async()=>{"
+        "const st=document.getElementById('cc-status'),out=document.getElementById('cc-reply');"
+        "const url=document.getElementById('cc-url').value.trim();"
+        "const model=document.getElementById('cc-model').value.trim();"
+        "const key=document.getElementById('cc-key').value.trim();"
+        "const q=document.getElementById('cc-prompt').value.trim();"
+        "st.textContent='Sending request...';out.textContent='';"
+        "const headers={'Content-Type':'application/json'};"
+        "if(key)headers['Authorization']='Bearer '+key;"
+        "try{const res=await fetch(url,{method:'POST',headers,body:JSON.stringify({model,temperature:0.2,"
+        "messages:[{role:'system',content:'You are a claimcheck scientific advisor. Suggest concrete experiments and [[relationships]] TOML blocks.'},"
+        "{role:'user',content:q+'\\n\\nCurrent claimcheck state:\\n'+JSON.stringify(CC_STATE,null,2)}]})});"
+        "const data=await res.json();"
+        "if(!res.ok){st.textContent='HTTP '+res.status;out.textContent=JSON.stringify(data,null,2);return;}"
+        "const txt=(data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content)||JSON.stringify(data,null,2);"
+        "st.textContent='Done ('+model+').';out.textContent=txt;"
+        "}catch(e){st.textContent='Request failed (check CORS or use CLI/MCP).';out.textContent=String(e);}});"
+        "</script>"
+    )
+
+    empty_banner = (
+        "<section class='card'><div class='nofig'>[NO EXPERIMENTS RUN YET] "
+        "Your dashboard is empty. Register datasets and [[relationships]] in context.toml, "
+        "add Snakemake rules calling your experiment functions, and run <code>snakemake -c1 all</code> "
+        "to populate claims, figures, and the ontology graph here.</div></section>"
+        if not rels else ""
+    )
+
     return (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         f"<title>claimcheck :: {project}</title>"
         f"<style>{_CSS}</style></head><body><div class='wrap'>"
         f"<h1>claimcheck :: {project}</h1>"
         f"<div class='sub'>Directory: {html.escape(str(root))}</div>"
+        f"<div class='sub'>{html.escape(_local_gpu_status())}</div>"
         f"<div class='meta'>"
         f"<span>CLAIMS: {len(rels)}</span>"
         f"<span class='v-agrees'>AGREES: {verdicts.get('agrees', 0)}</span>"
@@ -301,16 +410,18 @@ def render(root: Path | str) -> str:
         f"<span>RELATE: {html.escape(str(claims.get('relate_sha256', '-')))}</span>"
         f"<span>CONTEXT: {html.escape(str(claims.get('context_sha256', '-')))}</span>"
         f"</div>"
-        "<h2>Claims Summary</h2>"
-        "<table><thead><tr>"
-        "<th>Claim</th><th>Method</th><th>Claimed</th><th>Estimate</th><th>95% CI</th>"
-        "<th>Unit (N)</th><th>p</th><th>R2</th><th>Verdict</th>"
-        "</tr></thead><tbody>"
-        + "".join(table_rows)
-        + "</tbody></table>"
-        "<h2>Claims, One Per Figure</h2>"
-        + "".join(cards)
+        + empty_banner
+        + ("<h2>Claims Summary</h2>"
+           "<table><thead><tr>"
+           "<th>Claim</th><th>Method</th><th>Claimed</th><th>Estimate</th><th>95% CI</th>"
+           "<th>Unit (N)</th><th>p</th><th>R2</th><th>Verdict</th>"
+           "</tr></thead><tbody>"
+           + "".join(table_rows)
+           + "</tbody></table>"
+           "<h2>Claims, One Per Figure</h2>"
+           + "".join(cards) if rels else "")
         + proposals_section
+        + llm_panel
         + belief_section
         + "</div></body></html>\n"
     )

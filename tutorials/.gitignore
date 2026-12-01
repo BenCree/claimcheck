@@ -3,3 +3,7 @@ T*/data/
 T*/figures/
 T*/results/
 T*/.snakemake/
+T*/model_answer/data/
+T*/model_answer/figures/
+T*/model_answer/results/
+T*/model_answer/.snakemake/

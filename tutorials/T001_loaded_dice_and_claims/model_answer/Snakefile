@@ -1,0 +1,75 @@
+import sys as _sys
+from pathlib import Path as _Path
+
+_REPO = _Path(workflow.basedir).parents[2]
+_sys.path.insert(0, str(_REPO))
+from claimcheck.workflow import RULES as _CLAIMCHECK_RULES
+
+PY = _sys.executable
+
+DICE_OUTPUTS = [
+    "data/die_01_felt.csv",
+    "data/die_02_felt.csv",
+    "data/die_03_felt.csv",
+    "data/die_04_felt.csv",
+    "data/die_04_small.csv",
+    "data/die_05_felt.csv",
+    "data/die_06_felt.csv",
+    "data/die_07_felt.csv",
+    "data/die_07_glass.csv",
+    "data/die_07_mixed_surfaces.csv",
+    "data/die_08_felt.csv",
+    "data/die_09_felt.csv",
+    "data/die_10_felt.csv",
+    "data/die_04_vs_die_01.csv",
+    "data/die_07_glass_vs_felt.csv",
+    "data/die_01_vs_die_03_control.csv",
+    "data/session_comparison.csv",
+    "data/die_04_8_sessions.csv",
+]
+
+rule all:
+    input:
+        "results/claims.json",
+        "results/belief.json",
+        "results/croissant.json",
+        "results/graph.ttl",
+        "results/dcat.ttl",
+        "model_answer_dashboard.pdf",
+
+
+rule run_full_investigation:
+    input:
+        script="scripts/run_full_investigation.py",
+        lab="../dice_lab.py",
+    output:
+        DICE_OUTPUTS,
+    shell:
+        f"{PY} {{input.script}}"
+
+
+rule record_reasoning:
+    input:
+        claims="results/claims.json",
+        belief="results/belief.json",
+        script="scripts/record_reasoning.py",
+    output:
+        "results/proposals.json",
+    shell:
+        f"{PY} {{input.script}}"
+
+
+rule export_model_answer_pdf:
+    input:
+        claims="results/claims.json",
+        belief="results/belief.json",
+        graph="results/graph.ttl",
+        proposals="results/proposals.json",
+        script="scripts/export_model_answer_pdf.py",
+    output:
+        "model_answer_dashboard.pdf",
+    shell:
+        f"{PY} {{input.script}}"
+
+
+include: _CLAIMCHECK_RULES
