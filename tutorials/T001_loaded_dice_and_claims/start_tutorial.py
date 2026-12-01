@@ -22,6 +22,18 @@ REPO = TUTORIAL_DIR.parents[1]
 
 
 def main(argv: list[str] | None = None) -> int:
+    if sys.version_info < (3, 11):
+        print(
+            f"ERROR: claimcheck requires Python >= 3.11 (this interpreter is Python "
+            f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}: {sys.executable}).\n"
+            "Create and activate a Python 3.12 environment first:\n"
+            "  mamba create -n claimcheck python=3.12 snakemake matplotlib rdflib -c conda-forge\n"
+            "  mamba activate claimcheck\n"
+            "  python start_tutorial.py",
+            file=sys.stderr,
+        )
+        return 1
+
     ap = argparse.ArgumentParser(description="Start the T001 claimcheck tutorial dashboard (no Jupyter required).")
     ap.add_argument("--port", type=int, default=8765, help="local HTTP port for the live dashboard (default: 8765)")
     ap.add_argument("--no-open", action="store_true", help="do not auto-open the browser")
@@ -29,11 +41,17 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
 
     py = os.environ.get("CLAIMCHECK_PY") or sys.executable
-    smk = shutil.which("snakemake") or str(Path(py).parent / "snakemake")
-    if not Path(smk).is_file():
-        raise FileNotFoundError(
-            "snakemake was not found on PATH. Activate your environment containing snakemake and retry."
+    sibling_smk = Path(py).parent / "snakemake"
+    smk = str(sibling_smk) if sibling_smk.is_file() else (shutil.which("snakemake") or "")
+    if not smk or not Path(smk).is_file():
+        print(
+            "ERROR: snakemake was not found beside this Python interpreter or on PATH.\n"
+            "Install it in a Python 3.12 environment:\n"
+            "  mamba create -n claimcheck python=3.12 snakemake matplotlib rdflib -c conda-forge\n"
+            "  mamba activate claimcheck",
+            file=sys.stderr,
         )
+        return 1
 
     env = {
         **os.environ,

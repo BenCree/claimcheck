@@ -23,6 +23,8 @@ inputs of a rule are a claim about what the result depends on. A reader should
 be able to check that claim without reading the rules.
 """
 
+from __future__ import annotations
+
 from pathlib import Path
 
 __all__ = ["RULES", "NON_VERDICT_SECTIONS", "PROSE_KEYS", "declared_files",
