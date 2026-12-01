@@ -29,7 +29,7 @@ from pathlib import Path
 #: Control and known-answer markers: rendered with neutral --ctl status colour rather than result colour.
 _CONTROL_RE = re.compile(r"(?:^|_)(?:CONTROL|KNOWN_ANSWER|BASELINE|DEGENERATE)(?:$|_)", re.I)
 
-#: Reference phosphor-terminal palette and square layout copied from /home/ben/code/shared/dashboard/build_dashboard.py.
+#: Reference phosphor-terminal palette and square layout.
 _CSS = """
 :root{
 --bg:#050a06;--fg:#3bff6e;--mut:#1f9c45;--line:#0e3d1e;--card:#07140b;
