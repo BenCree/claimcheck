@@ -385,11 +385,46 @@ def render(root: Path | str) -> str:
         "</script>"
     )
 
+    has_dice_lab = (root / "dice_lab.py").is_file()
+    mcp_cfg = json.dumps({
+        "mcpServers": {
+            "claimcheck": {
+                "command": "python",
+                "args": ["-m", "claimcheck.mcp_server", str(root)],
+            }
+        }
+    }, indent=2)
+    mcp_banner = (
+        "<h2>MCP Operator Loop (How Experiments Populate This Dashboard)</h2>"
+        "<section class='card'>"
+        "<div style='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px'>"
+        "<span class='badge v-agrees'>1. CONNECT YOUR LLM VIA MCP</span>"
+        "<span>-&gt;</span>"
+        "<span class='badge v-agrees'>2. LLM CALLS ALLOWED PROCEDURES"
+        + (" (roll_dice, get_dice_statistics)" if has_dice_lab else "")
+        + "</span>"
+        "<span>-&gt;</span>"
+        "<span class='badge v-agrees'>3. LLM REGISTERS CLAIMS &amp; RUNS SNAKEMAKE</span>"
+        "<span>-&gt;</span>"
+        "<span class='badge v-agrees'>4. CLAIMS, FIGURES &amp; GRAPH APPEAR HERE</span>"
+        "<button type='button' onclick='location.reload()' style='margin-left:auto'>[REFRESH DASHBOARD]</button>"
+        "</div>"
+        + ("<div class='sub'><strong>Allowed experiment procedures in this lab:</strong> "
+           "<code>claimcheck_roll_dice</code> (max 3 dice per call out of 10) and "
+           "<code>claimcheck_get_dice_statistics</code>. Every claim, figure, and ontology triple is then "
+           "created by your LLM via <code>claimcheck_register_claim</code> + <code>claimcheck_run_snakemake</code>.</div>"
+           if has_dice_lab else "")
+        + "<div class='sub' style='margin-top:6px'>Paste this into your MCP client (Antigravity, Claude Desktop, Claude Code, Cursor):</div>"
+        f"<pre style='margin:6px 0 0;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:8px'>{html.escape(mcp_cfg)}</pre>"
+        "</section>"
+    )
+
     empty_banner = (
-        "<section class='card'><div class='nofig'>[NO EXPERIMENTS RUN YET] "
-        "Your dashboard is empty. Register datasets and [[relationships]] in context.toml, "
-        "add Snakemake rules calling your experiment functions, and run <code>snakemake -c1 all</code> "
-        "to populate claims, figures, and the ontology graph here.</div></section>"
+        "<section class='card'><div class='nofig'>[WAITING FOR YOUR LLM VIA MCP] "
+        "No experiments have been run yet. Connect your LLM to the MCP server above so it can call "
+        + ("<code>claimcheck_roll_dice</code> and <code>claimcheck_get_dice_statistics</code>, " if has_dice_lab else "")
+        + "register claims with <code>claimcheck_register_claim</code>, and run <code>claimcheck_run_snakemake</code>. "
+        "Click <strong>[REFRESH DASHBOARD]</strong> after each run to view new claims (one per figure) and open questions.</div></section>"
         if not rels else ""
     )
 
@@ -410,6 +445,7 @@ def render(root: Path | str) -> str:
         f"<span>RELATE: {html.escape(str(claims.get('relate_sha256', '-')))}</span>"
         f"<span>CONTEXT: {html.escape(str(claims.get('context_sha256', '-')))}</span>"
         f"</div>"
+        + mcp_banner
         + empty_banner
         + ("<h2>Claims Summary</h2>"
            "<table><thead><tr>"

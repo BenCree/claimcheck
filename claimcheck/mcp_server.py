@@ -24,7 +24,11 @@ stdin/stdout (MCP protocolVersion 2024-11-05).
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
+import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, TextIO
@@ -94,7 +98,71 @@ TOOLS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "claimcheck_roll_dice",
+        "description": "Allowed experiment procedure 1: call dice_lab.roll_dice() on 1 to 3 dice at once (enforces the 3-dice instrument limit) and write a CSV under data/.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["die_ids", "out_csv"],
+            "properties": {
+                "root": {"type": "string", "description": "Optional experiment directory override."},
+                "die_ids": {"type": "array", "items": {"type": "string"}, "description": "1 to 3 distinct die IDs (e.g. ['die_01', 'die_02', 'die_03'])."},
+                "n_sessions": {"type": "integer", "default": 60, "description": "Number of independent sessions."},
+                "rolls_per_session": {"type": "integer", "default": 10, "description": "Rolls per die per session."},
+                "surface": {"type": "string", "default": "felt", "description": "Rolling surface ('felt' or 'glass')."},
+                "seed": {"type": "integer", "default": 20261202, "description": "Random seed."},
+                "out_csv": {"type": "string", "description": "Relative output CSV path under the experiment directory (e.g. 'data/batch1.csv')."},
+            },
+        },
+    },
+    {
+        "name": "claimcheck_get_dice_statistics",
+        "description": "Allowed experiment procedure 2: call dice_lab.get_dice_statistics() on a roll CSV for descriptive counts and means (not verdicts).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["csv_path"],
+            "properties": {
+                "root": {"type": "string", "description": "Optional experiment directory override."},
+                "csv_path": {"type": "string", "description": "Relative path to a roll CSV (e.g. 'data/batch1.csv')."},
+            },
+        },
+    },
+    {
+        "name": "claimcheck_register_claim",
+        "description": "Append a dataset/variable/relationship TOML block to context.toml so Snakemake and claimcheck can adjudicate it.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["toml_block"],
+            "properties": {
+                "root": {"type": "string", "description": "Optional experiment directory override."},
+                "toml_block": {"type": "string", "description": "Valid TOML block declaring [[datasets]], [[variables]], and/or [[relationships]]."},
+            },
+        },
+    },
+    {
+        "name": "claimcheck_run_snakemake",
+        "description": "Run `snakemake -n` followed by `snakemake -c1` in the experiment directory to adjudicate claims, render figures, update graph.ttl, and rebuild results/dashboard.html.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "root": {"type": "string", "description": "Optional experiment directory override."},
+                "target": {"type": "string", "default": "all", "description": "Snakemake target (default: all)."},
+            },
+        },
+    },
 ]
+
+
+def _load_dice_lab(root: Path):
+    lab_path = root / "dice_lab.py"
+    if not lab_path.is_file():
+        raise FileNotFoundError(f"no dice_lab.py in {root}")
+    spec = importlib.util.spec_from_file_location("claimcheck_dice_lab", lab_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"could not load {lab_path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def _resolve_root(default_root: Path, args: dict[str, Any]) -> Path:
@@ -128,6 +196,58 @@ def call_tool(default_root: Path, name: str, args: dict[str, Any]) -> dict[str, 
         out = dashboard.build(root)
         opened = dashboard.open_dashboard(out) if args.get("open_browser") else False
         return {"dashboard": str(out), "uri": out.resolve().as_uri(), "opened": opened}
+    if name == "claimcheck_roll_dice":
+        mod = _load_dice_lab(root)
+        out_rel = str(args["out_csv"])
+        out_path = (root / out_rel).resolve()
+        if not str(out_path).startswith(str(root)):
+            raise ValueError("out_csv must stay inside the experiment directory")
+        rows = mod.roll_dice(
+            args["die_ids"],
+            n_sessions=int(args.get("n_sessions", 60)),
+            rolls_per_session=int(args.get("rolls_per_session", 10)),
+            surface=str(args.get("surface", "felt")),
+            seed=int(args.get("seed", 20261202)),
+            out_csv=out_path,
+        )
+        return {"out_csv": out_rel, "n_rows": len(rows), "die_ids": list(args["die_ids"]),
+                "surface": str(args.get("surface", "felt"))}
+    if name == "claimcheck_get_dice_statistics":
+        mod = _load_dice_lab(root)
+        csv_path = (root / str(args["csv_path"])).resolve()
+        if not str(csv_path).startswith(str(root)):
+            raise ValueError("csv_path must stay inside the experiment directory")
+        return {"csv_path": str(args["csv_path"]), "statistics": mod.get_dice_statistics(csv_path)}
+    if name == "claimcheck_register_claim":
+        import tomllib
+        ctx = root / "context.toml"
+        old = ctx.read_text() if ctx.is_file() else ""
+        # Remove empty top-level placeholders (`datasets = []` etc.) if appending [[...]] tables.
+        block = str(args["toml_block"]).strip()
+        cleaned = old
+        for key in ("datasets", "variables", "relationships"):
+            if f"[[{key}]]" in block:
+                cleaned = "\n".join(ln for ln in cleaned.splitlines() if ln.strip() != f"{key} = []")
+        candidate = cleaned.rstrip() + "\n\n" + block + "\n"
+        tomllib.loads(candidate)  # validate TOML syntax before writing
+        ctx.write_text(candidate, encoding="utf-8")
+        return {"context_toml": str(ctx), "status": "registered"}
+    if name == "claimcheck_run_snakemake":
+        target = str(args.get("target", "all"))
+        smk = shutil.which("snakemake") or str(Path(sys.executable).parent / "snakemake")
+        if not Path(smk).is_file():
+            raise FileNotFoundError("snakemake executable not found on PATH")
+        env = {**os.environ, "CLAIMCHECK_PY": os.environ.get("CLAIMCHECK_PY", sys.executable),
+               "CLAIMCHECK_AFTER_RESULT": os.environ.get("CLAIMCHECK_AFTER_RESULT", "/bin/true"),
+               "CLAIMCHECK_OPEN_DASHBOARD": "0"}
+        dry = subprocess.run([smk, "-n", target], cwd=root, env=env, capture_output=True, text=True)
+        if dry.returncode != 0:
+            raise RuntimeError(f"snakemake -n failed:\n{(dry.stdout + dry.stderr)[-1500:]}")
+        run = subprocess.run([smk, "-c1", target], cwd=root, env=env, capture_output=True, text=True)
+        if run.returncode != 0:
+            raise RuntimeError(f"snakemake -c1 failed:\n{(run.stdout + run.stderr)[-1500:]}")
+        return {"target": target, "returncode": 0, "dashboard": str(root / "results" / "dashboard.html"),
+                "tail": (run.stdout + run.stderr)[-1500:]}
     raise KeyError(f"unknown tool {name!r}")
 
 

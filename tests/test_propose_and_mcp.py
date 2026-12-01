@@ -179,3 +179,31 @@ def test_mcp_server_stdio_lists_questions_proposes_experiment_and_updates_dashbo
     val_doc = json.loads(responses[4]["result"]["content"][0]["text"])
     assert val_doc["n_errors"] == 0
     assert responses[5]["result"]["isError"] is True
+
+
+def test_mcp_dice_lab_tools_enforce_three_dice_limit_and_register_claims(tmp_path):
+    # Copy the black-box dice_lab.py into an isolated temp directory.
+    lab_src = Path(__file__).resolve().parents[1] / "tutorials" / "T001_loaded_dice_and_claims" / "dice_lab.py"
+    (tmp_path / "dice_lab.py").write_text(lab_src.read_text())
+    (tmp_path / "context.toml").write_text('datasets = []\nvariables = []\nrelationships = []\n\n[project]\nname = "t"\n')
+
+    # Rolling 3 dice succeeds and get_dice_statistics reads it back.
+    r_ok = M.call_tool(tmp_path, "claimcheck_roll_dice", {
+        "die_ids": ["die_01", "die_02", "die_03"], "n_sessions": 4, "rolls_per_session": 5, "out_csv": "data/b1.csv",
+    })
+    assert r_ok["n_rows"] == 60
+    stats = M.call_tool(tmp_path, "claimcheck_get_dice_statistics", {"csv_path": "data/b1.csv"})
+    assert set(stats["statistics"].keys()) == {"die_01", "die_02", "die_03"}
+
+    # Rolling 4 dice at once is refused by the instrument limit.
+    with pytest.raises(ValueError, match="at most 3 dice"):
+        M.call_tool(tmp_path, "claimcheck_roll_dice", {
+            "die_ids": ["die_01", "die_02", "die_03", "die_04"], "out_csv": "data/bad.csv",
+        })
+
+    # Registering a claim strips empty placeholders and produces valid TOML.
+    reg = M.call_tool(tmp_path, "claimcheck_register_claim", {
+        "toml_block": '[[datasets]]\nid = "b1"\norigin = "computed"\nlevel = "toy"\nfiles = ["data/b1.csv"]\n',
+    })
+    assert reg["status"] == "registered"
+    assert "datasets = []" not in (tmp_path / "context.toml").read_text()
