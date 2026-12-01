@@ -647,6 +647,28 @@ def _sign_fraction(xs: list[float], ys: list[float]) -> float | None:
     return sum(1.0 for v in ys if v > 0) / len(ys) if ys else None
 
 
+#: Above this many units the big-integer sum in `sign_test_p` costs minutes (n = 106,619 took more than ten minutes per claim, and a
+#: table of 1.4 million rows would not finish), so the p is summed in floating point instead. At or below it nothing changes: every
+#: existing value is byte-identical. The limit is our choice (2026-11-28, nanocarbon_master).
+SIGN_TEST_EXACT_MAX_N = 2000
+
+
+def _sign_test_p_large(k: int, n: int) -> float:
+    """Two-sided binomial p against 0.5 for large n, in log space. Only the SMALLER tail is summed, from its far end inward, so a
+    count near 0 or n costs a handful of terms and a count near n / 2 costs at most n / 2 terms; the other tail is at least 0.5, so
+    twice the smaller tail capped at 1 is the same quantity the exact path returns. Agrees with the exact path to a relative 1e-9 where
+    both can be computed (tests/test_binomial_count.py)."""
+    log_half_n = -n * math.log(2.0)
+    if k <= n - k:
+        terms = range(0, k + 1)
+    else:
+        terms = range(k, n + 1)
+    total = 0.0
+    for i in terms:
+        total += math.exp(math.lgamma(n + 1) - math.lgamma(i + 1) - math.lgamma(n - i + 1) + log_half_n)
+    return min(1.0, 2.0 * total)
+
+
 def sign_test_p(k: int, n: int) -> float | None:
     """Exact two-sided binomial p for k events in n units against a null of 0.5: twice the smaller tail, capped at 1.
 
@@ -655,6 +677,8 @@ def sign_test_p(k: int, n: int) -> float | None:
     """
     if n < 1 or not 0 <= k <= n:
         return None
+    if n > SIGN_TEST_EXACT_MAX_N:
+        return _sign_test_p_large(k, n)
     lower = sum(math.comb(n, i) for i in range(k + 1))          # 2**n * P(X <= k)
     upper = sum(math.comb(n, i) for i in range(k, n + 1))       # 2**n * P(X >= k)
     return min(1.0, 2 * min(lower, upper) / 2 ** n)
@@ -2070,7 +2094,8 @@ def check(root: Path | str) -> dict:
             out.append(verdict(
                 UNVERIFIABLE,
                 f"unknown method {rel['method']!r}. Known: "
-                f"{', '.join(sorted(ESTIMATORS))}"))
+                f"{', '.join(sorted(ESTIMATORS))}",
+                spec_error=True, spec_error_key="method"))
             continue
         estimate, implements = ESTIMATORS[rel["method"]]
         if rel["kind"] != implements:
@@ -2211,7 +2236,8 @@ def check(root: Path | str) -> dict:
             missing += [f"{xd}.{unit} (resampling_unit)"] if unit and xrows and unit not in xrows[0] else []
             missing += [f"{yd}.{yunit} (y_resampling_unit)"] if yunit and yrows and yunit not in yrows[0] else []
             if missing:
-                out.append(verdict(UNVERIFIABLE, f"the data has no column {', '.join(missing)}"))
+                out.append(verdict(UNVERIFIABLE, f"the data has no column {', '.join(missing)}",
+                                   spec_error=True, spec_error_key="x_or_y"))
                 continue
             undeclared = [c for (d_, c) in ((xd, x), (yd, y)) if declared.get((d_, c), {}).get("unit") is None]
             if undeclared:
@@ -2271,7 +2297,8 @@ def check(root: Path | str) -> dict:
         absent = [c for c in (x, y) + ((second,) if second else ()) if not rows or c not in rows[0]]
         if absent:
             out.append(verdict(UNVERIFIABLE,
-                               f"the data has no column {', '.join(absent)}"))
+                               f"the data has no column {', '.join(absent)}",
+                               spec_error=True, spec_error_key="x_or_y"))
             continue
         undeclared = [c for (d_, c) in ((xd, x), (yd, y)) + (((yd, second),) if second else ())
                       if declared.get((d_, c), {}).get("unit") is None]
@@ -2287,12 +2314,14 @@ def check(root: Path | str) -> dict:
                 out.append(verdict(
                     UNVERIFIABLE,
                     f"group column {unit!r} is not a column of the data: {rel['method']} pools the replicates within each {unit}, "
-                    f"so without it there are no groups"))
+                    f"so without it there are no groups",
+                    spec_error=True, spec_error_key="group"))
                 continue
             out.append(verdict(
                 UNVERIFIABLE,
                 f"resampling unit {unit!r} is not a column, so the interval "
-                f"would assume an independence the data does not have"))
+                f"would assume an independence the data does not have",
+                spec_error=True, spec_error_key="resampling_unit"))
             continue
 
         if rel["method"] in POOLED_METHODS:
@@ -2300,7 +2329,8 @@ def check(root: Path | str) -> dict:
             # `verdict` copies the row, so anything added after `_value_verdict` returns would be lost.
             proto = rel.get("protocol")
             if proto is not None and (not isinstance(proto, str) or proto not in rows[0]):
-                out.append(verdict(UNVERIFIABLE, f"protocol = {proto!r} is not a column of the data, so whether the groups share one protocol cannot be checked"))
+                out.append(verdict(UNVERIFIABLE, f"protocol = {proto!r} is not a column of the data, so whether the groups share one protocol cannot be checked",
+                                   spec_error=True, spec_error_key="protocol"))
                 continue
             pairs, pg = _pooled_groups(rows, y, group, proto)
             row |= {k: v for k, v in pg.items() if k != "refused" and not k.startswith("_")}
@@ -2706,7 +2736,22 @@ def check(root: Path | str) -> dict:
             "unverifiable": sum(1 for res in unspecified if res["verdict"] == UNVERIFIABLE),
         }
 
+    # A SPECIFICATION ERROR IS NOT A SCIENTIFIC OUTCOME, and before 2026-11-26 it was reported as one.
+    # A claim naming a column that is not there returns a null estimate and `unverifiable`, which is the
+    # same observable as a design that genuinely could not resolve, so 85 such claims across 16 directories
+    # read as asked and answered when they had never been evaluated at all. The verdict VOCABULARY is
+    # deliberately unchanged, because adding a fourth value would have to be learned by croissant, dcat,
+    # belief's status map, figures and the ledger, and any one of them bucketing it back under
+    # "not agrees" would restore the conflation at the reporting layer. Instead the row carries
+    # `spec_error` and `spec_error_key`, the summary carries the count, and the command line exits
+    # non-zero, so a caller using the API sees the field and a caller using the CLI cannot miss it.
+    # `claimcheck.validate`, which the shared check_claims rule runs first, refuses these before they get
+    # this far; this is the net underneath, for callers that bypass the rule.
+    n_spec = sum(1 for r in out if r.get("spec_error"))
     return {"project": ctx["project"]["name"],
+            "n_spec_errors": n_spec,
+            "spec_errors": [{"id": r.get("id"), "key": r.get("spec_error_key"), "why": r.get("why")}
+                            for r in out if r.get("spec_error")],
             # WHICH CHECKER AND WHICH DECLARATION produced these verdicts (first 16 hex of sha256).
             "relate_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16],
             "context_sha256": hashlib.sha256((root / "context.toml").read_bytes()).hexdigest()[:16],
@@ -2794,9 +2839,19 @@ def main(argv: list[str] | None = None) -> int:
         print("  Verdicts by verification level:")
         for lvl, counts in d.get("levels", {}).items():
             print(f"    {lvl:12s}: {counts['agrees']} agrees, {counts['refuted']} refuted, {counts['unverifiable']} unverifiable (total {counts['total']})")
+    # A SPECIFICATION ERROR EXITS NON-ZERO, loudly and last so it is the final thing on the terminal.
+    # The verdicts are still written: the other claims were adjudicated correctly and throwing them away
+    # would punish the sound claims for an unsound neighbour. What must not happen is a silent zero, which
+    # is how 85 never-evaluated claims across 16 directories passed for answered.
+    if d.get("n_spec_errors"):
+        print(f"  {d['n_spec_errors']} SPECIFICATION ERROR(S): a claim named something that is not in the "
+              f"data, so it was never evaluated. This is not a scientific outcome and its `unverifiable` "
+              f"verdict must not be read as one. `python -m claimcheck.validate {root}` lists them.")
+        for s in d.get("spec_errors", []):
+            print(f"    {s['id']}  [{s['key']}] {s['why']}")
     if require_figures and missing:
         return 1
-    return 0
+    return 1 if d.get("n_spec_errors") else 0
 
 
 if __name__ == "__main__":

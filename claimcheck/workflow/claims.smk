@@ -118,8 +118,27 @@ rule check_claims:
     # prints the first two from the rows; this step is what reads the prose beside them, which needs the files and so cannot be done in `relate`.
     # It changes no verdict, it never fails the rule, and it is here rather than on a person's checklist because a check that fires is worth more
     # than a reader who is not always there (2026-11-17, after all three shapes were found by hand).
+    # VALIDATION RUNS FIRST AND IT BLOCKS, which is the point of it being here and not in a document.
+    # `docs/RULES.md` has carried "confirm the resampling_unit names an actual column" since 2026-11-18, as
+    # the first of six registration guards, and the corpus still holds 224 claims across 29 directories that
+    # name a column which is not there. Such a claim is never adjudicated: `relate` returns a null estimate
+    # and `unverifiable`, which reads exactly like a design that could not resolve, so the claim looks asked
+    # and answered. An instruction nothing executes is not a rule.
+    #
+    # IT BLOCKS ON NEW ERRORS ONLY, against `claimcheck/baselines/column_refs.json`, for the reason RULES.md
+    # records as measured fact: a check that refuses everything stops being consulted, and the strict form of
+    # `grading` permitted 0 of 1,534 artifacts. The baseline is the backlog, written once and deliberately
+    # with `--write-baseline`; anything new is refused. A dataset whose file the rule has not written yet is
+    # `pending` and never blocks, because work not done is not a defect.
+    #
+    # `relate`'S EXIT STATUS DOES NOT FAIL THE RULE ONCE THE VERDICTS ARE WRITTEN. It exits 1 on a specification
+    # error, after writing every verdict, and a failed job has its outputs deleted: one unsound claim, including
+    # one the baseline above had just let through, removed the whole directory's verdicts. Snakemake removes the
+    # output before the job starts, so a file that is there afterwards was written by this run, and a `relate`
+    # that crashes before writing still fails the rule. `tests/test_check_claims_spec_error.py` holds both.
     shell:
-        f"{_ENV} {_PY} -m claimcheck.relate . {{output}} && "
+        f"{_ENV} {_PY} -m claimcheck.validate . --check --baseline {_cw.COLUMN_BASELINE} && "
+        f"({_ENV} {_PY} -m claimcheck.relate . {{output}} || test -s {{output}}) && "
         f"({_ENV} {_PY} -m claimcheck.figures . figures/claims || "
         f"echo 'WARNING: claimcheck.figures failed; results/claims.json is written, figures/claims is not' >&2) && "
         f"({_ENV} {_PY} -m claimcheck.scrutiny . || "

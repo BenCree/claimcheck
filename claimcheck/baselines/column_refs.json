@@ -1,0 +1,8 @@
+{
+  "/home/ben/code/projects/affinity-scoring/experiments/hit_recovery_unseen_chemistry": 3,
+  "/home/ben/code/projects/md-ensembles/experiments/ensemble_closer_than_pose": 3,
+  "/home/ben/code/projects/targets/cry1/experiments/funnel_rerank_and_top1k": 2,
+  "/home/ben/code/projects/z-ml/experiments/debate_followups_b/db2_maceles": 4,
+  "/home/ben/code/projects/z-ml/experiments/uma_cost_matrix": 2,
+  "/home/ben/code/projects/z-ml/experiments/uma_pocket10_allnnp": 2
+}

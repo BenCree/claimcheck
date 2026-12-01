@@ -1,6 +1,8 @@
 {
   "project": "mace_vs_affinity",
-  "relate_sha256": "5c714d0ae8fa8d54",
+  "n_spec_errors": 0,
+  "spec_errors": [],
+  "relate_sha256": "a9d417e6b019eb09",
   "context_sha256": "863709680b0f3f36",
   "datasets": {
     "mace": {

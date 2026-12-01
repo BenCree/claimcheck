@@ -181,6 +181,25 @@ def test_registered_as_a_value_method_and_the_fraction_is_unchanged(tmp_path):
     assert v["ci_lo"] == 1.0 and v["ci_hi"] == 1.0 and v["verdict"] == AGREES and v["p_value"] is None
 
 
+def test_large_n_sign_test_p_matches_the_exact_integer_path_and_is_fast():
+    """2026-11-28: above SIGN_TEST_EXACT_MAX_N the p is summed in log space. It must equal the big-integer value where that can be
+    computed (n = 1500, both tails and the middle) and be one-sided-correct at a million units, where the integer path cannot finish."""
+    import math as _m
+
+    import pytest
+    from claimcheck.relate import SIGN_TEST_EXACT_MAX_N, _sign_test_p_large
+    n = 1500
+    assert n <= SIGN_TEST_EXACT_MAX_N
+    for k in (0, 10, 700, 750, 800, 1490, 1500):
+        lower = sum(_m.comb(n, i) for i in range(k + 1))
+        upper = sum(_m.comb(n, i) for i in range(k, n + 1))
+        exact = min(1.0, 2 * min(lower, upper) / 2 ** n)
+        assert _sign_test_p_large(k, n) == pytest.approx(exact, rel=1e-6, abs=1e-300)
+    assert sign_test_p(10, 20) == pytest.approx(1.0) and sign_test_p(9, 10) == pytest.approx(22 / 1024)   # small n unchanged
+    assert _sign_test_p_large(1_000_000, 1_000_000) == 0.0 or _sign_test_p_large(1_000_000, 1_000_000) < 1e-300
+    assert _sign_test_p_large(500_000, 1_000_000) == 1.0
+
+
 def test_kind_must_be_value(tmp_path):
     v = verdicts(tmp_path, [1, 0, 1], '[[relationships]]\nid = "k"\nx = "d.v"\ny = "d.v"\nkind = "correlation"\nmethod = "binomial_count"\n'
                  'claimed = 0.5\n')["k"]

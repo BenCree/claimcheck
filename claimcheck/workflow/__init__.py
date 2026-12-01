@@ -31,6 +31,14 @@ __all__ = ["RULES", "NON_VERDICT_SECTIONS", "PROSE_KEYS", "declared_files",
 #: Absolute path to the shared rules, for `include:`.
 RULES = str(Path(__file__).with_name("claims.smk"))
 
+#: The recorded backlog of claims whose column references do not resolve, which `claimcheck.validate`
+#: grandfathers so that `check_claims` can block on anything NEW without stopping 29 existing directories
+#: from rebuilding. It ships with the package so a stranger who installs claimcheck gets the same behaviour,
+#: and a directory absent from it is held to zero. Regenerate deliberately, never as part of a run:
+#:     python -m claimcheck.validate --tree /home/ben/code/projects --tree /home/ben/code/shared \
+#:         --write-baseline claimcheck/baselines/column_refs.json
+COLUMN_BASELINE = str(Path(__file__).resolve().parent.parent / "baselines" / "column_refs.json")
+
 #: The only tables of `context.toml` left OUT of the digest, because each is the
 #: input of its own rule: `belief` and `jobs` are consumed by rules that take
 #: `results/claims.json` as an input and so are recomputed whenever a verdict is.
