@@ -633,9 +633,16 @@ def _ask_llm(
         cmd = [exe, "-p"]
         if model:
             cmd.extend(["--model", model])
-        r = subprocess.run(cmd, input=full_prompt, capture_output=True, text=True, cwd=str(exp_root), timeout=120)
+        # Use the user's claude.ai login by default unless they explicitly supplied an API key in the box.
+        cli_env = dict(os.environ)
+        if api_key:
+            cli_env["ANTHROPIC_API_KEY"] = api_key
+        else:
+            cli_env.pop("ANTHROPIC_API_KEY", None)
+            cli_env.pop("ANTHROPIC_AUTH_TOKEN", None)
+        r = subprocess.run(cmd, input=full_prompt, capture_output=True, text=True, cwd=str(exp_root), env=cli_env, timeout=120)
         if r.returncode != 0:
-            err = (r.stderr or r.stdout or "").strip()[:500]
+            err = "\n".join(p.strip() for p in (r.stdout, r.stderr) if p and p.strip())[-600:]
             raise RuntimeError(f"claude CLI exited with status {r.returncode}: {err}")
         return (r.stdout or "").strip(), f"claude-cli:{model or 'default'}"
 
