@@ -1593,12 +1593,34 @@ def build(root: Path | str, output: Path | str | None = None) -> Path:
     return atomic_write_text(out, render(root, inline_figures=True), encoding="utf-8")
 
 
+def launch_browser(target: str) -> bool:
+    """Open `target` in the default browser, detached from this process's stdin, stdout and stderr.
+
+    `webbrowser.open` on Linux runs xdg-open with this process's file descriptors, and the browser it starts
+    keeps them. Anything reading this process's output (Snakemake under `subprocess.run(capture_output=True)`,
+    pytest, an MCP client) then waits for an EOF that never comes; on 2026-12-04 that hung the full test suite
+    for 7 h with Slack, the desktop's handler for .html, holding the pipes.
+    """
+    if sys.platform.startswith("linux"):
+        if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+            return False
+        opener = shutil.which("xdg-open")
+        if opener is None:
+            return False
+        subprocess.Popen(
+            [opener, target],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        return True
+    return bool(webbrowser.open(target))
+
+
 def open_dashboard(path: Path | str) -> bool:
     """Open the built dashboard in the default browser when a display is available."""
-    uri = Path(path).resolve().as_uri()
-    if sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
-        return False
-    return bool(webbrowser.open(uri))
+    return launch_browser(Path(path).resolve().as_uri())
 
 
 def _dashboard_state(exp_root: Path) -> dict[str, Any]:
@@ -2043,11 +2065,8 @@ def serve_dashboard(
     display_host = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
     url = f"http://{display_host}:{actual_port}/"
     print(f"live dashboard -> {url} (bound to {host}:{actual_port}, Ctrl+C to stop)")
-    if open_browser and not (
-        sys.platform.startswith("linux")
-        and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
-    ):
-        webbrowser.open(url)
+    if open_browser:
+        launch_browser(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

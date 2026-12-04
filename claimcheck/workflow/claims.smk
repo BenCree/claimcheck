@@ -136,6 +136,11 @@ rule check_claims:
     # one the baseline above had just let through, removed the whole directory's verdicts. Snakemake removes the
     # output before the job starts, so a file that is there afterwards was written by this run, and a `relate`
     # that crashes before writing still fails the rule. `tests/test_check_claims_spec_error.py` holds both.
+    #
+    # THE DASHBOARD OPENS ONLY WHEN ASKED (`CLAIMCHECK_OPEN_DASHBOARD=1`). Until 2026-12-05 it opened by default
+    # whenever a display was present, and the browser kept this job's stdout and stderr: a caller reading them
+    # never saw EOF, and the full test suite hung for 7 h with Slack holding the pipes. `claimcheck.dashboard`
+    # now launches the browser detached as well; `tests/test_dashboard.py` holds both.
     shell:
         f"{_ENV} {_PY} -m claimcheck.validate . --check --baseline {_cw.COLUMN_BASELINE} && "
         f"({_ENV} {_PY} -m claimcheck.relate . {{output}} || test -s {{output}}) && "

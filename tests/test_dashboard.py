@@ -4,9 +4,12 @@ from __future__ import annotations
 import base64
 import gzip
 import json
+import os
 import re
+import subprocess
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -108,14 +111,87 @@ def test_dashboard_refuses_directory_without_claims(tmp_path):
         D.build(tmp_path)
 
 
-def test_dashboard_cli_open_calls_webbrowser_when_display_present(tmp_path, monkeypatch):
+def _lingering_opener(tmp_path: Path) -> tuple[Path, Path]:
+    """A fake xdg-open that records its argument and then stays alive, as a browser does."""
+    bindir = tmp_path / "fakebin"
+    bindir.mkdir()
+    marker = tmp_path / "opened.txt"
+    opener = bindir / "xdg-open"
+    opener.write_text(f'#!/bin/sh\necho "$1" >> {marker}\nsleep {_LINGER_S}\n')
+    opener.chmod(0o755)
+    return bindir, marker
+
+
+def _wait_for(path: Path, seconds: float = 5.0) -> str:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if path.is_file() and path.read_text().strip():
+            return path.read_text().strip()
+        time.sleep(0.05)
+    return ""
+
+
+# The fake browser outlives every timeout below, so a launch that hands it our pipes shows up as a timeout.
+_LINGER_S = 40
+_REPO = Path(__file__).resolve().parents[1]
+linux_only = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="xdg-open is the Linux opener")
+
+
+@linux_only
+def test_dashboard_cli_open_launches_the_opener_when_display_present(tmp_path, monkeypatch):
     root = _fixture(tmp_path, with_figures=True)
-    opened: list[str] = []
+    bindir, marker = _lingering_opener(tmp_path)
+    monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("DISPLAY", ":0")
-    monkeypatch.setattr(D.webbrowser, "open", lambda uri: opened.append(uri) or True)
-    rc = D.main([str(root), "--open"])
-    assert rc == 0
-    assert opened == [(root / "results" / "dashboard.html").resolve().as_uri()]
+    assert D.main([str(root), "--open"]) == 0
+    assert _wait_for(marker) == (root / "results" / "dashboard.html").resolve().as_uri()
+
+
+@linux_only
+def test_an_opened_browser_does_not_hold_the_callers_pipes(tmp_path):
+    """The 2026-12-04 hang: a caller capturing output waited for EOF while the browser kept the pipes."""
+    root = _fixture(tmp_path, with_figures=True)
+    bindir, marker = _lingering_opener(tmp_path)
+    env = {**os.environ, "PATH": f"{bindir}{os.pathsep}{os.environ['PATH']}", "DISPLAY": ":0",
+           "PYTHONPATH": str(_REPO)}
+    r = subprocess.run([sys.executable, "-m", "claimcheck.dashboard", str(root), "--open"],
+                       capture_output=True, text=True, env=env, timeout=_LINGER_S / 2)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert _wait_for(marker), "the opener was never launched"
+
+
+@linux_only
+def test_check_claims_opens_the_dashboard_only_when_asked(tmp_path):
+    """Opt-in: no browser by default, even with a display; `CLAIMCHECK_OPEN_DASHBOARD=1` opens one and returns."""
+    from _snakemake import snakemake_cmd, why_not
+    from test_context_retrigger import CONTEXT, ROWS, SNAKEFILE
+
+    from claimcheck.workflow import RULES
+
+    if snakemake_cmd() is None:
+        pytest.skip(why_not())
+    proj = tmp_path / "fixture"
+    (proj / "data").mkdir(parents=True)
+    (proj / "context.toml").write_text(CONTEXT.lstrip())
+    (proj / "data" / "rows.csv").write_text(ROWS)
+    (proj / "Snakefile").write_text(SNAKEFILE.format(repo=str(_REPO), rules=RULES).lstrip())
+    bindir, marker = _lingering_opener(tmp_path)
+    env = {k: v for k, v in os.environ.items() if k != "CLAIMCHECK_OPEN_DASHBOARD"}
+    env.update({"PATH": f"{bindir}{os.pathsep}{env['PATH']}", "DISPLAY": ":0", "PYTHONPATH": str(_REPO),
+                "CLAIMCHECK_PY": sys.executable})
+
+    def run(*extra: str, **more: str) -> subprocess.CompletedProcess:
+        return subprocess.run([*snakemake_cmd(), "-c1", "results/claims.json", *extra], capture_output=True,
+                              text=True, cwd=str(proj), env={**env, **more}, timeout=_LINGER_S / 2)
+
+    r = run()
+    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+    assert (proj / "results" / "dashboard.html").is_file()
+    assert not _wait_for(marker, seconds=1.0), "a browser was opened without CLAIMCHECK_OPEN_DASHBOARD=1"
+
+    r = run("-f", CLAIMCHECK_OPEN_DASHBOARD="1")
+    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+    assert _wait_for(marker) == (proj / "results" / "dashboard.html").resolve().as_uri()
 
 
 def test_dashboard_step_and_copy_controls_are_clickable_buttons(tmp_path):
