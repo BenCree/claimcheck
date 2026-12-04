@@ -58,15 +58,17 @@ def _page_summary(pdf: PdfPages, claims: dict, belief: dict, graph_ttl_lines: in
     )
     ax.text(
         0.0,
-        0.93,
-        f"Project: {claims['project']} | Claims: {len(rels)} | "
-        f"Agrees: {v.get('agrees', 0)} | Refuted: {v.get('refuted', 0)} | "
-        f"Unverifiable: {v.get('unverifiable', 0)} | Belief edges: {n_belief} | "
-        f"graph.ttl: {graph_ttl_lines} lines | relate_sha256: {claims.get('relate_sha256')}",
+        0.935,
+        f"Project: {claims['project']} | Claims: {len(rels)} "
+        f"(Agrees: {v.get('agrees', 0)}, Refuted: {v.get('refuted', 0)}, "
+        f"Unverifiable: {v.get('unverifiable', 0)})\n"
+        f"Belief edges: {n_belief} | graph.ttl: {graph_ttl_lines} lines | "
+        f"relate_sha256: {claims.get('relate_sha256')}",
         color="#1f9c45",
-        fontsize=8.6,
+        fontsize=8.3,
         family="monospace",
         va="top",
+        linespacing=1.35,
     )
 
     d4 = _fmt_est_ci(by_id, "D04_die_04_fair_felt")
@@ -88,30 +90,33 @@ def _page_summary(pdf: PdfPages, claims: dict, belief: dict, graph_ttl_lines: in
         family="monospace",
         va="top",
     )
-    concl = (
+    concl_lines = [
         "1. Eight dice (die_01, die_02, die_03, die_05, die_06, die_08, die_09, die_10) "
-        "agree with the fair null (mean 3.500).\n"
+        "agree with the fair null (mean 3.500).",
         f"2. die_04 is loaded on all surfaces: felt mean {d4}, paired excess over die_01 "
-        f"{b1}, single-roll P(6) {b2b}.\n"
+        f"{b1}, single-roll P(6) {b2b}.",
         f"3. die_07 is fair on felt ({d7f}) and loaded on glass (glass - felt = {p2}); "
-        "mixing surfaces refutes pool_check.\n"
+        "mixing surfaces refutes pool_check.",
         f"4. Pilot n=10 sessions on die_04 is unverifiable on [3.60, 5.0] ({ci1}); "
-        f"n=60 resolves ({ci2}); 8/8 CP gives {ci4}."
+        f"n=60 resolves ({ci2}); 8/8 CP gives {ci4}.",
+    ]
+    concl = "\n".join(
+        textwrap.fill(ln, width=102, subsequent_indent="   ") for ln in concl_lines
     )
     ax.text(
         0.0,
-        0.845,
+        0.85,
         concl,
         color="#d7ffe2",
-        fontsize=8.3,
+        fontsize=8.2,
         family="monospace",
         va="top",
-        linespacing=1.4,
+        linespacing=1.35,
     )
 
     ax.text(
         0.0,
-        0.70,
+        0.655,
         "// ADJUDICATED CLAIMS SUMMARY",
         color="#3bff6e",
         fontsize=11,
@@ -120,9 +125,9 @@ def _page_summary(pdf: PdfPages, claims: dict, belief: dict, graph_ttl_lines: in
         va="top",
     )
     header = f"{'CLAIM ID':<38} {'METHOD':<15} {'EST':>7} {'95% CI':<19} {'VERDICT':<12}"
-    y = 0.665
+    y = 0.622
     ax.text(0.0, y, header, color="#1f9c45", fontsize=7.8, family="monospace", va="top")
-    step = min(0.0245, 0.615 / max(1, len(rels)))
+    step = min(0.0235, 0.58 / max(1, len(rels)))
     y -= step
     for r in rels:
         est = f"{r['estimate']:.3f}" if r.get("estimate") is not None else "-"
