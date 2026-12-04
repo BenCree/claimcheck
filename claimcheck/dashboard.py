@@ -894,6 +894,95 @@ def _figure_img_html(root: Path, png_path: Path, cid: str, *, inline_figures: bo
     return f"<div class='figbox'><img src='{_inline_png(png_path)}' alt='{alt}'></div>"
 
 
+def _render_belief_section(belief: dict[str, Any]) -> str:
+    """Render structured Belief Propagation deliverable cards, claim edges, and full JSON."""
+    rests_on = belief.get("rests_on") or {}
+    caveats = belief.get("caveats") or []
+    b_claims = belief.get("claims") or []
+    caveats_by_art: dict[str, list[dict[str, Any]]] = {}
+    for cav in caveats:
+        if isinstance(cav, dict) and cav.get("artefact"):
+            caveats_by_art.setdefault(str(cav["artefact"]), []).append(cav)
+
+    art_cards: list[str] = []
+    for art_name, deps in rests_on.items():
+        art_cavs = caveats_by_art.get(str(art_name), [])
+        dep_list = deps if isinstance(deps, list) else [deps]
+        dep_str = ", ".join(str(d) for d in dep_list)
+        if art_cavs:
+            has_falsified = any(str(c.get("status")) == "falsified" for c in art_cavs)
+            bcls = "v-refuted" if has_falsified else "v-unverifiable"
+            dot_cls = "dot-bad" if has_falsified else "dot-warn"
+            blbl = f"{len(art_cavs)} CAVEAT{'S' if len(art_cavs) != 1 else ''}"
+            items = []
+            for c in art_cavs:
+                st = html.escape(str(c.get("status", "")))
+                edge = html.escape(str(c.get("claim", "")))
+                rec = str(c.get("recomputed_from") or "")
+                rec_html = ""
+                if rec:
+                    anc = f"claim-{re.sub(r'[^A-Za-z0-9_-]+', '-', rec)}"
+                    rec_html = f" (from <a href='#{html.escape(anc)}'>{html.escape(rec)}</a>)"
+                ev = html.escape(str(c.get("evidence") or c.get("why") or ""))
+                items.append(
+                    "<div style='margin-top:6px;padding:6px 8px;border:1px solid var(--line);'>"
+                    f"<div><strong>[{st}]</strong> <code>{edge}</code>{rec_html}</div>"
+                    f"<div class='sub'>{ev}</div></div>"
+                )
+            body_html = "".join(items)
+        else:
+            bcls = "v-agrees"
+            dot_cls = "dot-ok"
+            blbl = "CLEAR (0 CAVEATS)"
+            body_html = "<div class='sub' style='margin-top:6px'>No falsified, untested, or assumed caveats in dependency closure.</div>"
+        art_cards.append(
+            "<div class='ci-panel'>"
+            "<div class='card-head' style='margin-bottom:6px;padding-bottom:6px'>"
+            "<div class='card-title-wrap'>"
+            f"<span class='vdot {dot_cls}' aria-hidden='true'>&#9679;</span>"
+            f"<span class='cid'>{html.escape(str(art_name))}</span></div>"
+            f"<span class='badge {bcls}'>{html.escape(blbl)}</span></div>"
+            f"<div class='sub'>Rests on: <code>{html.escape(dep_str)}</code></div>"
+            f"{body_html}</div>"
+        )
+
+    grid_html = f"<div class='card-grid'>{''.join(art_cards)}</div>" if art_cards else ""
+    edge_rows: list[str] = []
+    for bc in b_claims:
+        if not isinstance(bc, dict):
+            continue
+        st = str(bc.get("status") or "")
+        st_cls = "v-agrees" if st in ("measured", "published", "by_construction") else (
+            "v-refuted" if st == "falsified" else "v-unverifiable"
+        )
+        rec = str(bc.get("recomputed_from") or "")
+        src_str = f"recomputed: {rec}" if rec else str(bc.get("evidence") or "")
+        edge_rows.append(
+            "<tr>"
+            f"<td><code>{html.escape(str(bc.get('claim', '')))}</code></td>"
+            f"<td><span class='badge {st_cls}'>{html.escape(st.upper())}</span></td>"
+            f"<td>{html.escape(src_str)}</td></tr>"
+        )
+    edges_html = (
+        "<table style='margin-top:12px'><thead><tr><th>Belief Edge</th><th>Status</th>"
+        "<th>Evidence / Recomputed From</th></tr></thead>"
+        f"<tbody>{''.join(edge_rows)}</tbody></table>"
+        if edge_rows
+        else ""
+    )
+    raw_json = html.escape(json.dumps(belief, indent=2))
+    return (
+        "<h2>Belief Propagation</h2>"
+        "<section class='card'>"
+        f"{grid_html}"
+        f"{edges_html}"
+        "<details class='why-details' style='margin-top:10px'>"
+        "<summary>Raw results/belief.json</summary>"
+        f"<pre style='margin:6px 0 0;white-space:pre-wrap;font-size:12px'>{raw_json}</pre>"
+        "</details></section>"
+    )
+
+
 def render(root: Path | str, *, inline_figures: bool = True) -> str:
     """Build the HTML dashboard string for one claimcheck directory.
 
@@ -1060,13 +1149,7 @@ def render(root: Path | str, *, inline_figures: bool = True) -> str:
             )
         proposals_section = "<h2>Open Questions and Proposed Experiments</h2>" + "".join(q_cards)
 
-    belief_section = ""
-    if belief is not None:
-        belief_section = (
-            "<h2>Belief Propagation</h2>"
-            "<section class='card'><pre style='margin:0;white-space:pre-wrap;font-size:12.5px'>"
-            f"{html.escape(json.dumps(belief, indent=2)[:4000])}</pre></section>"
-        )
+    belief_section = _render_belief_section(belief) if belief is not None else ""
 
     llm_context = json.dumps({
         "project": claims.get("project", root.name),

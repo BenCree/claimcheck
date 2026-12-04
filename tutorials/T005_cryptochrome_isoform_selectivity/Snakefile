@@ -1,0 +1,39 @@
+import os as _os
+import sys as _sys
+from pathlib import Path as _Path
+
+_REPO = _Path(workflow.basedir).parents[1]
+_sys.path.insert(0, str(_REPO))
+from claimcheck.workflow import RULES as _CLAIMCHECK_RULES
+
+PY = _os.environ.get("CLAIMCHECK_PY") or _sys.executable
+
+rule all:
+    input:
+        "results/claims.json",
+        "results/belief.json",
+        "results/croissant.json",
+        "results/graph.ttl",
+        "results/dcat.ttl",
+
+
+rule prepare_cryptochrome_data:
+    input:
+        chains="../data/cryptochrome_rcsb_chains.csv",
+        sites="../data/cryptochrome_pocket_vs_lid_7d0m_7d0n.csv",
+        sar="../data/cryptochrome_chembl4257306_sar.csv",
+        epimers="../data/cryptochrome_aid1797653_epimers.csv",
+        dual_assay="../data/cryptochrome_dual_assay_flag3_vs_per2.csv",
+        script="scripts/prepare_cryptochrome_data.py",
+    output:
+        "data/pocket_vs_lid_sites.csv",
+        "data/gatekeeper_in_vs_out_chains.csv",
+        "data/selective_ligand_structures.csv",
+        "data/chembl_carbazole_sar.csv",
+        "data/headgroup_epimers.csv",
+        "data/dual_assay_offset.csv",
+    shell:
+        f"PYTHONPATH={_REPO} {PY} {{input.script}}"
+
+
+include: _CLAIMCHECK_RULES
