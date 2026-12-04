@@ -5,8 +5,9 @@ context = """
 Complete worked solution for the 10-dice investigation (die_01 to die_10, max 3
 dice rolled per call, surfaces felt and glass). Identifies both biased dice
 (die_04 on all surfaces; die_07 on glass only), passes known-answer and fair-die
-controls, demonstrates CI contrasts, and emits the full ontology graph and belief
-caveats.
+controls using built-in is_glass and is_first_die indicators, demonstrates
+10-session pilot vs 60-session powered runs and exact Clopper-Pearson vs
+bootstrap CI contrasts, and emits the full ontology graph and belief caveats.
 """
 
 [[datasets]]
@@ -40,6 +41,12 @@ level = "toy"
 files = ["data/die_04_small.csv"]
 
 [[datasets]]
+id = "die_04_single"
+origin = "computed"
+level = "toy"
+files = ["data/die_04_single_rolls.csv"]
+
+[[datasets]]
 id = "die_05"
 origin = "computed"
 level = "toy"
@@ -58,16 +65,10 @@ level = "toy"
 files = ["data/die_07_felt.csv"]
 
 [[datasets]]
-id = "die_07_glass"
+id = "die_07_both"
 origin = "computed"
 level = "toy"
-files = ["data/die_07_glass.csv"]
-
-[[datasets]]
-id = "die_07_mixed"
-origin = "computed"
-level = "toy"
-files = ["data/die_07_mixed_surfaces.csv"]
+files = ["data/die_07_both.csv"]
 
 [[datasets]]
 id = "die_08"
@@ -92,12 +93,6 @@ id = "die_04_vs_01"
 origin = "computed"
 level = "toy"
 files = ["data/die_04_vs_die_01.csv"]
-
-[[datasets]]
-id = "die_07_glass_vs_felt"
-origin = "computed"
-level = "toy"
-files = ["data/die_07_glass_vs_felt.csv"]
 
 [[datasets]]
 id = "die_01_vs_03"
@@ -154,6 +149,11 @@ name = "face"
 unit = "number"
 
 [[variables]]
+dataset = "die_04_single"
+name = "is_six"
+unit = "1"
+
+[[variables]]
 dataset = "die_05"
 name = "face"
 unit = "number"
@@ -169,14 +169,14 @@ name = "face"
 unit = "number"
 
 [[variables]]
-dataset = "die_07_glass"
+dataset = "die_07_both"
 name = "face"
 unit = "number"
 
 [[variables]]
-dataset = "die_07_mixed"
-name = "face"
-unit = "number"
+dataset = "die_07_both"
+name = "is_glass"
+unit = "1"
 
 [[variables]]
 dataset = "die_08"
@@ -195,7 +195,7 @@ unit = "number"
 
 [[variables]]
 dataset = "die_04_vs_01"
-name = "is_target"
+name = "is_first_die"
 unit = "1"
 
 [[variables]]
@@ -204,18 +204,8 @@ name = "face"
 unit = "number"
 
 [[variables]]
-dataset = "die_07_glass_vs_felt"
-name = "is_target"
-unit = "1"
-
-[[variables]]
-dataset = "die_07_glass_vs_felt"
-name = "face"
-unit = "number"
-
-[[variables]]
 dataset = "die_01_vs_03"
-name = "is_target"
+name = "is_first_die"
 unit = "1"
 
 [[variables]]
@@ -233,7 +223,7 @@ dataset = "eight_sessions"
 name = "above_fair"
 unit = "1"
 
-# ---- 1. Screen all 10 dice on felt ----
+# ---- 1. Screen all 10 dice on felt (60 sessions x 10 rolls) ----
 [[relationships]]
 id = "D01_die_01_fair_felt"
 x = "die_01.face"
@@ -334,11 +324,11 @@ claimed = 3.5
 resampling_unit = "session"
 evidence.source = "Batch 4 (felt): fair null 3.5."
 
-# ---- 2. Surface / protocol trap on die_07 ----
+# ---- 2. Surface / protocol trap on die_07 (surface = "both") ----
 [[relationships]]
 id = "P1_die_07_mixed_surfaces_pool_check"
-x = "die_07_mixed.face"
-y = "die_07_mixed.face"
+x = "die_07_both.face"
+y = "die_07_both.face"
 kind = "value"
 method = "pool_check"
 group = "session"
@@ -349,34 +339,44 @@ evidence.source = "Pooling felt and glass sessions on die_07 fails protocol homo
 
 [[relationships]]
 id = "P2_die_07_glass_minus_felt"
-x = "die_07_glass_vs_felt.is_target"
-y = "die_07_glass_vs_felt.face"
+x = "die_07_both.is_glass"
+y = "die_07_both.face"
 kind = "value"
 method = "mean_diff"
 claimed = 0.0
 resampling_unit = "session"
-evidence.source = "Stratified comparison reveals die_07 is strongly loaded on glass."
+evidence.source = "Built-in is_glass indicator reveals die_07 is strongly loaded on glass."
 
 # ---- 3. Quantifying die_04 bias + controls ----
 [[relationships]]
 id = "B1_die_04_minus_die_01_mean_diff"
-x = "die_04_vs_01.is_target"
+x = "die_04_vs_01.is_first_die"
 y = "die_04_vs_01.face"
 kind = "value"
 method = "mean_diff"
 claimed = 0.0
 resampling_unit = "session"
-evidence.source = "Paired excess mean of die_04 over fair die_01 across 60 sessions."
+evidence.source = "Paired excess mean of die_04 over fair die_01 across 60 shared sessions."
 
 [[relationships]]
-id = "B2_die_04_six_rate"
+id = "B2_die_04_six_rate_fraction"
 x = "die_04.is_six"
 y = "die_04.is_six"
 kind = "value"
 method = "fraction"
 claimed = 0.166667
 resampling_unit = "session"
-evidence.source = "Fair six-rate null (1/6); refutation quantifies die_04's excess sixes."
+evidence.source = "Session-clustered bootstrap six-rate against fair null 1/6."
+
+[[relationships]]
+id = "B2b_die_04_six_rate_binomial_count"
+x = "die_04_single.is_six"
+y = "die_04_single.is_six"
+kind = "value"
+method = "binomial_count"
+claimed = 0.166667
+resampling_unit = "session"
+evidence.source = "Exact Clopper-Pearson six-rate across 180 single-roll sessions against 1/6."
 
 [[relationships]]
 id = "B3_die_04_beats_die_01_sign_test"
@@ -386,7 +386,7 @@ kind = "value"
 method = "sign_test"
 claimed_range = [0.5, 1.0]
 resampling_unit = "session"
-evidence.source = "Sign test across 60 independent sessions."
+evidence.source = "Sign test across 60 independent paired sessions."
 
 [[relationships]]
 id = "KA1_die_04_copy_KNOWN_ANSWER"
@@ -400,34 +400,34 @@ evidence.source = "Known answer: exact copy must equal 1.0."
 
 [[relationships]]
 id = "CTL1_fair_die_01_vs_03_CONTROL"
-x = "die_01_vs_03.is_target"
+x = "die_01_vs_03.is_first_die"
 y = "die_01_vs_03.face"
 kind = "value"
 method = "mean_diff"
 claimed = 0.0
 resampling_unit = "session"
-evidence.source = "Control: two fair dice on felt must have mean difference consistent with 0.0."
+evidence.source = "Control: two fair dice rolled together on felt agree with mean_diff = 0.0."
 
-# ---- 4. Sample size and CI contrasts ----
+# ---- 4. Sample size (10-session pilot vs 60-session powered) and CI contrasts ----
 [[relationships]]
-id = "CI1_die_04_small_n_30_rolls"
+id = "CI1_die_04_pilot_10_sessions"
 x = "die_04_small.face"
 y = "die_04_small.face"
 kind = "value"
 method = "mean"
-claimed_range = [3.65, 5.0]
+claimed_range = [3.60, 5.0]
 resampling_unit = "session"
-evidence.source = "6 sessions (30 rolls): CI straddles 3.65 and returns unverifiable."
+evidence.source = "Default 10-session pilot (100 rolls): wide CI straddles 3.60 -> unverifiable."
 
 [[relationships]]
-id = "CI2_die_04_large_n_600_rolls"
+id = "CI2_die_04_powered_60_sessions"
 x = "die_04.face"
 y = "die_04.face"
 kind = "value"
 method = "mean"
-claimed_range = [3.65, 5.0]
+claimed_range = [3.60, 5.0]
 resampling_unit = "session"
-evidence.source = "60 sessions (600 rolls): CI resolves [3.65, 5.0]."
+evidence.source = "Powered 60-session run (600 rolls): tighter CI resolves [3.60, 5.0] -> agrees."
 
 [[relationships]]
 id = "CI3_eight_of_eight_bootstrap"
@@ -459,7 +459,7 @@ group = "session"
 interval = "chi2"
 claimed = 1.71
 resampling_unit = "session"
-evidence.source = "Exact chi-square CI on 6 sessions (default below 35 groups)."
+evidence.source = "Exact chi-square CI on 10 pilot sessions (default below 35 groups)."
 
 [[relationships]]
 id = "CI6_small_n_pooled_sd_bootstrap"
@@ -471,7 +471,7 @@ group = "session"
 interval = "bootstrap"
 claimed = 1.71
 resampling_unit = "session"
-evidence.source = "Percentile bootstrap CI on 6 sessions (narrower than chi-square)."
+evidence.source = "Percentile bootstrap CI on 10 pilot sessions (narrower than chi-square)."
 
 # =============================================================================
 # ONTOLOGY / BELIEF GRAPH FOR MODEL ANSWER

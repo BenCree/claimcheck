@@ -966,9 +966,10 @@ def main(argv: list[str] | None = None) -> int:
             a.append(tok)
     root = Path(a[0]) if a else Path.cwd()
     out = Path(a[1]) if len(a) > 1 else root / "results/belief.json"
+    from claimcheck._io import atomic_write_text
+
     g = BeliefGraph.from_project(root, owner_roots=tuple(owner_roots))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(g.report(), indent=2) + "\n")
+    atomic_write_text(out, json.dumps(g.report(), indent=2) + "\n")
     for name in sorted(g.rests_on):
         rows = g.caveats_on(name)
         head = f"  {name} (rests on {', '.join(g.rests_on[name])})"

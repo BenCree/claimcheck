@@ -320,7 +320,7 @@ def ask(g: Graph) -> dict:
     for name, (what, q) in questions().items():
         try:
             rows = [[str(v) if v is not None else "" for v in row]
-                    for row in g.query(q)]
+                    for row in g.query(q) if not isinstance(row, bool)]
             out[name] = {"question": what, "n_rows": len(rows), "rows": rows}
         except Exception as exc:                      # noqa: BLE001 - fail soft
             out[name] = {"question": what, "error": str(exc)}

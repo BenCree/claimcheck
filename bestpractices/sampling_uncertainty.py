@@ -552,7 +552,7 @@ def _significant_figures(ctx: Context) -> Result:
             try:
                 u = (float(r[hi]) - float(r[lo])) / 2.0
                 raw = (r[col] or "").strip()
-                val = float(raw)
+                float(raw)
             except (TypeError, ValueError):
                 continue
             if u <= 0:

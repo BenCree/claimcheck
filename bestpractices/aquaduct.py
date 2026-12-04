@@ -111,7 +111,7 @@ def _md_arms(ctx: Context) -> list[dict]:
             seen.add(d)
             try:
                 meta = json.loads(rec.read_text())
-            except Exception:                                # noqa: BLE001
+            except Exception:                                # noqa: BLE001, S112
                 continue
             arms.append({"dir": d, "receipt": meta,
                          "dcd": d / "traj.dcd",

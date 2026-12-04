@@ -101,11 +101,17 @@ def test_listing_formats_works_even_when_one_is_uninstalled():
     assert got["croissant"] is None, "croissant needs nothing"
 
 
-def test_every_builtin_format_renders_text():
+def test_every_builtin_format_renders_text(tmp_path):
+    from claimcheck import croissant, relate
+
+    work = tmp_path / "example"
+    shutil.copytree(EXAMPLE, work)
+    assert relate.main([str(work)]) == 0
+    assert croissant.main([str(work)]) == 0
     for name, why in emit.available().items():
         if why:
             pytest.skip(f"{name}: {why}")
-        text = emit.emit(name, EXAMPLE)
+        text = emit.emit(name, work)
         assert isinstance(text, str) and text.strip(), name
 
 

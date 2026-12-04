@@ -81,6 +81,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import io
 import json
 import math
 import os
@@ -88,12 +89,14 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
+from claimcheck._io import atomic_write_bytes, atomic_write_text
 from claimcheck.datasets import DatasetError, join
 from claimcheck.datasets import load as load_dataset
 from claimcheck.relate import (
     PAIRED_DIFFERENCE_METHODS,
+    POOLED_METHODS,
     _bedroc_bounds,
     _bedroc_weights,
     _paired,
@@ -185,7 +188,7 @@ def result_line(claim: dict) -> str:
 
 def data_line(claim: dict, files: dict[str, list[str]], project: str = "") -> str:
     """The system the points come from: the project, the rows kept and dropped, the verification level, the datasets and files."""
-    ds = sorted({claim.get("x_dataset"), claim.get("y_dataset")} - {None})
+    ds = sorted({str(d) for d in (claim.get("x_dataset"), claim.get("y_dataset")) if d is not None})
     where = "; ".join(f"{d}: {', '.join(files.get(d, []))}" for d in ds)
     rows = claim.get("n_rows")
     drop = claim.get("dropped")
@@ -382,7 +385,11 @@ def value_lines(claim: dict) -> list[tuple[float, str]]:
 
 
 _EXPLICIT_PLOTS = frozenset({"histogram", "running_mean", "cumulative_sum", "value_summary", "difference_summary", "group_summary"})
-_GROUP_METHODS = frozenset({"mean_diff", "pool_check", "cohen_d", "mann_whitney", "welch_t"})
+_GROUP_METHODS = frozenset({"mean_diff", "cohen_d", "mann_whitney", "welch_t"})
+
+
+def _fmt_est(val: float) -> str:
+    return f"{val:.4g}" if abs(val) < 1e-3 and val != 0 else f"{val:.3f}"
 
 
 def _is_discrete_series(values: list[float]) -> bool:
@@ -412,7 +419,7 @@ def plot_mode(claim: dict, pairs: list) -> str:
         return "difference_summary"
     if value_scatter(claim, pairs):
         ys = [b for _, b in pairs]
-        if _is_discrete_series(ys):
+        if method not in POOLED_METHODS and _is_discrete_series(ys):
             return "value_summary"
         return "value_scatter"
     return "scatter"
@@ -455,7 +462,7 @@ def _draw_histogram_panel(ax, values: list[float], ylabel: str, claim: dict, *, 
             ax.axvspan(float(ci_lo), float(ci_hi), color="#E69F00", alpha=0.22, label="95% CI")
         for val, name in value_lines(claim):
             if name == "estimate":
-                ax.axvline(val, color="#1a1a1a", ls="-", lw=0.9, label=f"estimate ({val:.3g})")
+                ax.axvline(val, color="#1a1a1a", ls="-", lw=0.9, label=f"estimate ({_fmt_est(val)})")
             elif name == "claimed":
                 ax.axvline(val, color="#D55E00", ls="--", lw=0.9, label=f"claimed ({val:g})")
             else:
@@ -478,7 +485,7 @@ def _draw_running_mean_panel(ax, values: list[float], ylabel: str, claim: dict) 
     ax.plot(ns, running, color="#0072B2", lw=0.95, label="running mean")
     for val, name in value_lines(claim):
         if name == "estimate":
-            ax.axhline(val, color="#1a1a1a", ls="-", lw=LINE_PT, label=f"estimate ({val:.3g})")
+            ax.axhline(val, color="#1a1a1a", ls="-", lw=LINE_PT, label=f"estimate ({_fmt_est(val)})")
         elif name == "claimed":
             ax.axhline(val, color="#D55E00", ls="--", lw=0.9, label=f"claimed ({val:g})")
         else:
@@ -548,7 +555,7 @@ def _draw_group_summary(ax_l, ax_r, pairs: list, claim: dict, x: str, y: str) ->
         for i, v in enumerate(ys, start=1):
             acc += v
             running.append(acc / i)
-        ax_r.plot(ns, running, color=col, ls=ls, lw=0.95, label=f"{lab}: mean {running[-1]:.3g}")
+        ax_r.plot(ns, running, color=col, ls=ls, lw=0.95, label=f"{lab}: mean {_fmt_est(running[-1])}")
     ax_r.set_xlabel("number of observations per group (rolls / rows)")
     ax_r.set_ylabel(f"running mean of {ylabel}")
     ax_r.set_xlim(1, max(2, len(y0), len(y1)))
@@ -720,7 +727,7 @@ def pairs_for(root: Path, ctx: dict, claim: dict, sets: dict) -> tuple[list[tupl
     if xd == yd:
         rows = sets[xd]["rows"]
     else:
-        rel = next((r for r in ctx.get("relationships", []) if r.get("id") == claim.get("id")), {})
+        rel: dict[str, Any] = next((r for r in ctx.get("relationships", []) if r.get("id") == claim.get("id")), {})
         key = rel.get("join")
         if not key:
             return [], None, x, y
@@ -770,7 +777,7 @@ def figure(claim: dict, pairs, clusters, x: str, y: str, files: dict[str, list[s
     curves = two_curves(claim, pairs)
     weighted = two_weighted_curves(claim, pairs)
     mode = plot_mode(claim, pairs)
-    with matplotlib.rc_context({k: v for k, v in TEXT_RC.items() if k not in set_by_style}):
+    with matplotlib.rc_context(cast(Any, {k: v for k, v in TEXT_RC.items() if k not in set_by_style})):
         if mode == "group_summary":
             fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(FIG_W_IN, FIG_H_IN))
             _draw_group_summary(ax_l, ax_r, pairs, claim, x, y)
@@ -808,7 +815,8 @@ def figure(claim: dict, pairs, clusters, x: str, y: str, files: dict[str, list[s
             # Three series, so a key is required; the chance curve is what each BEDROC is read against and it is a curve
             # and not a straight line, which is the whole difference between this canvas and the ROC one.
             labels = [p[0] for p in pairs]
-            alpha = claim.get("alpha")
+            raw_alpha = claim.get("alpha")
+            alpha = float(raw_alpha) if isinstance(raw_alpha, (int, float)) and not isinstance(raw_alpha, bool) else 0.0
             name_y, name_b = curve_names(claim, y)
             for scores, name, style, colour in (([p[1][0] for p in pairs], name_y, "-", POINT_COLOUR),
                                                 ([p[1][1] for p in pairs], name_b, "--", "#8c8c8c")):
@@ -918,8 +926,12 @@ def draw(claim: dict, pairs, clusters, x: str, y: str, files: dict[str, list[str
     fig = figure(claim, pairs, clusters, x, y, files, set_by_style)   # selects the Agg backend before pyplot is used
     import matplotlib.pyplot as plt
 
-    fig.savefig(out, dpi=DPI)
-    plt.close(fig)
+    buf = io.BytesIO()
+    try:
+        fig.savefig(buf, dpi=DPI, format="png")
+    finally:
+        plt.close(fig)
+    atomic_write_bytes(out, buf.getvalue())
 
 
 def style_choice(root: Path, ctx: dict) -> tuple[Path, str] | None:
@@ -1005,13 +1017,13 @@ def build(root: Path | str, out_dir: Path | str) -> list[dict]:
             draw(claim, pairs, clusters, x, y, files, path, frozenset(params or ()))
         note = out_dir / f"{claim['id']}.commentary.md"
         # what the canvas does not carry: the statement, the result, the verdict, the system, and the caption
-        note.write_text(commentary(claim, files, len(pairs), clusters, identity_drawn(claim, pairs), project, x, y, mode=plot_mode(claim, pairs)))
+        atomic_write_text(note, commentary(claim, files, len(pairs), clusters, identity_drawn(claim, pairs), project, x, y, mode=plot_mode(claim, pairs)))
 
         def rel(p: Path) -> str:
             return str(p.relative_to(root)) if p.is_relative_to(root) else str(p)
         index.append({"id": claim["id"], "verdict": claim.get("verdict"), "n_points": len(pairs), "figure": rel(path),
                       "commentary": rel(note), **styled})
-    (out_dir / "index.json").write_text(json.dumps(index, indent=1) + "\n")
+    atomic_write_text(out_dir / "index.json", json.dumps(index, indent=1) + "\n")
     return index
 
 

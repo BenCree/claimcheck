@@ -1,3 +1,14 @@
+# Optional Conda / Miniforge environment for claimcheck tutorials.
+#
+# Faster alternative without Conda/Mamba (~15 s from repository root):
+#   python3 -m venv .venv && source .venv/bin/activate && python --version && \
+#     pip install -e ".[figures,graph]" snakemake jupyterlab
+#
+# If using Mamba, install Miniforge (https://github.com/conda-forge/miniforge) —
+# note that Ubuntu's `samba` package and GitHub's `state-spaces/mamba` LLM are unrelated!
+# Initialize your shell once before activating:
+#   mamba shell init -s bash && source ~/.bashrc   # (or `-s zsh && source ~/.zshrc`)
+#   mamba env create -f tutorials/environment.yml && mamba activate claimcheck-tutorials
 name: claimcheck-tutorials
 channels:
   - conda-forge

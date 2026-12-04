@@ -107,7 +107,7 @@ def _trend_over_sd(t: list[float], y: list[float]) -> float:
     sxx = sum((a - mt) ** 2 for a in t)
     if sxx == 0:
         return 0.0
-    slope = sum((a - mt) * (b - my) for a, b in zip(t, y)) / sxx
+    slope = sum((a - mt) * (b - my) for a, b in zip(t, y, strict=True)) / sxx
     sd = (sum((b - my) ** 2 for b in y) / n) ** 0.5
     if sd == 0:
         return 0.0

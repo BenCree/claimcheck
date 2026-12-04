@@ -1,23 +1,26 @@
-"""Two-sided tests for claimcheck.propose (LLM backends + Q&A) and claimcheck.mcp_server."""
+"""Two-sided tests for claimcheck.propose, workflow.run_pipeline, and claimcheck.mcp_server."""
 from __future__ import annotations
 
 import io
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from claimcheck import mcp_server as M
 from claimcheck import propose as P
+from claimcheck import workflow as W
 
 
 def _fixture(tmp_path: Path) -> Path:
     (tmp_path / "results").mkdir()
     (tmp_path / "data").mkdir()
-    (tmp_path / "data" / "rolls.csv").write_text("session,face\nS1,6\nS2,5\n")
+    (tmp_path / "data" / "rolls.csv").write_text("session,face\nS1,6\nS2,5\nS3,6\n")
     (tmp_path / "context.toml").write_text(
         '[project]\nname = "dice_prop"\n\n'
-        '[[datasets]]\nid = "rolls"\norigin = "computed"\nlevel = "toy"\nfiles = ["data/rolls.csv"]\n\n'
+        '[[datasets]]\nid = "rolls"\norigin = "computed"\nlevel = "toy"\n'
+        'files = ["data/rolls.csv"]\n\n'
         '[[variables]]\ndataset = "rolls"\nname = "face"\nunit = "pips"\n\n'
         '[[relationships]]\nid = "D1_die_C"\nx = "rolls.face"\ny = "rolls.face"\n'
         'kind = "value"\nmethod = "mean"\nclaimed = 3.5\nresampling_unit = "session"\n'
@@ -64,7 +67,12 @@ def _fixture(tmp_path: Path) -> Path:
     (tmp_path / "results" / "claims.json").write_text(json.dumps(claims))
     belief = {
         "open_questions": [
-            {"subject": "die_C", "predicate": "approximates", "object": "fair_die", "status": "assumed"}
+            {
+                "subject": "die_C",
+                "predicate": "approximates",
+                "object": "fair_die",
+                "status": "assumed",
+            }
         ]
     }
     (tmp_path / "results" / "belief.json").write_text(json.dumps(belief))
@@ -75,7 +83,9 @@ def test_extract_questions_finds_refuted_unverifiable_missing_controls_and_belie
     root = _fixture(tmp_path)
     doc = P.refresh_questions(root)
     kinds = {q["kind"] for q in doc["questions"]}
-    assert kinds == {"refuted", "unverifiable", "missing_control", "missing_known_answer", "open_assumption"}
+    assert kinds == {
+        "refuted", "unverifiable", "missing_control", "missing_known_answer", "open_assumption",
+    }
     assert (root / "results" / "proposals.json").is_file()
     assert (root / "results" / "proposals.md").is_file()
 
@@ -90,17 +100,59 @@ def test_record_answer_writes_beside_question_persists_and_shows_in_dashboard(tm
         expected_cost="2 s CPU",
         answered_by="test-operator",
     )
-    # Refreshing questions must preserve recorded answers.
     doc = P.refresh_questions(root)
     by_id = {q["id"]: q for q in doc["questions"]}
     ans = by_id["Q_UNVERIFIABLE_CI1_small_n"]["answer"]
     assert ans["answered_by"] == "test-operator"
     assert "60 sessions" in ans["proposed_experiment"]
-    # Dashboard must render the question and its answer side by side.
     html = (root / "results" / "dashboard.html").read_text()
     assert "Open Questions and Proposed Experiments" in html
     assert "Q_UNVERIFIABLE_CI1_small_n" in html
     assert "60 sessions" in html
+
+
+def test_propose_cli_prints_open_answered_and_total_counts(tmp_path, capsys):
+    root = _fixture(tmp_path)
+    P.record_answer(
+        root,
+        "Q_REFUTED_D1_die_C",
+        "Run paired comparison against a fair control die.",
+        rebuild_dashboard=False,
+    )
+    assert P.main([str(root)]) == 0
+    out = capsys.readouterr().out
+    assert "4 open question(s) (1 answered, 5 total)" in out
+
+
+def test_surface_trap_guard_prompts_pool_check_and_mean_diff_until_registered(tmp_path):
+    root = _fixture(tmp_path)
+    (root / "data" / "felt.csv").write_text("session,surface,face\nS1,felt,3\nS2,felt,4\n")
+    (root / "data" / "glass.csv").write_text("session,surface,face\nS1,glass,6\nS2,glass,6\n")
+    (root / "context.toml").write_text(
+        '[project]\nname = "surf_trap"\n\n'
+        '[[datasets]]\nid = "d7_felt"\norigin = "computed"\nfiles = ["data/felt.csv"]\n\n'
+        '[[datasets]]\nid = "d7_glass"\norigin = "computed"\nfiles = ["data/glass.csv"]\n\n'
+        '[[variables]]\ndataset = "d7_felt"\nname = "face"\nunit = "number"\n\n'
+        '[[variables]]\ndataset = "d7_glass"\nname = "face"\nunit = "number"\n\n'
+        '[[relationships]]\nid = "C_felt"\nx = "d7_felt.face"\ny = "d7_felt.face"\n'
+        'kind = "value"\nmethod = "mean"\nclaimed = 3.5\nresampling_unit = "session"\n'
+    )
+    qs = P.extract_questions(root)
+    q_ids = {q["id"]: q for q in qs}
+    assert "Q_SURFACE_POOL_AND_DIFF" in q_ids
+    assert q_ids["Q_SURFACE_POOL_AND_DIFF"]["kind"] == "missing_comparison"
+
+    # Once both pool_check and mean_diff are declared, the missing_comparison prompt disappears.
+    (root / "context.toml").write_text(
+        (root / "context.toml").read_text()
+        + '\n[[relationships]]\nid = "PC"\nx = "d7_felt.face"\ny = "d7_felt.face"\n'
+        'kind = "value"\nmethod = "pool_check"\ngroup = "session"\nprotocol = "surface"\n'
+        'claimed = 1\nresampling_unit = "session"\n'
+        '\n[[relationships]]\nid = "MD"\nx = "d7_felt.face"\ny = "d7_felt.face"\n'
+        'kind = "value"\nmethod = "mean_diff"\nclaimed = 0.0\nresampling_unit = "session"\n'
+    )
+    qs_after = P.extract_questions(root)
+    assert "Q_SURFACE_POOL_AND_DIFF" not in {q["id"] for q in qs_after}
 
 
 def test_propose_with_llm_supports_openai_gemini_and_anthropic_backends(tmp_path):
@@ -115,12 +167,13 @@ def test_propose_with_llm_supports_openai_gemini_and_anthropic_backends(tmp_path
         assert "/chat/completions" in url
         return {"choices": [{"message": {"content": payload}}]}
 
-    doc = P.propose_with_llm(root, provider="openai", model="llama3.2",
-                             url="http://localhost:11434/v1", poster=fake_openai)
+    doc = P.propose_with_llm(
+        root, provider="openai", model="llama3.2",
+        url="http://localhost:11434/v1", poster=fake_openai,
+    )
     assert doc["n_answered"] == doc["n_questions"]
     assert doc["questions"][0]["answer"]["answered_by"] == "openai:llama3.2"
 
-    # Also verify Gemini and Anthropic adapters directly via call_llm.
     out_g, who_g = P.call_llm(
         "hi", provider="gemini", model="gemini-2.5-flash", api_key="k",
         poster=lambda u, b, h: {"candidates": [{"content": {"parts": [{"text": payload}]}}]},
@@ -131,11 +184,16 @@ def test_propose_with_llm_supports_openai_gemini_and_anthropic_backends(tmp_path
         "hi", provider="anthropic", model="claude-sonnet-4-20250514", api_key="k",
         poster=lambda u, b, h: {"content": [{"text": payload}]},
     )
-    assert who_a == "anthropic:claude-sonnet-4-20250514" and "600 times" in out_a["proposed_experiment"]
+    assert who_a == "anthropic:claude-sonnet-4-20250514"
+    assert "600 times" in out_a["proposed_experiment"]
 
 
 def test_call_llm_without_credentials_raises_clear_error(monkeypatch):
-    for var in ("CLAIMCHECK_LLM_URL", "CLAIMCHECK_LLM_PROVIDER", "OPENAI_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY"):
+    env_vars = (
+        "CLAIMCHECK_LLM_URL", "CLAIMCHECK_LLM_PROVIDER",
+        "OPENAI_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY",
+    )
+    for var in env_vars:
         monkeypatch.delenv(var, raising=False)
     with pytest.raises(RuntimeError, match="No LLM backend configured"):
         P.call_llm("test")
@@ -147,19 +205,30 @@ def test_mcp_server_stdio_lists_questions_proposes_experiment_and_updates_dashbo
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-        {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-         "params": {"name": "claimcheck_list_questions", "arguments": {}}},
-        {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
-         "params": {"name": "claimcheck_propose_experiment", "arguments": {
-             "question_id": "Q_REFUTED_D1_die_C",
-             "proposed_experiment": "Measure per-face frequencies of die_C over 600 rolls.",
-             "expected_cost": "1 s CPU",
-             "answered_by": "mcp-test-llm",
-         }}},
-        {"jsonrpc": "2.0", "id": 5, "method": "tools/call",
-         "params": {"name": "claimcheck_validate", "arguments": {}}},
-        {"jsonrpc": "2.0", "id": 6, "method": "tools/call",
-         "params": {"name": "no_such_tool", "arguments": {}}},
+        {
+            "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+            "params": {"name": "claimcheck_list_questions", "arguments": {}},
+        },
+        {
+            "jsonrpc": "2.0", "id": 4, "method": "tools/call",
+            "params": {
+                "name": "claimcheck_propose_experiment",
+                "arguments": {
+                    "question_id": "Q_REFUTED_D1_die_C",
+                    "proposed_experiment": "Measure per-face frequencies of die_C over 600 rolls.",
+                    "expected_cost": "1 s CPU",
+                    "answered_by": "mcp-test-llm",
+                },
+            },
+        },
+        {
+            "jsonrpc": "2.0", "id": 5, "method": "tools/call",
+            "params": {"name": "claimcheck_validate", "arguments": {}},
+        },
+        {
+            "jsonrpc": "2.0", "id": 6, "method": "tools/call",
+            "params": {"name": "no_such_tool", "arguments": {}},
+        },
     ]
     stdin = io.StringIO("\n".join(json.dumps(r) for r in requests) + "\n")
     stdout = io.StringIO()
@@ -169,8 +238,20 @@ def test_mcp_server_stdio_lists_questions_proposes_experiment_and_updates_dashbo
     assert [r["id"] for r in responses] == [1, 2, 3, 4, 5, 6]
     assert responses[0]["result"]["serverInfo"]["name"] == "claimcheck"
     tool_names = {t["name"] for t in responses[1]["result"]["tools"]}
-    assert {"claimcheck_list_questions", "claimcheck_propose_experiment", "claimcheck_get_verdicts",
-            "claimcheck_validate", "claimcheck_grade", "claimcheck_build_dashboard"} <= tool_names
+    expected_tools = {
+        "claimcheck_get_schema",
+        "claimcheck_get_context",
+        "claimcheck_list_questions",
+        "claimcheck_propose_experiment",
+        "claimcheck_get_verdicts",
+        "claimcheck_validate",
+        "claimcheck_grade",
+        "claimcheck_build_dashboard",
+        "claimcheck_register_claim",
+        "claimcheck_remove_claim",
+        "claimcheck_run_snakemake",
+    }
+    assert expected_tools <= tool_names
     q_doc = json.loads(responses[2]["result"]["content"][0]["text"])
     assert q_doc["n_questions"] == 5
     ans_row = json.loads(responses[3]["result"]["content"][0]["text"])
@@ -182,28 +263,227 @@ def test_mcp_server_stdio_lists_questions_proposes_experiment_and_updates_dashbo
 
 
 def test_mcp_dice_lab_tools_enforce_three_dice_limit_and_register_claims(tmp_path):
-    # Copy the black-box dice_lab.py into an isolated temp directory.
-    lab_src = Path(__file__).resolve().parents[1] / "tutorials" / "T001_loaded_dice_and_claims" / "dice_lab.py"
+    lab_src = (
+        Path(__file__).resolve().parents[1]
+        / "tutorials" / "T001_loaded_dice_and_claims" / "dice_lab.py"
+    )
     (tmp_path / "dice_lab.py").write_text(lab_src.read_text())
-    (tmp_path / "context.toml").write_text('datasets = []\nvariables = []\nrelationships = []\n\n[project]\nname = "t"\n')
+    (tmp_path / "context.toml").write_text(
+        'datasets = []\nvariables = []\nrelationships = []\n\n[project]\nname = "t"\n'
+    )
 
-    # Rolling 3 dice succeeds and get_dice_statistics reads it back.
-    r_ok = M.call_tool(tmp_path, "claimcheck_roll_dice", {
-        "die_ids": ["die_01", "die_02", "die_03"], "n_sessions": 4, "rolls_per_session": 5, "out_csv": "data/b1.csv",
-    })
+    r_ok = M.call_tool(
+        tmp_path,
+        "claimcheck_roll_dice",
+        {
+            "die_ids": ["die_01", "die_02", "die_03"],
+            "n_sessions": 4,
+            "rolls_per_session": 5,
+            "out_csv": "data/b1.csv",
+            "per_die_dir": "data/per_die",
+        },
+    )
     assert r_ok["n_rows"] == 60
+    assert "face" in r_ok["columns"] and "session" in r_ok["columns"]
     stats = M.call_tool(tmp_path, "claimcheck_get_dice_statistics", {"csv_path": "data/b1.csv"})
     assert set(stats["statistics"].keys()) == {"die_01", "die_02", "die_03"}
 
-    # Rolling 4 dice at once is refused by the instrument limit.
     with pytest.raises(ValueError, match="at most 3 dice"):
-        M.call_tool(tmp_path, "claimcheck_roll_dice", {
-            "die_ids": ["die_01", "die_02", "die_03", "die_04"], "out_csv": "data/bad.csv",
-        })
+        M.call_tool(
+            tmp_path,
+            "claimcheck_roll_dice",
+            {"die_ids": ["die_01", "die_02", "die_03", "die_04"], "out_csv": "data/bad.csv"},
+        )
 
-    # Registering a claim strips empty placeholders and produces valid TOML.
-    reg = M.call_tool(tmp_path, "claimcheck_register_claim", {
-        "toml_block": '[[datasets]]\nid = "b1"\norigin = "computed"\nlevel = "toy"\nfiles = ["data/b1.csv"]\n',
-    })
+    reg = M.call_tool(
+        tmp_path,
+        "claimcheck_register_claim",
+        {
+            "toml_block": (
+                '[[datasets]]\nid = "b1"\norigin = "computed"\nlevel = "toy"\n'
+                'files = ["data/b1.csv"]\n'
+            ),
+        },
+    )
     assert reg["status"] == "registered"
     assert "datasets = []" not in (tmp_path / "context.toml").read_text()
+
+
+def test_mcp_schema_context_upsert_rejection_and_remove_crud(tmp_path):
+    root = _fixture(tmp_path)
+
+    schema = M.call_tool(root, "claimcheck_get_schema", {})
+    assert schema["methods"]["mean"] == "value"
+    assert schema["methods"]["pearson"] == "correlation"
+    assert {"mean", "binomial_count", "mean_diff", "pool_check"} <= set(schema["examples"])
+
+    before = M.call_tool(root, "claimcheck_get_context", {})
+    assert before["exists"] is True
+    assert len(before["relationships"]) == 1
+
+    # 1. Broken method is rejected BEFORE touching context.toml.
+    original_toml = (root / "context.toml").read_text()
+    with pytest.raises(ValueError, match="unknown method"):
+        M.call_tool(
+            root,
+            "claimcheck_register_claim",
+            {
+                "toml_block": (
+                    '[[relationships]]\nid = "BAD"\nx = "rolls.face"\ny = "rolls.face"\n'
+                    'kind = "value"\nmethod = "invented_test"\nclaimed = 3.5\n'
+                ),
+            },
+        )
+    assert (root / "context.toml").read_text() == original_toml
+
+    # 2. Missing [[variables]] unit on a new column is rejected with exact TOML snippet.
+    (root / "data" / "rolls.csv").write_text("session,face,is_six\nS1,6,1\nS2,5,0\nS3,6,1\n")
+    with pytest.raises(ValueError, match=r"\[\[variables\]\]") as exc_info:
+        M.call_tool(
+            root,
+            "claimcheck_register_claim",
+            {
+                "toml_block": (
+                    '[[relationships]]\nid = "SIX1"\nx = "rolls.is_six"\ny = "rolls.is_six"\n'
+                    'kind = "value"\nmethod = "fraction"\nclaimed = 0.1667\n'
+                    'resampling_unit = "session"\n'
+                ),
+            },
+        )
+    assert 'name = "is_six"' in str(exc_info.value)
+    assert (root / "context.toml").read_text() == original_toml
+
+    # 3. Adding the suggested [[variables]] block succeeds, and re-registering upserts by ID!
+    M.call_tool(
+        root,
+        "claimcheck_register_claim",
+        {
+            "toml_block": (
+                '[[variables]]\ndataset = "rolls"\nname = "is_six"\nunit = "1"\n\n'
+                '[[relationships]]\nid = "SIX1"\nx = "rolls.is_six"\ny = "rolls.is_six"\n'
+                'kind = "value"\nmethod = "fraction"\nclaimed = 0.2\n'
+                'resampling_unit = "session"\n'
+            ),
+        },
+    )
+    upserted = M.call_tool(
+        root,
+        "claimcheck_register_claim",
+        {
+            "toml_block": (
+                '[[relationships]]\nid = "SIX1"\nx = "rolls.is_six"\ny = "rolls.is_six"\n'
+                'kind = "value"\nmethod = "fraction"\nclaimed = 0.5\n'
+                'resampling_unit = "session"\n'
+            ),
+        },
+    )
+    assert upserted["updated"]["relationships"] == ["SIX1"]
+    ctx_now = M.call_tool(root, "claimcheck_get_context", {})
+    six_claims = [r for r in ctx_now["relationships"] if r["id"] == "SIX1"]
+    assert len(six_claims) == 1 and six_claims[0]["claimed"] == 0.5
+
+    # 4. claimcheck_remove_claim removes relationship, variable, and recorded question answer.
+    P.record_answer(root, "Q_REFUTED_D1_die_C", "Test removal.", rebuild_dashboard=False)
+    rem = M.call_tool(
+        root,
+        "claimcheck_remove_claim",
+        {
+            "claim_id": "SIX1",
+            "variable": "rolls.is_six",
+            "question_id": "Q_REFUTED_D1_die_C",
+        },
+    )
+    assert rem["removed"]["relationships"] == ["SIX1"]
+    assert rem["removed"]["variables"] == ["rolls.is_six"]
+    assert rem["removed"]["questions"] == ["Q_REFUTED_D1_die_C"]
+    ctx_after = M.call_tool(root, "claimcheck_get_context", {})
+    assert [r["id"] for r in ctx_after["relationships"]] == ["D1_die_C"]
+    prop_after = json.loads((root / "results" / "proposals.json").read_text())
+    q_by_id = {q["id"]: q for q in prop_after["questions"]}
+    assert q_by_id["Q_REFUTED_D1_die_C"]["answer"] is None
+
+    with pytest.raises(KeyError):
+        M.call_tool(root, "claimcheck_remove_claim", {"claim_id": "DOES_NOT_EXIST"})
+
+
+def test_python_fallback_pipeline_and_clean_snakemake_error_extraction(tmp_path, monkeypatch):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "rolls.csv").write_text(
+        "session,face\nS1,6\nS2,6\nS3,6\nS4,6\nS5,6\nS6,6\n"
+    )
+    (tmp_path / "context.toml").write_text(
+        '[project]\nname = "fallback_demo"\n\n'
+        '[[datasets]]\nid = "rolls"\norigin = "computed"\nlevel = "toy"\n'
+        'files = ["data/rolls.csv"]\n\n'
+        '[[variables]]\ndataset = "rolls"\nname = "face"\nunit = "number"\n\n'
+        '[[relationships]]\nid = "D1"\nx = "rolls.face"\ny = "rolls.face"\n'
+        'kind = "value"\nmethod = "mean"\nclaimed = 3.5\nresampling_unit = "session"\n'
+    )
+
+    # Pure-Python fallback (no Snakefile and _find_snakemake forced None).
+    monkeypatch.setattr(W, "_find_snakemake", lambda *_: None)
+    out = M.call_tool(tmp_path, "claimcheck_run_snakemake", {})
+    assert out["mode"] == "python-fallback"
+    assert out["returncode"] == 0
+    assert out["verdicts"] == {"refuted": 1}
+    assert (tmp_path / "results" / "claims.json").is_file()
+    assert (tmp_path / "results" / "croissant.json").is_file()
+    assert (tmp_path / "results" / "proposals.json").is_file()
+    assert (tmp_path / "results" / "dashboard.html").is_file()
+
+    # Failure case 1: header-only CSV fails cleanly with Dataset/validate diagnostic at top.
+    (tmp_path / "data" / "rolls.csv").write_text("session,face\n")
+    with pytest.raises(RuntimeError) as exc_fb:
+        M.call_tool(tmp_path, "claimcheck_run_snakemake", {})
+    msg_fb = str(exc_fb.value)
+    assert "has a header and no rows" in msg_fb
+
+    # Failure case 2: Snakemake 3,000-char boilerplate is stripped and real error is FIRST.
+    noisy_snakemake = (
+        "Building DAG of jobs...\n"
+        "  ERROR   D1  [method] unknown method 'bogus'\n"
+        "Error in rule check_claims:\n"
+        "shell:\n"
+        + "PYTHONPATH=/x python -m claimcheck.validate . && " * 60
+        + "\nCommand 'set -euo pipefail; " + "x" * 2500 + "' returned non-zero exit status 1.\n"
+        "Exiting because a job execution failed. Look above for error message\n"
+    )
+    summary = W._extract_error_summary(noisy_snakemake, "snakemake -c1")
+    first_line = summary.splitlines()[0]
+    assert "unknown method 'bogus'" in first_line
+    assert "set -euo pipefail" not in summary
+
+
+def test_connect_claude_mcp_uses_local_scope_and_removes_untrusted_mcp_json(tmp_path, monkeypatch):
+    stale_mcp = tmp_path / ".mcp.json"
+    stale_mcp.write_text('{"mcpServers": {}}\n')
+
+    calls: list[list[str]] = []
+    real_run = subprocess.run
+
+    def fake_which(cmd: str) -> str | None:
+        return "/usr/local/bin/claude" if cmd == "claude" else None
+
+    def fake_run(argv, *args, **kwargs):
+        if argv and argv[0] == "/usr/local/bin/claude":
+            calls.append(list(argv))
+            return subprocess.CompletedProcess(argv, 0, stdout="ok\n", stderr="")
+        return real_run(argv, *args, **kwargs)
+
+    monkeypatch.setattr(M.shutil, "which", fake_which)
+    monkeypatch.setattr(M.subprocess, "run", fake_run)
+
+    info = M.connect_claude_mcp(tmp_path)
+    assert info["ok"] is True
+    assert info["scope"] == "local"
+    assert info["mcp_json"] is None
+    assert not stale_mcp.exists(), ".mcp.json must be deleted by default"
+
+    add_calls = [c for c in calls if c[:3] == ["/usr/local/bin/claude", "mcp", "add"]]
+    assert len(add_calls) == 1
+    assert add_calls[0][:5] == ["/usr/local/bin/claude", "mcp", "add", "-s", "local"]
+
+    # Opt-in write_mcp_json=True writes .mcp.json when explicitly requested.
+    info_opt = M.connect_claude_mcp(tmp_path, write_mcp_json=True)
+    assert info_opt["mcp_json"] == str(stale_mcp)
+    assert stale_mcp.is_file()

@@ -596,7 +596,7 @@ def test_pool_check_agrees_for_a_known_good_case(tmp_path):
     assert r["verdict"] == AGREES and r["estimate"] == 1.0 and r["claimed"] == 1.0
     assert "confirmed by fmax, bf" in r["why"] and r["pool_justified"] is True and r["pool_unchecked"] == []
     assert "ci_lo" not in r and r["p_value"] is None and r["r_squared"] is None and r["n_units"] == 8
-    for n, c in r["pool_criteria"].items():                              # every criterion carries its value, threshold and source
+    for _n, c in r["pool_criteria"].items():                              # every criterion carries its value, threshold and source
         assert c["result"] == "pass" and c["source"]
     assert r["pool_criteria"]["fmax"]["threshold"] > r["pool_criteria"]["fmax"]["variance_ratio"]
     assert r["pool_criteria"]["bf"]["threshold"] == 0.10 and "our choice" in r["pool_criteria"]["bf"]["source"]

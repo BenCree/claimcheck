@@ -30,7 +30,11 @@ resampling_unit = "ligand"    # one row per ligand, or the claim is refused
 - **Estimate**: k / n. **Interval**: Clopper-Pearson (1934), the 0.025 quantile of Beta(k, n - k + 1) and the 0.975 quantile of
   Beta(k + 1, n - k), with the lower bound exactly 0 at k = 0 and the upper bound exactly 1 at k = n. Coverage is at least 95% for
   every true share (it is conservative). Standard library only: the beta quantile is a bisection on the regularised incomplete beta.
-- **p**: the exact two-sided binomial p against 0.5 (`sign_test_p`), on the row as `p_value` with `p_null = 0.5`. R squared is None.
+- **p**: the exact two-sided binomial p (`binomial_p`) against `p_null`, on the row as `p_value` with `p_null`. When `p_null` is
+  not explicitly declared on the claim, it defaults to `claimed` if `claimed` is a finite number strictly in `(0, 1)` (for example
+  `claimed = 0.166667` on a fair die tests against `1/6`, not `0.5`), and to `0.5` otherwise (when `claimed_range` is used, or
+  `claimed` is `0` or `1`). An optional `p_null = <number in (0, 1)>` overrides the default (for example alongside `claimed_range`);
+  `p_null` outside `(0, 1)` or declared on any other method is refused as a specification error. R squared is None.
 - **Verdict**: the interval against `claimed` or `claimed_range`, as for every value claim. Nothing is resampled.
 - Row fields: `n_success`, `n_units`, `n_rows`, `dropped`, `interval = "clopper_pearson"`, `interval_source`, `p_value`, `p_null`,
   `p_method`, `ci_lo`, `ci_hi`, `ci_width`.
@@ -54,7 +58,7 @@ higher-level group (ligands of one protein) are treated as independent trials.
 
 ## Not for a count of actives in a shortlist
 
-"k of the 7 actives are in the first 50 of 357" is not a `binomial_count` claim. The p here is against 0.5, and the chance share
-of a shortlist is its depth over the library (0.1401), with a hypergeometric count because the actives compete for the same
-places: 0 of 7 reads p = 0.016 here and is the likeliest count under chance. Use `topn_recovery` (`docs/topn_recovery.md`, added
-2026-11-12), which counts the table of the whole library and reports the exact hypergeometric p.
+"k of the 7 actives are in the first 50 of 357" is not a `binomial_count` claim. Even with `p_null` set to the shortlist depth over
+the library (0.1401), the chance count of a fixed-size shortlist is hypergeometric because the actives compete for the same places,
+not independent binomial trials. Use `topn_recovery` (`docs/topn_recovery.md`, added 2026-11-12), which counts the table of the
+whole library and reports the exact hypergeometric p.

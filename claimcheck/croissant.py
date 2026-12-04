@@ -317,9 +317,10 @@ def main(argv: list[str] | None = None) -> int:
     a = argv if argv is not None else sys.argv[1:]
     root = Path(a[0]) if a else Path.cwd()
     out = Path(a[1]) if len(a) > 1 else root / "results/croissant.json"
+    from claimcheck._io import atomic_write_text
+
     d = build(root, out_dir=out.parent)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(d, indent=2, allow_nan=False) + "\n")
+    atomic_write_text(out, json.dumps(d, indent=2, allow_nan=False) + "\n")
     claims = d[f"{NS}claims"]
     refuted = sum(1 for c in claims if c["verdict"] == "refuted")
     unver = sum(1 for c in claims if c["verdict"] == "unverifiable")

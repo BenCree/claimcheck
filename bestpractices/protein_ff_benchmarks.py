@@ -106,7 +106,7 @@ def _any_build_json(ctx: Context) -> tuple[dict | None, str]:
     for p in ctx.glob("results/**/build.json"):
         try:
             return json.loads(p.read_text()), str(p)
-        except Exception:                                        # noqa: BLE001
+        except Exception:                                        # noqa: BLE001, S112
             continue
     return None, ""
 
@@ -115,7 +115,7 @@ def _any_protonation(ctx: Context) -> tuple[dict | None, str]:
     for p in ctx.glob("data/protonated/*_protonation.json"):
         try:
             return json.loads(p.read_text()), str(p)
-        except Exception:                                        # noqa: BLE001
+        except Exception:                                        # noqa: BLE001, S112
             continue
     return None, ""
 

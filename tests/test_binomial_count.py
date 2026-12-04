@@ -18,6 +18,7 @@ VARS = ('[[variables]]\ndataset = "d"\nname = "unit"\nunit = "1"\n\n'
 
 
 def project(tmp_path: Path, values: list, rels: str, units: list | None = None) -> Path:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     units = units or [f"u{i}" for i in range(len(values))]
     lines = ["unit,v"] + [f"{u},{v}" for u, v in zip(units, values, strict=True)]
     (tmp_path / "d.csv").write_text("\n".join(lines) + "\n")
@@ -26,7 +27,7 @@ def project(tmp_path: Path, values: list, rels: str, units: list | None = None) 
     return tmp_path
 
 
-def rel(rid: str, claimed=None, rng=None, unit: str | None = "unit", x: str = "d.v") -> str:
+def rel(rid: str, claimed=None, rng=None, unit: str | None = "unit", x: str = "d.v", p_null=None) -> str:
     s = f'[[relationships]]\nid = "{rid}"\nx = "{x}"\ny = "d.v"\nkind = "value"\nmethod = "binomial_count"\n'
     if unit:
         s += f'resampling_unit = "{unit}"\n'
@@ -34,6 +35,8 @@ def rel(rid: str, claimed=None, rng=None, unit: str | None = "unit", x: str = "d
         s += f"claimed = {claimed}\n"
     if rng is not None:
         s += f"claimed_range = [{rng[0]}, {rng[1]}]\n"
+    if p_null is not None:
+        s += f"p_null = {p_null}\n"
     return s + "\n"
 
 
@@ -55,14 +58,23 @@ def test_closed_forms_at_the_edges():
     """k = n: lower = 0.025 ** (1/n), upper exactly 1. k = 0: lower exactly 0, upper = 1 - 0.025 ** (1/n). k = 1: lower = 1 - 0.975 ** (1/n).
     k = n - 1: upper = 0.975 ** (1/n). 8 of 8 is the textbook [0.6306, 1]."""
     for n in (1, 3, 6, 8, 10, 24):
-        lo, hi = clopper_pearson(n, n)
+        cp_hi = clopper_pearson(n, n)
+        assert cp_hi is not None
+        lo, hi = cp_hi
         assert abs(lo - 0.025 ** (1 / n)) < 1e-12 and hi == 1.0
-        lo, hi = clopper_pearson(0, n)
+        cp_lo = clopper_pearson(0, n)
+        assert cp_lo is not None
+        lo, hi = cp_lo
         assert lo == 0.0 and abs(hi - (1 - 0.025 ** (1 / n))) < 1e-12
     for n in (3, 6, 8, 10):
-        assert abs(clopper_pearson(1, n)[0] - (1 - 0.975 ** (1 / n))) < 1e-12
-        assert abs(clopper_pearson(n - 1, n)[1] - 0.975 ** (1 / n)) < 1e-12
-    lo, hi = clopper_pearson(8, 8)
+        c1 = clopper_pearson(1, n)
+        cn1 = clopper_pearson(n - 1, n)
+        assert c1 is not None and cn1 is not None
+        assert abs(c1[0] - (1 - 0.975 ** (1 / n))) < 1e-12
+        assert abs(cn1[1] - 0.975 ** (1 / n)) < 1e-12
+    cp8 = clopper_pearson(8, 8)
+    assert cp8 is not None
+    lo, hi = cp8
     assert round(lo, 4) == 0.6306 and hi == 1.0
 
 
@@ -70,7 +82,9 @@ def test_interior_bounds_solve_the_binomial_tails():
     """The definition: at the lower bound P(X >= k) = 0.025, at the upper P(X <= k) = 0.025. A bound that is off in either direction
     moves the tail away from 0.025, so this fails on a wrong bound of either sign."""
     for k, n in ((5, 10), (7, 8), (6, 8), (1, 8), (9, 10), (5, 6), (3, 24)):
-        lo, hi = clopper_pearson(k, n)
+        cp = clopper_pearson(k, n)
+        assert cp is not None
+        lo, hi = cp
         assert abs(tail_ge(k, n, lo) - 0.025) < 1e-10
         assert abs(tail_le(k, n, hi) - 0.025) < 1e-10
         assert lo < k / n < hi
@@ -83,7 +97,9 @@ def test_published_values():
               (6, 6): (0.5407, 1.0), (5, 6): (0.3588, 0.9958), (0, 10): (0.0, 0.3085),
               (5, 8): (0.2449, 0.9148), (4, 6): (0.2228, 0.9567), (3, 6): (0.1181, 0.8819)}       # the last three: docs/binomial_count.md table
     for (k, n), (elo, ehi) in expect.items():
-        lo, hi = clopper_pearson(k, n)
+        cp = clopper_pearson(k, n)
+        assert cp is not None
+        lo, hi = cp
         assert round(lo, 4) == elo and round(hi, 4) == ehi, (k, n, lo, hi)
 
 
@@ -91,8 +107,11 @@ def test_symmetry_and_monotonicity():
     for n in (6, 8, 13):
         prev_lo = -1.0
         for k in range(n + 1):
-            lo, hi = clopper_pearson(k, n)
-            lo2, hi2 = clopper_pearson(n - k, n)
+            cp = clopper_pearson(k, n)
+            cp2 = clopper_pearson(n - k, n)
+            assert cp is not None and cp2 is not None
+            lo, hi = cp
+            lo2, hi2 = cp2
             assert abs(lo - (1 - hi2)) < 1e-12 and abs(hi - (1 - lo2)) < 1e-12
             assert lo > prev_lo
             prev_lo = lo
@@ -106,19 +125,69 @@ def test_out_of_range_inputs():
 # ── the claim ─────────────────────────────────────────────────────────────────
 
 def test_eight_of_eight(tmp_path):
-    """8 of 8: estimate 1, exact interval [0.6306, 1], p = 2/256. [0.5, 1] agrees; [0.75, 1] is unverifiable (a bootstrap would have
-    said [1, 1] and agreed); a point claim of 0.6305 is refuted and 0.6307 agrees, which pins the lower bound to 4 places."""
+    """8 of 8: estimate 1, exact interval [0.6306, 1]. Range claims keep p_null = 0.5 (p = 2/256); point claims in (0, 1) test
+    against `claimed`, so 0.6305 has p < 0.05 matching REFUTED and 0.6307 has p > 0.05 matching AGREES."""
     v = verdicts(tmp_path, [1] * 8, rel("most", rng=[0.5, 1.0]) + rel("q", rng=[0.75, 1.0]) + rel("below", claimed=0.6305)
                  + rel("at", claimed=0.6307))
     for r in v.values():
         assert r["estimate"] == 1.0 and r["n_success"] == 8 and r["n_units"] == 8 and r["dropped"] == 0
         assert r["ci_lo"] == round(0.025 ** 0.125, 6) and r["ci_hi"] == 1.0
-        assert r["p_value"] == 2 / 256 and r["p_null"] == 0.5 and r["interval"] == "clopper_pearson"
+        assert r["interval"] == "clopper_pearson"
         assert r["r_squared"] is None
+    for rid in ("most", "q"):
+        assert v[rid]["p_null"] == 0.5 and v[rid]["p_value"] == 2 / 256
     assert v["most"]["verdict"] == AGREES
     assert v["q"]["verdict"] == UNVERIFIABLE and "straddles" in v["q"]["why"]
-    assert v["below"]["verdict"] == REFUTED and v["at"]["verdict"] == AGREES
+    assert v["below"]["verdict"] == REFUTED and v["below"]["p_null"] == 0.6305 and v["below"]["p_value"] < 0.05
+    assert v["at"]["verdict"] == AGREES and v["at"]["p_null"] == 0.6307 and v["at"]["p_value"] > 0.05
     assert "8 of 8 unit(s) pass" in v["most"]["why"] and "Clopper-Pearson" in v["most"]["why"]
+
+
+def test_fair_vs_loaded_die_tests_against_claimed_null_and_explicit_p_null(tmp_path):
+    """Two-sided regression for Bug #7: `claimed = 1/6` tests against 1/6 (not 0.5), so 100 sixes in 600 rolls has p > 0.8 (AGREES)
+    while 170 sixes in 600 rolls has p < 1e-10 (REFUTED). Explicit `p_null` overrides the 0.5 default on `claimed_range`."""
+    import pytest
+
+    fair = verdicts(tmp_path / "fair", [1] * 100 + [0] * 500,
+                    rel("point", claimed=1 / 6) + rel("rng_explicit", rng=[0.12, 0.22], p_null=1 / 6)
+                    + rel("rng_default", rng=[0.12, 0.22]))
+    assert fair["point"]["verdict"] == AGREES
+    assert fair["point"]["p_null"] == pytest.approx(1 / 6)
+    assert fair["point"]["p_value"] > 0.8
+    assert "against 0.1667" in fair["point"]["why"] and "against 0.1667" in fair["point"]["p_method"]
+
+    assert fair["rng_explicit"]["verdict"] == AGREES
+    assert fair["rng_explicit"]["p_null"] == pytest.approx(1 / 6)
+    assert fair["rng_explicit"]["p_value"] > 0.8
+
+    assert fair["rng_default"]["p_null"] == 0.5 and fair["rng_default"]["p_value"] < 1e-10
+
+    loaded = verdicts(tmp_path / "loaded", [1] * 170 + [0] * 430, rel("point", claimed=1 / 6))["point"]
+    assert loaded["verdict"] == REFUTED
+    assert loaded["p_null"] == pytest.approx(1 / 6)
+    assert loaded["p_value"] < 1e-10
+
+
+def test_invalid_p_null_and_malformed_relationship_fields_fail_soft_as_spec_errors(tmp_path):
+    """Invalid `p_null` (outside (0, 1), bool, string, or on another method) and missing/non-numeric claim keys return
+    UNVERIFIABLE with `spec_error=True` rather than raising KeyError or TypeError."""
+    rels = (
+        rel("p0", claimed=0.5, p_null=0.0)
+        + rel("p1", claimed=0.5, p_null=1.0)
+        + rel("pneg", claimed=0.5, p_null=-0.1)
+        + rel("pbool", claimed=0.5, p_null="true")
+        + rel("pstr", claimed=0.5, p_null='"0.5"')
+        + '[[relationships]]\nid = "other_method"\nx = "d.v"\ny = "d.v"\nkind = "value"\nmethod = "fraction"\nclaimed = 0.5\np_null = 0.2\n\n'
+        + '[[relationships]]\nid = "missing_x"\ny = "d.v"\nkind = "value"\nmethod = "mean"\nclaimed = 0.5\n\n'
+        + '[[relationships]]\nid = "str_claimed"\nx = "d.v"\ny = "d.v"\nkind = "value"\nmethod = "mean"\nclaimed = "0.5"\n\n'
+        + '[[relationships]]\nid = "list_claimed"\nx = "d.v"\ny = "d.v"\nkind = "correlation"\nmethod = "pearson"\nclaimed = [0.4, 0.6]\n\n'
+    )
+    v = verdicts(tmp_path, [1, 0, 1, 0, 1, 0], rels)
+    for rid in ("p0", "p1", "pneg", "pbool", "pstr", "other_method"):
+        assert v[rid]["verdict"] == UNVERIFIABLE and v[rid].get("spec_error") is True and v[rid].get("spec_error_key") == "p_null", rid
+    assert v["missing_x"]["verdict"] == UNVERIFIABLE and v["missing_x"].get("spec_error") is True and v["missing_x"].get("spec_error_key") == "x"
+    assert v["str_claimed"]["verdict"] == UNVERIFIABLE and v["str_claimed"].get("spec_error") is True and v["str_claimed"].get("spec_error_key") == "claimed"
+    assert v["list_claimed"]["verdict"] == UNVERIFIABLE and v["list_claimed"].get("spec_error") is True and v["list_claimed"].get("spec_error_key") == "claimed"
 
 
 def test_six_of_eight_and_seven_of_eight(tmp_path):
@@ -133,7 +202,7 @@ def test_six_of_eight_and_seven_of_eight(tmp_path):
 def test_refuted_when_the_interval_lies_below(tmp_path):
     v = verdicts(tmp_path, [0] * 10, rel("most", rng=[0.5, 1.0]) + rel("none", claimed=0.0))
     assert v["most"]["verdict"] == REFUTED
-    assert v["none"]["verdict"] == AGREES and v["none"]["ci_lo"] == 0.0
+    assert v["none"]["verdict"] == AGREES and v["none"]["ci_lo"] == 0.0 and v["none"]["p_null"] == 0.5
 
 
 def test_booleans_and_missing_values(tmp_path):

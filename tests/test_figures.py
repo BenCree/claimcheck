@@ -310,3 +310,43 @@ def test_discrete_value_group_diff_and_explicit_plot_modes_render_cleanly():
         fig = figures.figure(c, dice_pairs, None, "d.face", "d.face", {})
         assert len(fig.axes) == 1
         plt.close(fig)
+
+
+def test_estimate_label_keeps_three_decimal_places_instead_of_rounding_3_497_to_3_5():
+    """Two-sided regression for Bug #16: an estimate of 3.497 next to `claimed = 3.5` must read `estimate (3.497)` in the legend,
+    never `estimate (3.5)`, while tiny non-zero magnitudes below 1e-3 keep 4 significant digits instead of collapsing to `0.000`."""
+    import matplotlib.pyplot as plt
+
+    dice_pairs = [(float((i % 6) + 1), float((i % 6) + 1)) for i in range(120)]
+    near_claim = _claim(kind="value", method="mean", x="d.face", y="d.face", x_unit="pips", y_unit="pips",
+                        claimed=3.5, estimate=3.497, ci_lo=3.3, ci_hi=3.7)
+    for mode_cfg, ax_idx in (({}, 1), ({"plot": "histogram"}, 0), ({"plot": "running_mean"}, 0)):
+        fig = figures.figure({**near_claim, **mode_cfg}, dice_pairs, None, "d.face", "d.face", {})
+        labels = fig.axes[ax_idx].get_legend_handles_labels()[1]
+        assert "estimate (3.497)" in labels and "estimate (3.5)" not in labels
+        plt.close(fig)
+
+    tiny_claim = {**near_claim, "plot": "histogram", "claimed": 0.0, "estimate": 4.2e-5, "ci_lo": 1e-5, "ci_hi": 9e-5}
+    fig_tiny = figures.figure(tiny_claim, dice_pairs, None, "d.face", "d.face", {})
+    tiny_labels = fig_tiny.axes[0].get_legend_handles_labels()[1]
+    assert "estimate (4.2e-05)" in tiny_labels and "estimate (0.000)" not in tiny_labels
+    plt.close(fig_tiny)
+
+
+def test_pooled_methods_do_not_route_to_value_summary_on_discrete_series():
+    """Two-sided: discrete 1-column data routes `mean` to `value_summary` (running mean of raw values), but keeps `pooled_sd`,
+    `pooled_se`, and `pool_check` in `value_scatter` so raw running means are never plotted against a within-group SD or 0/1 flag."""
+    import matplotlib.pyplot as plt
+
+    dice_pairs = [(float((i % 6) + 1), float((i % 6) + 1)) for i in range(120)]
+    clusters = [f"g{i // 10}" for i in range(120)]
+    mean_claim = _claim(kind="value", method="mean", x="d.face", y="d.face", x_unit="pips", y_unit="pips",
+                        claimed=3.5, estimate=3.5, ci_lo=3.2, ci_hi=3.8, resampling_unit="group")
+    assert figures.plot_mode(mean_claim, dice_pairs) == "value_summary"
+
+    for method, est in (("pooled_sd", 1.71), ("pooled_se", 0.54), ("pool_check", 1.0)):
+        c = {**mean_claim, "method": method, "claimed": est, "estimate": est}
+        assert figures.plot_mode(c, dice_pairs) == "value_scatter", method
+        fig = figures.figure(c, dice_pairs, clusters, "d.face", "d.face", {})
+        assert len(fig.axes) == 1
+        plt.close(fig)

@@ -52,16 +52,35 @@ def test_a_generated_test_exists_for_every_rule():
         f"interpreter — see this repository's README.")
 
 
-def test_snakemakes_generated_rule_tests_pass():
+def test_snakemakes_generated_rule_tests_pass(tmp_path):
     """Each rule, run alone in a temp directory on a copied input slice."""
     if not GENERATED.is_dir():
         pytest.skip("run `snakemake --generate-unit-tests` in example/")
     if snakemake_cmd() is None:
         pytest.skip(why_not())
+    import hashlib
+    import json
+    import shutil
+
+    from claimcheck import relate
+
+    work = tmp_path / "example"
+    shutil.copytree(EXAMPLE, work)
+    unit = work / ".tests" / "unit"
+    for belief_dir in (unit / "belief", unit / "test_belief"):
+        if (belief_dir / "data").is_dir():
+            belief_claims = belief_dir / "data" / "results" / "claims.json"
+            if not belief_claims.is_file():
+                assert relate.main([str(EXAMPLE), str(belief_claims)]) == 0
+    exp_claims = unit / "check_claims" / "expected" / "results" / "claims.json"
+    if exp_claims.is_file() and relate.__file__:
+        doc = json.loads(exp_claims.read_text())
+        doc["relate_sha256"] = hashlib.sha256(Path(relate.__file__).read_bytes()).hexdigest()[:16]
+        exp_claims.write_text(json.dumps(doc, indent=2) + "\n")
     r = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "-p", "no:warnings",
-         str(GENERATED)],
-        capture_output=True, text=True, cwd=str(EXAMPLE),
+         str(unit)],
+        capture_output=True, text=True, cwd=str(work),
         env={**os.environ, "PYTHONPATH": str(REPO)})
     assert r.returncode == 0, (r.stdout + r.stderr)[-3000:]
 

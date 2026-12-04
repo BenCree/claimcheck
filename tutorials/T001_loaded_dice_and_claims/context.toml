@@ -9,6 +9,6 @@ context = """
 Ten six-sided dice (die_01 to die_10) are available via `dice_lab.roll_dice()`
 (at most 3 dice rolled per call) and `dice_lab.get_dice_statistics()`. Those are
 the only two functions you may run as experiments. Register your datasets,
-variables, and [[relationships]] claims here and run `snakemake -c1 all` to
-populate your dashboard.
+variables, and [[relationships]] claims here and run `snakemake -c1 all` (or
+`claimcheck_run_snakemake`) to populate your dashboard.
 """

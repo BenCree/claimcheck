@@ -87,6 +87,19 @@ Snakemake is used because it already records, per output file, the sha256 of eve
 input, the code, the shell command, the software environment and the times.
 `claimcheck` reads that record and never writes a second copy of it.
 
+### Interactive tutorials (`T001` loaded dice -> `T002`–`T004` COVID Moonshot)
+
+Start with [`tutorials/T001_loaded_dice_and_claims/README.md`](tutorials/T001_loaded_dice_and_claims/README.md) — a live visual dashboard + MCP lab that requires **no Mamba and no Jupyter**:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && python --version && \
+  pip install -e ".[figures,graph]" snakemake && \
+  cd tutorials/T001_loaded_dice_and_claims && \
+  python start_tutorial.py --connect-mcp
+```
+
+*(Prefer `mamba`? Install [Miniforge](https://github.com/conda-forge/miniforge) — not Ubuntu's `samba` or `state-spaces/mamba` — and run `mamba shell init -s bash && source ~/.bashrc` once before `mamba env create -f tutorials/environment.yml && mamba activate claimcheck-tutorials`.)*
+
 ---
 
 ## The three verdicts

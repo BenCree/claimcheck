@@ -110,6 +110,7 @@ from urllib.parse import quote
 
 from rdflib import Graph, Literal, Namespace, URIRef
 
+from claimcheck._io import atomic_write_text
 from claimcheck.belief import BeliefGraph, bearers
 from claimcheck.evi import EVI_ONTOLOGY
 from claimcheck.namespace import BASE, NS
@@ -146,7 +147,7 @@ def _num(v: object) -> float | None:
     triple is left out, which an open-world reader reads correctly as "no
     claimed value stated".
     """
-    if isinstance(v, bool) or v is None:
+    if isinstance(v, bool) or not isinstance(v, (int, float, str)):
         return None
     try:
         f = float(v)                       # str included: "0.5" is a number
@@ -355,10 +356,10 @@ def build(root: Path | str,
             g.add((e, EVI.directlySupports, rel))
 
         if r["verdict"] == "refuted":
-            v = URIRef(f"{E}verdict/{_seg(cid)}")
-            g.add((v, RDF.type, EVI.Method))
-            g.add((v, RDFS.label, Literal(f"recomputed {r['method']} from the data")))
-            g.add((v, EVI.directlyChallenges, rel))
+            verdict_node = URIRef(f"{E}verdict/{_seg(cid)}")
+            g.add((verdict_node, RDF.type, EVI.Method))
+            g.add((verdict_node, RDFS.label, Literal(f"recomputed {r['method']} from the data")))
+            g.add((verdict_node, EVI.directlyChallenges, rel))
 
     if ctx.get("belief"):
         _belief(g, root, by_pair, E, owner_roots)
@@ -461,8 +462,7 @@ def main() -> int:
     root = Path(argv[0]) if argv else Path.cwd()
     out = Path(argv[1]) if len(argv) > 1 else root / "results/graph.ttl"
     g = build(root, owner_roots=tuple(owner_roots))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    g.serialize(destination=str(out), format="turtle")
+    atomic_write_text(out, g.serialize(format="turtle"))
     kinds = {str(o).split("#")[-1].split("/")[-1]
              for o in g.objects(None, RDF.type)}
     print(f"  {out}  —  {len(g)} triples, {len(kinds)} node kind(s): "

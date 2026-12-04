@@ -350,7 +350,7 @@ def build(root: Path | str):
                Literal(value, datatype=XSD.dateTime) if looks_iso
                else Literal(value)))
 
-    agents: dict[str, object] = {}
+    agents: dict[str, URIRef] = {}
     for j in log.jobs:
         act = URIRef(f"{BASE}job/{j.id}")
         g.add((act, RDF.type, PROV.Activity))

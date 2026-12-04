@@ -33,7 +33,8 @@ def _run(tool: str, *args: str) -> subprocess.CompletedProcess:
     written for the identical failure with snakemake, so the fix is the same:
     ask the question that is meant, and skip only when the answer is really no.
     """
-    exe = shutil.which(tool) or str(Path(sys.executable).parent / tool)
+    sibling = Path(sys.executable).parent / tool
+    exe = str(sibling) if sibling.is_file() else (shutil.which(tool) or str(sibling))
     if not Path(exe).is_file():
         pytest.skip(f"{tool} is neither on PATH nor beside {sys.executable} — "
                     f"the only case in which this may be skipped")

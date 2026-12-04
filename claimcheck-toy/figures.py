@@ -54,7 +54,7 @@ def main() -> int:
 
     # ---- right: claimed against measured, with the interval ----------------
     ys = range(len(claims))
-    for y, c in zip(ys, claims):
+    for y, c in zip(ys, claims, strict=True):
         held = c["verdict"] == "agrees"
         colour = GOOD if held else BAD
         bx.plot([c["ci_lo"], c["ci_hi"]], [y, y], color=colour, lw=3.4,

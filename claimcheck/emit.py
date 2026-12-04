@@ -146,8 +146,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if len(a) > 2:
         out = Path(a[2])
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(text)
+        from claimcheck._io import atomic_write_text
+
+        atomic_write_text(out, text)
         print(f"  {out}  —  {len(text.splitlines())} lines of {name}")
     else:
         print(text)

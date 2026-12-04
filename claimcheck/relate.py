@@ -38,8 +38,11 @@ import random
 import sys
 import tomllib
 from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any, cast
 
+from claimcheck._io import atomic_write_text
 from claimcheck.datasets import (
     LEVEL_RANK,
     LEVELS,
@@ -124,7 +127,7 @@ def pearson(xs: list[float], ys: list[float]) -> float | None:
     return sxy / math.sqrt(sxx * syy)
 
 
-def spearman(xs: list[float], ys: list[float]) -> float | None:
+def spearman(xs: Sequence[float], ys: Sequence[float]) -> float | None:
     """Pearson on ranks: monotonic association without assuming a straight line.
 
     Worth having in chemistry specifically. Binding energies against measured
@@ -132,7 +135,7 @@ def spearman(xs: list[float], ys: list[float]) -> float | None:
     while Spearman does not — so "which estimator" is a scientific choice and
     belongs in `context.toml`, not in whichever one the code happens to call.
     """
-    def rank(v: list[float]) -> list[float]:
+    def rank(v: Sequence[float]) -> list[float]:
         order = sorted(range(len(v)), key=lambda i: v[i])
         out = [0.0] * len(v)
         i = 0
@@ -512,7 +515,7 @@ PAIRED_DIFFERENCE_METHODS = frozenset({"roc_auc_difference", "bedroc_difference"
 ALPHA_METHODS = frozenset({"bedroc", "bedroc_difference"})
 
 
-def kendall(xs: list[float], ys: list[float]) -> float | None:
+def kendall(xs: Sequence[float], ys: Sequence[float]) -> float | None:
     """Kendall's tau-b, the tie-corrected rank correlation: (C - D) / sqrt((C + D + Tx) * (C + D + Ty)).
 
     C and D count concordant and discordant pairs, Tx the pairs tied in x only and Ty those tied in y only; a pair tied in both columns
@@ -630,7 +633,7 @@ def _f1(xs: list[float], ys: list[float]) -> float | None:
     if not ys or len(xs) != len(ys):
         return None
     tp = fp = fn = 0
-    for predicted, actual in zip(xs, ys):
+    for predicted, actual in zip(xs, ys, strict=True):
         p, a = predicted >= 0.5, actual >= 0.5
         if p and a:
             tp += 1
@@ -913,7 +916,8 @@ def _betainc(a: float, b: float, x: float) -> float:
         return 0.0
     if x >= 1.0:
         return 1.0
-    bt = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log1p(-x))
+    log_bt = math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log1p(-x)
+    bt = 0.0 if log_bt < -745.0 else math.exp(log_bt)
     if x < (a + 1.0) / (a + b + 2.0):
         return bt * _betacf(a, b, x) / a
     return 1.0 - bt * _betacf(b, a, 1.0 - x) / b
@@ -947,6 +951,25 @@ def clopper_pearson(k: int, n: int, level: float = 0.95) -> tuple[float, float] 
     lo = 0.0 if k == 0 else beta_ppf(a, k, n - k + 1)
     hi = 1.0 if k == n else beta_ppf(1.0 - a, k + 1, n - k)
     return lo, hi
+
+
+def binomial_p(k: int, n: int, p0: float = 0.5) -> float | None:
+    """Exact equal-tail two-sided binomial p for k events in n trials against null share `p0`: twice the smaller tail, capped at 1.
+
+    Delegates to `sign_test_p` when `p0 == 0.5` so every symmetric-null result stays byte-identical. For general `p0` in (0, 1),
+    uses the exact Beta-Binomial tail identity `P(X <= k) = I_{1 - p0}(n - k, k + 1)` and `P(X >= k) = I_{p0}(k, n - k + 1)`, so
+    `p < 0.05` agrees identically with `p0` lying outside the 95% Clopper-Pearson interval."""
+    if n < 1 or not 0 <= k <= n or not (0.0 <= p0 <= 1.0) or not math.isfinite(p0):
+        return None
+    if p0 == 0.5:
+        return sign_test_p(k, n)
+    if p0 == 0.0:
+        return 1.0 if k == 0 else 0.0
+    if p0 == 1.0:
+        return 1.0 if k == n else 0.0
+    lo_tail = 1.0 if k == n else _betainc(n - k, k + 1, 1.0 - p0)
+    hi_tail = 1.0 if k == 0 else _betainc(k, n - k + 1, p0)
+    return min(1.0, 2.0 * min(lo_tail, hi_tail))
 
 
 def _count_units(rows: list[dict], y: str, unit: str | None) -> dict:
@@ -1217,7 +1240,7 @@ def pooling_trigger(group_sds: dict, group_dfs: dict, bf: dict, protocols: list 
         lo = min(sds)
         ratio = None if lo == 0.0 else max(sds) / lo
         var_ratio = None if ratio is None else ratio ** 2
-        ok = ratio is not None and var_ratio <= crit_value
+        ok = var_ratio is not None and var_ratio <= crit_value
         crit["fmax"] = {"result": "pass" if ok else "fail", "sd_ratio_max_min": ratio, "variance_ratio": var_ratio,
                         "threshold": crit_value, "k": k, "df_used": df_used, "alpha": POOL_FMAX_ALPHA,
                         "informative": df_used >= POOL_FMAX_MIN_DF,
@@ -1327,12 +1350,12 @@ def _pooled_groups(rows: list[dict], y: str, group: str, protocol: str | None) -
     pairs: list[tuple[float, float]] = []
     sds: dict[str, float] = {}
     dfs: dict[str, int] = {}
-    for g, v in used.items():
-        m = math.fsum(v) / len(v)
-        ss = math.fsum((x - m) ** 2 for x in v)
-        pairs.append((float(len(v) - 1), ss))
-        dfs[g] = len(v) - 1
-        sds[g] = math.sqrt(ss / (len(v) - 1))
+    for g, vals in used.items():
+        m = math.fsum(vals) / len(vals)
+        ss = math.fsum((x - m) ** 2 for x in vals)
+        pairs.append((float(len(vals) - 1), ss))
+        dfs[g] = len(vals) - 1
+        sds[g] = math.sqrt(ss / (len(vals) - 1))
     info |= {
         "group": group, "n_groups_used": len(used), "n_groups_dropped": len(singles), "groups_dropped": sorted(singles),
         "df": sum(dfs.values()), "n_rows_used": sum(len(v) for v in used.values()),
@@ -1910,7 +1933,8 @@ def _range_verdict(rng, lo: float, hi: float, where: str, verdict,
     whose margin the rounding swallows says how far outside it really is (see `_hidden_gap`)."""
     # An open side is written as TOML's -inf or inf (TOML has no null); NaN is refused rather than read as "no bound", because every
     # comparison with it is false and the claim would come back unverifiable for a reason nobody wrote.
-    if not isinstance(rng, list) or len(rng) != 2 or any(isinstance(x, float) and math.isnan(x) for x in rng):
+    if (not isinstance(rng, list) or len(rng) != 2
+            or any(isinstance(x, bool) or not isinstance(x, (int, float)) or math.isnan(x) for x in rng)):
         return verdict(UNVERIFIABLE, f"claimed_range {rng!r} is not [lo, hi] with -inf or inf for an open side")
     a, b = float(rng[0]), float(rng[1])
     text = f"[{a:g}, {b:g}]"
@@ -1944,7 +1968,7 @@ def _value_verdict(rel: dict, row: dict, v: float, lo: float, hi: float, n_eff: 
                  f"p = {row['p_value']:.3g} against 0.5)")
     elif rel["method"] == "binomial_count":
         count = (f" ({row['n_success']} of {n_eff} {unit or 'row'}(s) pass, {row['dropped']} dropped as missing; exact two-sided binomial "
-                 f"p = {row['p_value']:.3g} against 0.5)")
+                 f"p = {row['p_value']:.3g} against {row['p_null']:.4g})")
     elif rel["method"] == "topn_recovery":
         count = (f" ({row['n_success']} of {row['n_actives']} actives are among the {row['n_shortlist']} shortlisted of {row['n_library']} "
                  f"{unit or 'row'}(s), {row['dropped']} dropped as missing; chance share {row['p_null']:.4g}; exact hypergeometric "
@@ -1980,6 +2004,17 @@ def _value_verdict(rel: dict, row: dict, v: float, lo: float, hi: float, n_eff: 
     claimed = rel.get("claimed")
     if claimed is None:
         return verdict(UNVERIFIABLE, "a value claim states neither `claimed` nor `claimed_range`")
+    if isinstance(claimed, bool) or not isinstance(claimed, (int, float)) or not math.isfinite(claimed):
+        return verdict(
+            UNVERIFIABLE,
+            f"claimed = {claimed!r} is not a finite number (use `claimed_range = [lo, hi]` for an interval)",
+            spec_error=True, spec_error_key="claimed")
+    limit = rel.get("max_ci_width")
+    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, (int, float)) or math.isnan(limit) or limit < 0):
+        return verdict(
+            UNVERIFIABLE,
+            f"max_ci_width = {limit!r} is not a non-negative number",
+            spec_error=True, spec_error_key="max_ci_width")
     if not (lo <= claimed <= hi):
         # A REFUTATION THAT SAYS HOW FAR OUTSIDE, when the rounding in `where` has swallowed it.
         gap, bigger, smaller = ((claimed - hi, f"{claimed:g}", shown[1]) if claimed > hi
@@ -1987,7 +2022,6 @@ def _value_verdict(rel: dict, row: dict, v: float, lo: float, hi: float, n_eff: 
         hidden = _hidden_gap(gap, bigger, smaller)
         tail = "" if hidden is None else _margin_text(hidden, float(claimed))
         return verdict(REFUTED, f"claimed {claimed} lies OUTSIDE {where}{tail}")
-    limit = rel.get("max_ci_width")
     if limit is not None and hi - lo > limit:
         return verdict(UNVERIFIABLE, f"claimed {claimed} lies within {where}, but the interval is wider than the claim's max_ci_width {limit}")
     return verdict(AGREES, f"claimed {claimed} lies within {where}")
@@ -2024,9 +2058,42 @@ def check(root: Path | str) -> dict:
 
     out, joins = [], []
     for rel in ctx.get("relationships", []):
+        bad_req = next((k for k in ("x", "y", "kind", "method")
+                        if not isinstance(rel.get(k), str) or not str(rel.get(k)).strip()), None)
+        if bad_req is not None:
+            raw_x, raw_y = rel.get("x"), rel.get("y")
+            xd = raw_x.partition(".")[0] if isinstance(raw_x, str) and "." in raw_x else (only or "")
+            x = raw_x.partition(".")[2] if isinstance(raw_x, str) and "." in raw_x else (raw_x if isinstance(raw_x, str) else "")
+            yd = raw_y.partition(".")[0] if isinstance(raw_y, str) and "." in raw_y else (only or "")
+            y = raw_y.partition(".")[2] if isinstance(raw_y, str) and "." in raw_y else (raw_y if isinstance(raw_y, str) else "")
+            unit = rel.get("resampling_unit") or sets.get(xd, {}).get("spec", {}).get("resampling_unit")
+            level = canonical_level(rel.get("level")) or sets.get(xd, {}).get("level") or sets.get(yd, {}).get("level")
+            out.append({
+                "id": str(rel.get("id", "") or ""),
+                "figure": str(rel.get("figure", "") or ""),
+                "declared_figure_exists": bool(rel.get("figure") and (root / str(rel["figure"])).is_file()),
+                "x": f"{xd}.{x}" if xd and x else str(raw_x or ""),
+                "y": f"{yd}.{y}" if yd and y else str(raw_y or ""),
+                "x_dataset": xd, "y_dataset": yd,
+                "cross_dataset": bool(xd and yd and xd != yd),
+                "kind": str(rel.get("kind") or ""), "method": str(rel.get("method") or ""),
+                "claimed": rel.get("claimed"), "claimed_range": rel.get("claimed_range"),
+                "evidence": rel.get("evidence") if isinstance(rel.get("evidence"), dict) else {},
+                "x_unit": declared.get((xd, x), {}).get("unit"),
+                "y_unit": declared.get((yd, y), {}).get("unit"),
+                "resampling_unit": unit,
+                "level": level,
+                "verdict": UNVERIFIABLE,
+                "status": STATUS[UNVERIFIABLE],
+                "why": (f"relationship is missing required key {bad_req!r}" if bad_req not in rel or rel.get(bad_req) is None
+                        else f"{bad_req} = {rel.get(bad_req)!r} must be a non-empty string"),
+                "spec_error": True,
+                "spec_error_key": bad_req,
+            })
+            continue
         xd, x = _ref(rel["x"], only)
         yd, y = _ref(rel["y"], only)
-        unit = rel.get("resampling_unit") or sets[xd]["spec"].get("resampling_unit")
+        unit = rel.get("resampling_unit") or sets.get(xd, {}).get("spec", {}).get("resampling_unit")
         level = canonical_level(rel.get("level"))
         if level is None:
             x_lvl = sets.get(xd, {}).get("level")
@@ -2166,6 +2233,19 @@ def check(root: Path | str) -> dict:
                                              f"{rel['method']!r}), and a key no method reads must not look as though it had an effect"))
             continue
 
+        # `p_null` (optional, binomial_count only): the null share strictly in (0, 1) for the exact two-sided binomial p.
+        p_null_raw = rel.get("p_null")
+        if p_null_raw is not None:
+            ok_p = (isinstance(p_null_raw, (int, float)) and not isinstance(p_null_raw, bool)
+                    and math.isfinite(p_null_raw) and 0.0 < float(p_null_raw) < 1.0)
+            if rel["method"] != "binomial_count" or not ok_p:
+                out.append(verdict(
+                    UNVERIFIABLE,
+                    f"p_null = {p_null_raw!r} is not accepted: it must be a finite number strictly in (0, 1) and "
+                    f"applies to method 'binomial_count' only (this claim's method is {rel['method']!r})",
+                    spec_error=True, spec_error_key="p_null"))
+                continue
+
         # POOLED METHODS name the unit within which replicates sit with `group`, and it is the unit the bootstrap resamples: a group is one
         # independent draw, its rows are not. A resampling unit that differs from it is refused, naming both, because resampling the rows of
         # a group (or several groups at once) is not the question the claim asks.
@@ -2193,7 +2273,7 @@ def check(root: Path | str) -> dict:
                 bad_key = f"interval = {rel['interval']!r} is not one of {', '.join(INTERVALS)}"
             elif rel["method"] == "pooled_se" and rel.get("replicate_mean") is not None and rel["replicate_mean"] not in REPLICATE_MEANS:
                 bad_key = f"replicate_mean = {rel['replicate_mean']!r} is not one of {', '.join(REPLICATE_MEANS)}"
-            elif rel["method"] == "pool_check" and rel.get("claimed") not in (None, 1, 1.0):
+            elif rel["method"] == "pool_check" and (isinstance(rel.get("claimed"), bool) or rel.get("claimed") not in (None, 1, 1.0)):
                 bad_key = (f"pool_check claims that pooling is justified, claimed = 1; claimed = {rel['claimed']!r} is not accepted "
                            f"(a claim that pooling is NOT justified is not a pool_check claim)")
             elif rel["method"] == "pool_check" and rel.get("claimed_range") is not None:
@@ -2347,7 +2427,7 @@ def check(root: Path | str) -> dict:
                 out.append(verdict(UNVERIFIABLE, f"protocol = {proto!r} is not a column of the data, so whether the groups share one protocol cannot be checked",
                                    spec_error=True, spec_error_key="protocol"))
                 continue
-            pairs, pg = _pooled_groups(rows, y, group, proto)
+            pooled_pairs, pg = _pooled_groups(rows, y, group, proto)
             row |= {k: v for k, v in pg.items() if k != "refused" and not k.startswith("_")}
             if pg["refused"]:
                 out.append(verdict(UNVERIFIABLE, pg["refused"]))
@@ -2371,7 +2451,7 @@ def check(root: Path | str) -> dict:
                     row["estimate"] = est_pc
                 out.append(verdict(outcome, f"pool_check over {pg['n_groups_used']} {group}(s) on {pg['df']} degrees of freedom: {why_pc}"))
                 continue
-            est0 = estimate([p[0] for p in pairs], [p[1] for p in pairs])
+            est0 = estimate([p[0] for p in pooled_pairs], [p[1] for p in pooled_pairs])
             if est0 is None or not math.isfinite(est0):
                 out.append(verdict(UNVERIFIABLE, "the pooled estimate is undefined on these groups"))
                 continue
@@ -2384,12 +2464,12 @@ def check(root: Path | str) -> dict:
             how = rel.get("replicate_mean") or "harmonic"
             if rel["method"] == "pooled_se":
                 estimate = _pooled_se_arithmetic if how == "arithmetic" else _pooled_se
-                est0 = estimate([p[0] for p in pairs], [p[1] for p in pairs])
+                est0 = estimate([p[0] for p in pooled_pairs], [p[1] for p in pooled_pairs])
             row["estimate"] = round(est0, 6)
             row |= _pooled_diagnostics(pg, rel["method"], est0, how)
             # BOTH INTERVALS ARE WRITTEN; ONE DECIDES. Default: the exact chi-square interval below POOL_BOOTSTRAP_MIN_GROUPS groups, the
             # bootstrap at or above it (docs/pooled_sd.md); a declared `interval` overrides it and the row says which happened.
-            ci_b = bootstrap_ci(pairs, None, estimate=estimate)
+            ci_b = bootstrap_ci(pooled_pairs, None, estimate=estimate)
             row["ci_bootstrap_lo"], row["ci_bootstrap_hi"] = (round(ci_b[0], 6), round(ci_b[1], 6)) if ci_b else (None, None)
             row["ci_bootstrap_note"] = ("percentile bootstrap over the groups, 2000 resamples; too narrow with few groups (Hesterberg 2015); "
                                         "measured 0.85 coverage at 8 groups of 3 runs" if ci_b else "needs at least 3 groups")
@@ -2402,14 +2482,18 @@ def check(root: Path | str) -> dict:
                 out.append(verdict(UNVERIFIABLE, f"fewer than 3 independent units to resample over {group}, so no bootstrap interval exists "
                                                  f"(the chi-square interval is [{row['ci_chi2_lo']:.4g}, {row['ci_chi2_hi']:.4g}]; declare interval = \"chi2\" to use it)"))
                 continue
-            lo, hi = (row["ci_chi2_lo"], row["ci_chi2_hi"]) if use == "chi2" else (ci_b[0], ci_b[1])
+            if use == "chi2":
+                lo, hi = row["ci_chi2_lo"], row["ci_chi2_hi"]
+            else:
+                assert ci_b is not None
+                lo, hi = ci_b[0], ci_b[1]
             n_eff = pg["n_groups_used"]
             row |= {"ci_lo": round(lo, 6), "ci_hi": round(hi, 6), "ci_level": 0.95, "n_units": n_eff, "ci_width": round(hi - lo, 6)}
             out.append(_value_verdict(rel, row, est0, lo, hi, n_eff, unit, verdict))
             continue
         elif rel["method"] == "binomial_count":
             # EXACT, NOTHING RESAMPLED (2026-11-09). k of n from one 0/1 row per unit, the Clopper-Pearson interval, the exact binomial p
-            # against 0.5. Every field goes on `row` before `_value_verdict`, which copies it.
+            # against p_null (defaulting to `claimed` when 0 < claimed < 1, else 0.5). Every field goes on `row` before `_value_verdict`.
             if rel["x"] != rel["y"]:
                 out.append(verdict(UNVERIFIABLE, f"binomial_count is a one-column method: write x = y (x = {rel['x']!r}, y = {rel['y']!r})"))
                 continue
@@ -2423,13 +2507,25 @@ def check(root: Path | str) -> dict:
                 out.append(verdict(UNVERIFIABLE, f"no {unit or 'row'} has a usable value ({cnt['dropped']} dropped as missing or not finite), "
                                                  f"so there is no count to bound"))
                 continue
-            lo, hi = clopper_pearson(k_s, n_u)
+            cp = clopper_pearson(k_s, n_u)
+            assert cp is not None
+            lo, hi = cp
             est0 = k_s / n_u
+            if p_null_raw is not None:
+                p_null = float(p_null_raw)
+            else:
+                cl = rel.get("claimed")
+                if (rel.get("claimed_range") is None and isinstance(cl, (int, float))
+                        and not isinstance(cl, bool) and math.isfinite(cl) and 0.0 < float(cl) < 1.0):
+                    p_null = float(cl)
+                else:
+                    p_null = 0.5
+            p_val_b = binomial_p(k_s, n_u, p_null)
             row |= {"estimate": round(est0, 6), "ci_lo": round(lo, 6), "ci_hi": round(hi, 6), "ci_level": 0.95, "n_units": n_u,
                     "ci_width": round(hi - lo, 6), "interval": "clopper_pearson",
                     "interval_source": "exact binomial (Clopper and Pearson 1934); assumes the units are independent trials",
-                    "p_value": sign_test_p(k_s, n_u), "p_null": 0.5,
-                    "p_method": f"exact two-sided binomial against 0.5 over {n_u} {unit or 'row'}(s)"}
+                    "p_value": p_val_b, "p_null": p_null,
+                    "p_method": f"exact two-sided binomial against {p_null:.4g} over {n_u} {unit or 'row'}(s)"}
             out.append(_value_verdict(rel, row, est0, lo, hi, n_u, unit, verdict))
             continue
         elif rel["method"] == "topn_recovery":
@@ -2483,6 +2579,7 @@ def check(root: Path | str) -> dict:
             if event is not None and event not in SIGN_EVENTS:
                 out.append(verdict(UNVERIFIABLE, f"event = {event!r} is not one of {', '.join(SIGN_EVENTS)}"))
                 continue
+            pairs: list[tuple[float, Any]]
             pairs, clusters, sign = _sign_units(rows, y, unit, event)
             row |= {k: v for k, v in sign.items() if k != "refused"}
             if sign["refused"]:
@@ -2530,7 +2627,8 @@ def check(root: Path | str) -> dict:
         if second:
             # BOTH PARTS BESIDE THE DIFFERENCE. A difference of -0.08 is a different finding when it is 0.52 against 0.60
             # than when it is 0.90 against 0.98, and the row is the only place a reader gets to see which.
-            labels_ = [p[0] for p in pairs]
+            pairs_3 = cast(list[tuple[float, tuple[float, float]]], pairs)
+            labels_ = [p[0] for p in pairs_3]
             n_pos_ = sum(1 for v in labels_ if v >= 0.5)
             row["n_actives"] = n_pos_
             if rel["method"] == "bedroc_difference":
@@ -2538,20 +2636,20 @@ def check(root: Path | str) -> dict:
                 # cohort and alpha, not of a column, so the two columns share it exactly on identical rows and it cancels
                 # in the difference; it is on the row because the two parts beside the difference are meaningless without
                 # it (0.10 against 0.06 is a screener barely above chance, 0.10 against 0.01 is one well above it).
-                row |= {"bedroc_y": bedroc(labels_, [p[1][0] for p in pairs], row["alpha"]),
-                        "bedroc_baseline": bedroc(labels_, [p[1][1] for p in pairs], row["alpha"]),
-                        "active_fraction": round(n_pos_ / len(pairs), 6),
-                        "alpha_times_active_fraction": round(row["alpha"] * n_pos_ / len(pairs), 6),
+                row |= {"bedroc_y": bedroc(labels_, [p[1][0] for p in pairs_3], row["alpha"]),
+                        "bedroc_baseline": bedroc(labels_, [p[1][1] for p in pairs_3], row["alpha"]),
+                        "active_fraction": round(n_pos_ / len(pairs_3), 6),
+                        "alpha_times_active_fraction": round(row["alpha"] * n_pos_ / len(pairs_3), 6),
                         "weight_share_top_8pct": round((1 - math.exp(-row["alpha"] * 0.08)) / (1 - math.exp(-row["alpha"])), 6)}
-                exp_ = bedroc_random_expectation(n_pos_, len(pairs), row["alpha"])
+                exp_ = bedroc_random_expectation(n_pos_, len(pairs_3), row["alpha"])
                 row |= {"random_expectation": None if exp_ is None else round(exp_, 6),
                         "random_expectation_note": "the BEDROC a random ranking scores at this active fraction and alpha; SHARED BY BOTH "
                                                    "COLUMNS, because it depends only on the rows and alpha, so it cancels in the difference "
                                                    "and the null of the difference is 0. Each of bedroc_y and bedroc_baseline is read "
                                                    "against it, never against 0"}
             else:
-                row |= {"auc_y": roc_auc(labels_, [p[1][0] for p in pairs]),
-                        "auc_baseline": roc_auc(labels_, [p[1][1] for p in pairs])}
+                row |= {"auc_y": roc_auc(labels_, [p[1][0] for p in pairs_3]),
+                        "auc_baseline": roc_auc(labels_, [p[1][1] for p in pairs_3])}
         row["estimate"] = round(r, 6)
         ci = bootstrap_ci(pairs, clusters, estimate=estimate)
         if ci is None:
@@ -2619,7 +2717,8 @@ def check(root: Path | str) -> dict:
         # THE NULL OF A PAIRED DIFFERENCE IS NOT A LABEL PERMUTATION (see `paired_swap_p`): permuting the label against both
         # score columns at once asks whether EITHER reads it, and would report a decisive p for two excellent scorers that are
         # identical. The two columns are swapped within a whole unit instead.
-        pp = (paired_swap_p(pairs, clusters, estimate=estimate) if rel["method"] in PAIRED_DIFFERENCE_METHODS
+        pp = (paired_swap_p(cast(list[tuple[float, tuple[float, float]]], pairs), clusters, estimate=estimate)
+              if rel["method"] in PAIRED_DIFFERENCE_METHODS
               else permutation_p(pairs, clusters, estimate=estimate, centre=null_centre))
         if pp is not None:
             p_val, p_floor = pp
@@ -2663,42 +2762,55 @@ def check(root: Path | str) -> dict:
         if rel.get("claimed_range") is not None:
             out.append(_range_verdict(rel["claimed_range"], lo, hi, where, verdict, printed=shown))
             continue
-        if rel.get("claimed") is None:
+        raw_claimed = rel.get("claimed")
+        if raw_claimed is None:
             out.append(verdict(UNVERIFIABLE, "a correlation claim states neither `claimed` nor `claimed_range`"))
             continue
-        inside = lo <= rel["claimed"] <= hi
+        if isinstance(raw_claimed, bool) or not isinstance(raw_claimed, (int, float)) or not math.isfinite(raw_claimed):
+            out.append(verdict(
+                UNVERIFIABLE,
+                f"claimed = {raw_claimed!r} is not a finite number (use `claimed_range = [lo, hi]` for an interval)",
+                spec_error=True, spec_error_key="claimed"))
+            continue
+        limit = rel.get("max_ci_width", MAX_INFORMATIVE_WIDTH)
+        if isinstance(limit, bool) or not isinstance(limit, (int, float)) or math.isnan(limit) or limit < 0:
+            out.append(verdict(
+                UNVERIFIABLE,
+                f"max_ci_width = {limit!r} is not a non-negative number",
+                spec_error=True, spec_error_key="max_ci_width"))
+            continue
+        inside = lo <= raw_claimed <= hi
         # A known answer of +-1 from two independent computations: see
         # KNOWN_ANSWER_TOL. Only a claim of exactly +-1 gets it.
-        known = (not inside and abs(rel["claimed"]) == 1.0
-                 and abs(rel["claimed"] - r) <= KNOWN_ANSWER_TOL)
+        known = (not inside and abs(raw_claimed) == 1.0
+                 and abs(raw_claimed - r) <= KNOWN_ANSWER_TOL)
         inside = inside or known
         if known:
-            where += (f"; |r - {rel['claimed']}| = {abs(rel['claimed'] - r):.1e}, within the "
+            where += (f"; |r - {raw_claimed}| = {abs(raw_claimed - r):.1e}, within the "
                       f"{KNOWN_ANSWER_TOL:.0e} allowed a known answer at numerical precision")
-        limit = rel.get("max_ci_width", MAX_INFORMATIVE_WIDTH)
         if not inside:
             # A refutation survives a wide interval: lying outside an interval
             # this generous is a stronger result, not a weaker one.
             # IT ALSO SAYS HOW FAR OUTSIDE when the three printed decimals have
             # swallowed the margin, which is what made six real refutations read
             # as "claimed 1.0 lies OUTSIDE the 95% CI [1.000, 1.000]".
-            claimed = float(rel["claimed"])
+            claimed = float(raw_claimed)
             gap, bigger, smaller = ((claimed - hi, f"{claimed:g}", shown[1]) if claimed > hi
                                     else (lo - claimed, shown[0], f"{claimed:g}"))
             hidden = _hidden_gap(gap, bigger, smaller)
             tail = "" if hidden is None else _margin_text(hidden, claimed, estimate=r)
-            out.append(verdict(REFUTED, f"claimed {rel['claimed']} lies "
+            out.append(verdict(REFUTED, f"claimed {raw_claimed} lies "
                                         f"OUTSIDE {where}{tail}"))
         elif width > limit:
             out.append(verdict(
                 UNVERIFIABLE,
-                f"claimed {rel['claimed']} lies within {where} — but that "
+                f"claimed {raw_claimed} lies within {where} — but that "
                 f"interval is {width:.3f} wide, over the {limit} at which it "
                 f"stops discriminating. The data cannot tell, which is not the "
                 f"same as the claim holding"))
         else:
             out.append(verdict(AGREES,
-                               f"claimed {rel['claimed']} lies within {where}"))
+                               f"claimed {raw_claimed} lies within {where}"))
 
     # A POOLED CLAIM MAY NAME ITS CHECK (`pool_check = "<claim id>"`): the verdict of that pool_check claim is written beside the pooled estimate's
     # own, in fields and in the `why` text. The pooled verdict itself stays decided by its interval: the check is reported, never enforced.
@@ -2812,8 +2924,7 @@ def main(argv: list[str] | None = None) -> int:
     root = Path(a[0]) if a else Path.cwd()
     out = Path(a[1]) if len(a) > 1 else root / "results/claims.json"
     d = check(root)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(d, indent=2) + "\n")
+    atomic_write_text(out, json.dumps(d, indent=2) + "\n")
     mark = {AGREES: "HOLDS  ", REFUTED: "REFUTED", UNVERIFIABLE: "?      "}
     for r in d["relationships"]:
         lvl_str = f" [{r['level']}]" if r.get("level") else ""

@@ -299,7 +299,7 @@ def _replicates_declared(ctx: Context) -> Result:
     pat = re.compile(r"(?i)(\d+)\s*(?:x\s*)?(?:independent(?:ly)?[- ]\w*\s*)?"
                      r"(?:replicates?|repeats?|replicas\b)")
     counts = []
-    for name, i, line, ctxt in recs:
+    for name, i, _line, ctxt in recs:
         for chunk in ctxt.splitlines():
             if _FOREIGN.search(chunk):
                 continue

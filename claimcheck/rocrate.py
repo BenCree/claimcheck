@@ -203,7 +203,9 @@ def write(root: Path | str, out: Path | str | None = None) -> Path:
             f"entity @id is relative to it — written there, this crate names "
             f"files that are not in that directory. Write it to "
             f"{root / METADATA_NAME} instead.")
-    out.write_text(json.dumps(build(root), indent=2) + "\n")
+    from claimcheck._io import atomic_write_text
+
+    atomic_write_text(out, json.dumps(build(root), indent=2) + "\n")
     return out
 
 

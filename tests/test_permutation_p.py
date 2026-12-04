@@ -44,7 +44,7 @@ def _identity_assignment(pairs, clusters):
     for i, c in enumerate(clusters):
         idx.setdefault(c, []).append(i)
     trial = list(ys)
-    for k, positions in idx.items():
+    for _k, positions in idx.items():
         src = [ys[j] for j in positions]
         for n, pos in enumerate(positions):
             trial[pos] = src[n]

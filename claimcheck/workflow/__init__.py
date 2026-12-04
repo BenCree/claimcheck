@@ -25,21 +25,39 @@ be able to check that claim without reading the rules.
 
 from __future__ import annotations
 
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
 from pathlib import Path
+from typing import Any
 
-__all__ = ["RULES", "NON_VERDICT_SECTIONS", "PROSE_KEYS", "declared_files",
-           "interpreter", "verdict_digest"]
+__all__ = [
+    "RULES",
+    "NON_VERDICT_SECTIONS",
+    "PROSE_KEYS",
+    "declared_files",
+    "interpreter",
+    "run_pipeline",
+    "verdict_digest",
+]
 
 #: Absolute path to the shared rules, for `include:`.
 RULES = str(Path(__file__).with_name("claims.smk"))
 
-#: The recorded backlog of claims whose column references do not resolve, which `claimcheck.validate`
-#: grandfathers so that `check_claims` can block on anything NEW without stopping 29 existing directories
-#: from rebuilding. It ships with the package so a stranger who installs claimcheck gets the same behaviour,
-#: and a directory absent from it is held to zero. Regenerate deliberately, never as part of a run:
+#: The recorded backlog of claims whose column references do not resolve, which
+#: `claimcheck.validate` grandfathers so that `check_claims` can block on anything NEW without
+#: stopping 29 existing directories from rebuilding. It ships with the package so a stranger who
+#: installs claimcheck gets the same behaviour, and a directory absent from it is held to zero.
+#: Regenerate deliberately, never as part of a run:
 #:     python -m claimcheck.validate --tree /home/ben/code/projects --tree /home/ben/code/shared \
 #:         --write-baseline claimcheck/baselines/column_refs.json
-COLUMN_BASELINE = str(Path(__file__).resolve().parent.parent / "baselines" / "column_refs.json")
+COLUMN_BASELINE = (
+    os.environ.get("CLAIMCHECK_BASELINE")
+    or str(Path(__file__).resolve().parent.parent / "baselines" / "column_refs.json")
+)
 
 #: The only tables of `context.toml` left OUT of the digest, because each is the
 #: input of its own rule: `belief` and `jobs` are consumed by rules that take
@@ -50,7 +68,8 @@ COLUMN_BASELINE = str(Path(__file__).resolve().parent.parent / "baselines" / "co
 #: allowlist, and a table added later would then be silently undigested, which is
 #: the defect this digest exists to close. The cost is already visible: a
 #: `[units]` table appears in two of the tree's declarations (for example
-#: `/home/ben/code/projects/water-network/experiments/mace_polar_charge_solvation_funnel/context.toml`),
+#: `/home/ben/code/projects/water-network/experiments/`
+#: `mace_polar_charge_solvation_funnel/context.toml`),
 #: nothing in this package reads it, and it is digested anyway.
 NON_VERDICT_SECTIONS = frozenset({"belief", "jobs"})
 
@@ -68,8 +87,7 @@ NON_VERDICT_SECTIONS = frozenset({"belief", "jobs"})
 #: `refuted_control` (`claimcheck/scrutiny.py:402`), and that warning travels in
 #: `results/claims.json`. `evidence.note` is here, and it is the key this lab
 #: edits constantly.
-PROSE_KEYS = frozenset({"note", "notes", "comment", "comments", "description",
-                        "title"})
+PROSE_KEYS = frozenset({"note", "notes", "comment", "comments", "description", "title"})
 
 
 def declared_files(root: Path | str) -> list[str]:
@@ -84,8 +102,6 @@ def declared_files(root: Path | str) -> list[str]:
     `results/` paths are excluded because they are outputs of these same rules;
     including them would be a cycle.
     """
-    import tomllib
-
     root = Path(root)
     ctx = tomllib.loads((root / "context.toml").read_text())
     out: list[str] = []
@@ -99,8 +115,7 @@ def declared_files(root: Path | str) -> list[str]:
 def _without_prose(value):
     """`value` with every prose key dropped, at any depth."""
     if isinstance(value, dict):
-        return {k: _without_prose(v) for k, v in value.items()
-                if k not in PROSE_KEYS}
+        return {k: _without_prose(v) for k, v in value.items() if k not in PROSE_KEYS}
     if isinstance(value, list):
         return [_without_prose(v) for v in value]
     return value
@@ -147,17 +162,13 @@ def verdict_digest(root: Path | str) -> str:
     """
     import hashlib
     import json
-    import tomllib
 
     ctx = tomllib.loads((Path(root) / "context.toml").read_text())
-    body = {k: _without_prose(v) for k, v in ctx.items()
-            if k not in NON_VERDICT_SECTIONS}
+    body = {k: _without_prose(v) for k, v in ctx.items() if k not in NON_VERDICT_SECTIONS}
     # `default=str`: TOML has dates and `retrieved = 2026-08-15` is a real one.
     # `sort_keys`: a reordered table is not a different declaration.
-    canonical = json.dumps(body, sort_keys=True, default=str,
-                           separators=(",", ":"))
-    return ("context-verdict-fields:"
-            + hashlib.sha256(canonical.encode()).hexdigest()[:16])
+    canonical = json.dumps(body, sort_keys=True, default=str, separators=(",", ":"))
+    return "context-verdict-fields:" + hashlib.sha256(canonical.encode()).hexdigest()[:16]
 
 
 #: Modules the emitters need and `relate` does not. `graph`, `dcat` and
@@ -181,13 +192,10 @@ def interpreter(candidates: list[str] | None = None) -> str:
     a path written into 68 Snakefiles is 68 places to edit when an environment
     is rebuilt.
     """
-    import os
-    import subprocess
-    import sys
-
     tried = []
-    for py in ([os.environ.get("CLAIMCHECK_PY"), sys.executable]
-               + list(candidates or []) + _siblings()):
+    for py in (
+        [os.environ.get("CLAIMCHECK_PY"), sys.executable] + list(candidates or []) + _siblings()
+    ):
         if not py or py in tried:
             continue
         tried.append(py)
@@ -214,8 +222,6 @@ def _siblings() -> list[str]:
     Ordered by name for a stable answer, and the running interpreter's own
     environment is skipped because it has already been tried.
     """
-    import sys
-
     here = Path(sys.executable).resolve()
     out: list[str] = []
     for envs in (here.parent.parent.parent, here.parent.parent.parent.parent):
@@ -225,3 +231,312 @@ def _siblings() -> list[str]:
             if cand.resolve() != here and str(cand) not in out:
                 out.append(str(cand))
     return out
+
+
+_BOILERPLATE_SUBSTRINGS = (
+    "Command 'set -euo pipefail;",
+    "Building DAG of jobs",
+    "Using shell:",
+    "Provided cores:",
+    "Rules claiming more threads",
+    "Select jobs to execute",
+    "Execute 1 jobs",
+    "Shutting down, this might take some time",
+    "Exiting because a job execution failed",
+    "Complete log",
+    "Elapsed time:",
+    "Removing output files of failed job",
+    "command exited with non-zero exit code",
+    "At least one job did not complete successfully",
+    "CalledProcessError: Command",
+)
+
+_PRIORITY_PATTERNS = re.compile(
+    r"(?:^\s*ERROR\s+)"
+    r"|(?:^BLOCKED:\s+)"
+    r"|(?:SPECIFICATION ERROR)"
+    r"|(?:\b(?:DatasetError|BeliefError|EmitError|TOMLDecodeError)\b)"
+    r"|(?:\b(?:MissingInputException|AmbiguousRuleException|WorkflowError|RuleException)\b)"
+    r"|(?:\b(?:SyntaxError|ValueError|FileNotFoundError|KeyError|TypeError|RuntimeError|"
+    r"ModuleNotFoundError|ImportError):)"
+)
+
+
+def _find_snakemake(py_exe: str | None = None) -> str | None:
+    """Locate a runnable `snakemake` binary beside `py_exe`/`sys.executable` or on PATH."""
+    if os.environ.get("CLAIMCHECK_FORCE_FALLBACK") == "1":
+        return None
+    candidates: list[Path] = []
+    if py_exe:
+        candidates.append(Path(py_exe).parent / "snakemake")
+    which_smk = shutil.which("snakemake")
+    if which_smk:
+        candidates.append(Path(which_smk))
+    candidates.append(Path(sys.executable).parent / "snakemake")
+    for cand in candidates:
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
+    return None
+
+
+def _is_boilerplate_line(line: str) -> bool:
+    s = line.strip()
+    if not s:
+        return True
+    if any(tok in line for tok in _BOILERPLATE_SUBSTRINGS):
+        return True
+    if "PYTHONPATH=" in s and "-m claimcheck." in s:
+        return True
+    if s.startswith("[") and s.endswith("]") and len(s) < 40 and ":" in s:
+        return True
+    if s in ("shell:", "Traceback (most recent call last):"):
+        return True
+    return False
+
+
+def _extract_error_summary(raw_output: str, step: str = "") -> str:
+    """Put validate/relate/Python exception lines FIRST and strip Snakemake shell boilerplate."""
+    lines = raw_output.splitlines()
+    priority: list[str] = []
+    context_lines: list[str] = []
+    capture_indented = False
+
+    for line in lines:
+        if _is_boilerplate_line(line):
+            capture_indented = False
+            continue
+        s = line.strip()
+        if s.startswith('File "') and ", line " in s:
+            capture_indented = False
+            continue
+        if _PRIORITY_PATTERNS.search(line):
+            if s not in priority:
+                priority.append(s)
+            capture_indented = any(
+                k in line for k in ("DatasetError", "BeliefError", "SPECIFICATION ERROR")
+            )
+            continue
+        if capture_indented and line.startswith("  "):
+            if s not in priority:
+                priority.append(f"  {s}")
+            continue
+        capture_indented = False
+        if s.startswith("Error in rule ") or s.startswith("error: "):
+            if s not in priority:
+                priority.append(s)
+            continue
+        if s not in context_lines:
+            context_lines.append(s)
+
+    ordered = priority + [c for c in context_lines if c not in priority][:12]
+    if not ordered:
+        cleaned = [ln.strip() for ln in lines if ln.strip()][:10]
+        ordered = cleaned or ([f"{step} failed with no output"] if step else ["pipeline failed"])
+    prefix = f"[{step}] " if step and not ordered[0].startswith(f"[{step}]") else ""
+    ordered[0] = prefix + ordered[0]
+    return "\n".join(ordered)
+
+
+def _pipeline_env(py: str, repo_root: str) -> dict[str, str]:
+    existing_pp = os.environ.get("PYTHONPATH", "")
+    py_path = f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else repo_root
+    after_cmd = "/bin/true" if Path("/bin/true").exists() else "true"
+    return {
+        **os.environ,
+        "PYTHONPATH": py_path,
+        "CLAIMCHECK_PY": py,
+        "CLAIMCHECK_OPEN_DASHBOARD": "0",
+        "CLAIMCHECK_AFTER_RESULT": os.environ.get("CLAIMCHECK_AFTER_RESULT", after_cmd),
+    }
+
+
+def _run_python_fallback(
+    root_path: Path, target: str, py: str, env: dict[str, str]
+) -> dict[str, Any]:
+    """Execute the `claims.smk` module sequence directly when Snakemake is unavailable."""
+    steps_run: list[str] = []
+    warnings: list[str] = []
+    stdout_parts: list[str] = []
+    stderr_parts: list[str] = []
+
+    def _exec(step_name: str, argv: list[str]) -> subprocess.CompletedProcess[str]:
+        steps_run.append(step_name)
+        res = subprocess.run(argv, cwd=str(root_path), env=env, capture_output=True, text=True)
+        if res.stdout:
+            stdout_parts.append(res.stdout)
+        if res.stderr:
+            stderr_parts.append(res.stderr)
+        return res
+
+    def _fail(step_name: str, rc: int, out_text: str) -> dict[str, Any]:
+        return {
+            "ok": False,
+            "mode": "python-fallback",
+            "target": target,
+            "returncode": rc or 1,
+            "failed_step": step_name,
+            "steps": steps_run,
+            "warnings": warnings,
+            "error_summary": _extract_error_summary(out_text, step_name),
+            "stdout": "".join(stdout_parts),
+            "stderr": "".join(stderr_parts),
+            "dashboard": str(root_path / "results" / "dashboard.html"),
+            "claims_json": str(root_path / "results" / "claims.json"),
+        }
+
+    # 1. Pre-flight schema and column validation (blocking).
+    r_val = _exec("validate", [py, "-m", "claimcheck.validate", ".", "--check"])
+    if r_val.returncode != 0:
+        return _fail("validate", r_val.returncode, r_val.stdout + "\n" + r_val.stderr)
+
+    # 2. Adjudicate claims (remove stale output first, matching Snakemake job semantics).
+    claims_out = root_path / "results" / "claims.json"
+    claims_out.unlink(missing_ok=True)
+    r_rel = _exec("relate", [py, "-m", "claimcheck.relate", ".", "results/claims.json"])
+    if not claims_out.is_file() or claims_out.stat().st_size == 0:
+        return _fail("relate", r_rel.returncode or 1, r_rel.stdout + "\n" + r_rel.stderr)
+
+    # 3. Side-effect steps from check_claims (warn-only so missing matplotlib never drops verdicts).
+    for step_name, mod_args in (
+        ("figures", ["claimcheck.figures", ".", "figures/claims"]),
+        ("scrutiny", ["claimcheck.scrutiny", "."]),
+        ("propose", ["claimcheck.propose", "."]),
+    ):
+        r_opt = _exec(step_name, [py, "-m", *mod_args])
+        if r_opt.returncode != 0:
+            opt_msg = _extract_error_summary(r_opt.stdout + "\n" + r_opt.stderr, step_name)
+            warnings.append(f"{step_name}: {opt_msg}")
+
+    if target != "results/claims.json":
+        ctx_path = root_path / "context.toml"
+        has_belief = False
+        if ctx_path.is_file():
+            try:
+                has_belief = bool(tomllib.loads(ctx_path.read_text()).get("belief"))
+            except (OSError, tomllib.TOMLDecodeError):
+                has_belief = False
+
+        # 4. Belief graph (when [belief] is declared in context.toml).
+        if has_belief or target == "results/belief.json":
+            r_bel = _exec("belief", [py, "-m", "claimcheck.belief", ".", "results/belief.json"])
+            if r_bel.returncode != 0:
+                return _fail("belief", r_bel.returncode, r_bel.stdout + "\n" + r_bel.stderr)
+
+        # 5. Croissant metadata (stdlib).
+        if target in ("all", "results/croissant.json", "results/graph.ttl"):
+            r_cr = _exec(
+                "croissant", [py, "-m", "claimcheck.croissant", ".", "results/croissant.json"]
+            )
+            if r_cr.returncode != 0:
+                return _fail("croissant", r_cr.returncode, r_cr.stdout + "\n" + r_cr.stderr)
+
+        # 6. RDF graph and DCAT (warn-only if optional `rdflib` extra is not installed).
+        if target in ("all", "results/graph.ttl"):
+            r_gr = _exec("graph", [py, "-m", "claimcheck.graph", ".", "results/graph.ttl"])
+            if r_gr.returncode != 0:
+                comb = r_gr.stdout + "\n" + r_gr.stderr
+                if "rdflib" in comb:
+                    warnings.append("graph: skipped because optional extra `rdflib` is missing")
+                else:
+                    return _fail("graph", r_gr.returncode, comb)
+
+        if target in ("all", "results/dcat.ttl"):
+            r_dc = _exec("dcat", [py, "-m", "claimcheck.emit", "dcat", ".", "results/dcat.ttl"])
+            if r_dc.returncode != 0:
+                comb = r_dc.stdout + "\n" + r_dc.stderr
+                if "rdflib" in comb or "needs the 'graph' extra" in comb:
+                    warnings.append("dcat: skipped because optional extra `rdflib` is missing")
+                else:
+                    return _fail("dcat", r_dc.returncode, comb)
+
+    # 7. Self-contained HTML dashboard (built last so figures, beliefs, and proposals are inlined).
+    r_dash = _exec("dashboard", [py, "-m", "claimcheck.dashboard", ".", "results/dashboard.html"])
+    if r_dash.returncode != 0:
+        dash_msg = _extract_error_summary(r_dash.stdout + "\n" + r_dash.stderr, "dashboard")
+        warnings.append(f"dashboard: {dash_msg}")
+
+    return {
+        "ok": True,
+        "mode": "python-fallback",
+        "target": target,
+        "returncode": 0,
+        "steps": steps_run,
+        "warnings": warnings,
+        "error_summary": "",
+        "stdout": "".join(stdout_parts),
+        "stderr": "".join(stderr_parts),
+        "dashboard": str(root_path / "results" / "dashboard.html"),
+        "claims_json": str(claims_out),
+    }
+
+
+def run_pipeline(
+    root: Path | str,
+    target: str = "all",
+    py_exe: str | None = None,
+    *,
+    force_fallback: bool = False,
+) -> dict[str, Any]:
+    """Run Snakemake (`-n` then `-c1`) if installed, else fall back to pure-Python steps."""
+    root_path = Path(root).resolve()
+    repo_root = str(Path(__file__).resolve().parents[2])
+    py = py_exe or os.environ.get("CLAIMCHECK_PY") or sys.executable
+    env = _pipeline_env(py, repo_root)
+
+    smk = None if force_fallback else _find_snakemake(py)
+    if smk is not None and (root_path / "Snakefile").is_file():
+        dry = subprocess.run(
+            [smk, "-n", target], cwd=str(root_path), env=env, capture_output=True, text=True
+        )
+        if dry.returncode != 0:
+            return {
+                "ok": False,
+                "mode": "snakemake",
+                "target": target,
+                "returncode": dry.returncode,
+                "failed_step": "snakemake -n",
+                "steps": ["snakemake -n"],
+                "warnings": [],
+                "error_summary": _extract_error_summary(
+                    dry.stdout + "\n" + dry.stderr, "snakemake -n"
+                ),
+                "stdout": dry.stdout,
+                "stderr": dry.stderr,
+                "dashboard": str(root_path / "results" / "dashboard.html"),
+                "claims_json": str(root_path / "results" / "claims.json"),
+            }
+        run = subprocess.run(
+            [smk, "-c1", target], cwd=str(root_path), env=env, capture_output=True, text=True
+        )
+        if run.returncode != 0:
+            return {
+                "ok": False,
+                "mode": "snakemake",
+                "target": target,
+                "returncode": run.returncode,
+                "failed_step": "snakemake -c1",
+                "steps": ["snakemake -n", "snakemake -c1"],
+                "warnings": [],
+                "error_summary": _extract_error_summary(
+                    run.stdout + "\n" + run.stderr, "snakemake -c1"
+                ),
+                "stdout": run.stdout,
+                "stderr": run.stderr,
+                "dashboard": str(root_path / "results" / "dashboard.html"),
+                "claims_json": str(root_path / "results" / "claims.json"),
+            }
+        return {
+            "ok": True,
+            "mode": "snakemake",
+            "target": target,
+            "returncode": 0,
+            "steps": ["snakemake -n", "snakemake -c1"],
+            "warnings": [],
+            "error_summary": "",
+            "stdout": run.stdout,
+            "stderr": run.stderr,
+            "dashboard": str(root_path / "results" / "dashboard.html"),
+            "claims_json": str(root_path / "results" / "claims.json"),
+        }
+
+    return _run_python_fallback(root_path, target, py, env)

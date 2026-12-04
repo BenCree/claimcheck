@@ -61,19 +61,19 @@ def test_permutation_p_is_centred_on_the_statistic_null():
     rng = random.Random(3)
     labels = [1] * 20 + [0] * 80
     perfect = [10.0 - i * 0.01 for i in range(20)] + [rng.uniform(0, 1) for _ in range(80)]
-    pairs = list(zip(labels, perfect))
+    pairs = list(zip(labels, perfect, strict=True))
     clusters = [str(i) for i in range(len(pairs))]
     p_centred, floor = permutation_p(pairs, clusters, estimate=roc_auc, n_perm=200, centre=0.5)
     assert p_centred <= floor + 1e-12                            # a perfect ranking is significant
     uninformative = [rng.uniform(0, 1) for _ in labels]
-    pu = permutation_p(list(zip(labels, uninformative)), clusters, estimate=roc_auc, n_perm=200, centre=0.5)
+    pu = permutation_p(list(zip(labels, uninformative, strict=True)), clusters, estimate=roc_auc, n_perm=200, centre=0.5)
     assert pu[0] > 0.05                                          # chance is not significant
     # The break is an INVERTED score. AUC lives in [0, 1], so comparing magnitudes about 0 is the
     # one-sided test "is the permuted AUC at least the observed one": a strongly inverted score,
     # which is just as informative as a good one and says the sign convention is wrong, then comes
     # back unremarkable. Centred on 0.5 it is significant, which is the honest answer.
     inverted = [rng.gauss(0.0, 1.0) for _ in range(20)] + [rng.gauss(1.0, 1.0) for _ in range(80)]
-    ip = list(zip(labels, inverted))
+    ip = list(zip(labels, inverted, strict=True))
     auc = roc_auc(labels, inverted)
     assert auc < 0.35
     p_c = permutation_p(ip, clusters, estimate=roc_auc, n_perm=200, centre=0.5)[0]
@@ -86,7 +86,7 @@ def test_existing_methods_keep_their_uncentred_null():
     rng = random.Random(5)
     xs = [rng.gauss(0, 1) for _ in range(60)]
     ys = [x * 2 + rng.gauss(0, 0.3) for x in xs]
-    pairs = list(zip(xs, ys))
+    pairs = list(zip(xs, ys, strict=True))
     clusters = [str(i) for i in range(len(pairs))]
     a = permutation_p(pairs, clusters, n_perm=100)
     b = permutation_p(pairs, clusters, n_perm=100, centre=0.0)

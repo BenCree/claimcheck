@@ -51,17 +51,25 @@ def _project(tmp_path: Path, context: str) -> Path:
     return proj
 
 
-def _run(proj: Path, python: str, *extra) -> subprocess.CompletedProcess:
+def _run(proj: Path, python: str, *extra, env_extra: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     if snakemake_cmd() is None:
         pytest.skip(why_not())
+    env = {**os.environ, "PYTHONPATH": str(REPO), "CLAIMCHECK_PY": python, **(env_extra or {})}
     return subprocess.run([*snakemake_cmd(), "-c1", "results/claims.json", *extra],
-                          capture_output=True, text=True, cwd=str(proj),
-                          env={**os.environ, "PYTHONPATH": str(REPO), "CLAIMCHECK_PY": python})
+                          capture_output=True, text=True, cwd=str(proj), env=env)
 
 
 def test_a_specification_error_keeps_the_verdict_file(tmp_path):
     proj = _project(tmp_path, CONTEXT + UNSOUND)
-    r = _run(proj, sys.executable)
+    # New unknown-method errors are caught pre-flight by validate unless grandfathered in baseline.
+    r_unrecorded = _run(proj, sys.executable)
+    assert r_unrecorded.returncode != 0
+    assert "not_a_method" in r_unrecorded.stdout + r_unrecorded.stderr
+
+    # When recorded in the baseline, validate lets it through and check_claims keeps results/claims.json.
+    base = tmp_path / "baseline.json"
+    base.write_text(json.dumps({str(proj.resolve()): 1}))
+    r = _run(proj, sys.executable, env_extra={"CLAIMCHECK_BASELINE": str(base)})
     out = proj / "results" / "claims.json"
     assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
     assert out.is_file(), "one unsound claim must not remove the verdicts"

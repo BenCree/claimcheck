@@ -209,7 +209,7 @@ def _gcmc_runs(ctx: Context) -> list[dict]:
         seen.add(p)
         try:
             meta = json.loads(p.read_text())
-        except Exception:                                        # noqa: BLE001
+        except Exception:                                        # noqa: BLE001, S112
             continue
         if not isinstance(meta, dict) or "gcmc_moves_attempted" not in meta:
             continue
@@ -318,7 +318,7 @@ def _launchers(ctx: Context) -> list[tuple[str, str]]:
         for p in ctx.glob(pattern):
             try:
                 text = p.read_text(errors="replace")
-            except Exception:                                    # noqa: BLE001
+            except Exception:                                    # noqa: BLE001, S112
                 continue
             if "grand.samplers" in text or "GCMCSphereSampler" in text:
                 out.append((_rel(ctx, p), text))
@@ -347,7 +347,7 @@ def _sampler_source(ctx: Context) -> tuple[str, str] | None:
         for p in ctx.glob(pattern):
             try:
                 text = p.read_text(errors="replace")
-            except Exception:                                    # noqa: BLE001
+            except Exception:                                    # noqa: BLE001, S112
                 continue
             if "gcmc" not in text.lower() and "gcmc" not in p.name.lower():
                 continue
@@ -372,7 +372,7 @@ def _sampler_source(ctx: Context) -> tuple[str, str] | None:
     for c in candidates:
         try:
             src = c.read_text(errors="replace")
-        except Exception:                                        # noqa: BLE001
+        except Exception:                                        # noqa: BLE001, S112
             continue
         _CACHE[key] = (str(c), src)
         return _CACHE[key]
@@ -576,7 +576,7 @@ def _enough_accepted_to_block_average(ctx: Context) -> Result:
         att = [int(r["meta"].get("gcmc_moves_attempted") or 0) for r in runs]
         med, lo, hi = _median(acc), min(acc), max(acc)
         rate = _median([a / t if t else float("nan")
-                        for a, t in zip(acc, att)])
+                        for a, t in zip(acc, att, strict=True)])
         rows.append(f"{_rel(ctx, c)} n={len(runs)}: accepted median {med:.0f} "
                     f"[{lo}, {hi}] of {_median(att):.0f} attempted, "
                     f"rate {rate:.5f}")
@@ -1205,7 +1205,7 @@ def _exchange_accounting_travels_with_the_data(ctx: Context) -> Result:
             continue
         try:
             rows = list(csv.DictReader(StringIO(p.read_text(errors="replace"))))
-        except Exception:                                        # noqa: BLE001
+        except Exception:                                        # noqa: BLE001, S112
             continue
         if not rows:
             continue
