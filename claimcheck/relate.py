@@ -502,11 +502,156 @@ def _bedroc_difference_needs_alpha(xs: list[float], ys: list[tuple[float, float]
     return None
 
 
+def _unpack_paired(xs: list[float], ys: list[tuple[float, float]]) -> tuple[list[float], list[float]] | None:
+    """Unpack three-column paired rows `(x, (y, baseline))` into `(y, baseline)` lists, or None if ragged."""
+    if not xs or len(xs) != len(ys):
+        return None
+    try:
+        a = [float(v[0]) for v in ys]
+        b = [float(v[1]) for v in ys]
+    except (TypeError, IndexError, ValueError):
+        return None
+    return a, b
+
+
+def spearman_difference(xs: list[float], ys: list[tuple[float, float]]) -> float | None:
+    """spearman(x, y) - spearman(x, baseline) on identical rows.
+
+    Span is [-2.0, 2.0]. Positive means `y` has higher Spearman rank correlation with `x` than `baseline` does.
+    Returns None when either Spearman correlation is undefined (fewer than 3 rows, constant column, or unpacked input).
+    """
+    unpacked = _unpack_paired(xs, ys)
+    if unpacked is None:
+        return None
+    a, b = unpacked
+    sa, sb = spearman(xs, a), spearman(xs, b)
+    if sa is None or sb is None:
+        return None
+    return sa - sb
+
+
+def spearman_difference_tie_tol(tol: float):
+    """`spearman_difference` with `x`, `y` and `baseline` rounded to the nearest multiple of `tol` before ranking."""
+    def estimate(xs: list[float], ys: list[tuple[float, float]]) -> float | None:
+        unpacked = _unpack_paired(xs, ys)
+        if unpacked is None:
+            return None
+        a, b = unpacked
+        sx = _snap(xs, tol)
+        sa, sb = spearman(sx, _snap(a, tol)), spearman(sx, _snap(b, tol))
+        if sa is None or sb is None:
+            return None
+        return sa - sb
+    return estimate
+
+
+def pearson_difference(xs: list[float], ys: list[tuple[float, float]]) -> float | None:
+    """pearson(x, y) - pearson(x, baseline) on identical rows.
+
+    Span is [-2.0, 2.0]. Positive means `y` has higher Pearson correlation with `x` than `baseline` does.
+    Returns None when either Pearson correlation is undefined (fewer than 3 rows, constant column, or unpacked input).
+    """
+    unpacked = _unpack_paired(xs, ys)
+    if unpacked is None:
+        return None
+    a, b = unpacked
+    pa, pb = pearson(xs, a), pearson(xs, b)
+    if pa is None or pb is None:
+        return None
+    return pa - pb
+
+
+def mae_difference(xs: list[float], ys: list[tuple[float, float]]) -> float | None:
+    """mean(|y - x|) - mean(|baseline - x|) on identical rows.
+
+    Negative means `y` has lower mean absolute error against `x` than `baseline` does.
+    """
+    unpacked = _unpack_paired(xs, ys)
+    if unpacked is None:
+        return None
+    a, b = unpacked
+    n = len(xs)
+    mae_a = math.fsum(abs(va - vx) for vx, va in zip(xs, a, strict=True)) / n
+    mae_b = math.fsum(abs(vb - vx) for vx, vb in zip(xs, b, strict=True)) / n
+    return mae_a - mae_b
+
+
+def _zscore(vs: list[float]) -> list[float] | None:
+    """Standardize a sequence to zero mean and unit population variance, or None if empty or constant."""
+    n = len(vs)
+    if n == 0:
+        return None
+    m = math.fsum(vs) / n
+    ss = math.fsum((v - m) ** 2 for v in vs)
+    if ss == 0.0:
+        return None
+    sd = math.sqrt(ss / n)
+    return [(v - m) / sd for v in vs]
+
+
+def paired_raw_swap_p(pairs: list[tuple[float, tuple[float, float]]], clusters: list[str] | None,
+                      n_perm: int = N_BOOT, estimate=None, standardize: bool = False) -> tuple[float, float] | None:
+    """Two-sided p for a paired difference of two linear or error metrics, by swapping `(y_i, baseline_i)` per resampling unit.
+
+    Unlike `paired_swap_p`, this does not rank-transform columns (`mid_ranks`). For `pearson_difference`,
+    `standardize=True` z-scores `y` and `baseline` independently before swapping so scale differences do not distort
+    exchangeability while leaving `pearson(x, z(y)) == pearson(x, y)` invariant. For `mae_difference`,
+    `standardize=False` swaps raw values directly since `x`, `y` and `baseline` share one declared unit.
+    """
+    if estimate is None:
+        return None
+    xs = [p[0] for p in pairs]
+    try:
+        a = [float(p[1][0]) for p in pairs]
+        b = [float(p[1][1]) for p in pairs]
+    except (TypeError, IndexError, ValueError):
+        return None
+    if standardize:
+        za, zb = _zscore(a), _zscore(b)
+        if za is None or zb is None:
+            return None
+        a, b = za, zb
+    obs = estimate(xs, list(zip(a, b, strict=True)))
+    if obs is None:
+        return None
+    if clusters is None:
+        idx_by: dict[str, list[int]] = {str(i): [i] for i in range(len(pairs))}
+    else:
+        idx_by = {}
+        for i, c in enumerate(clusters):
+            idx_by.setdefault(c, []).append(i)
+    if len(idx_by) < 3:
+        return None
+    rng = random.Random(SEED + 2)
+    hits = done = 0
+    for _ in range(n_perm):
+        first, second = list(a), list(b)
+        for rows in idx_by.values():
+            if rng.random() < 0.5:
+                for i in rows:
+                    first[i], second[i] = b[i], a[i]
+        d = estimate(xs, list(zip(first, second, strict=True)))
+        if d is None:
+            continue
+        done += 1
+        if as_extreme(d, obs, 0.0):
+            hits += 1
+    if done < n_perm // 2:
+        return None
+    return ((hits + 1) / (done + 1), 1.0 / (done + 1))
+
+
 #: THE METHODS THAT READ A THIRD COLUMN, declared as `baseline = "<dataset>.<column>"` and packed inside the pair by
 #: `_paired`. Written once as a set because the alternative, a method name repeated at every site that asks "is this a
 #: paired difference", is how the second such method gets added to four places out of six (2026-11-22, with
 #: `bedroc_difference`; `roc_auc_difference` was the only member from 2026-11-20).
 PAIRED_DIFFERENCE_METHODS = frozenset({"roc_auc_difference", "bedroc_difference"})
+
+#: Paired correlation and error difference estimators (three-column methods requiring `baseline`).
+PAIRED_METRIC_DIFFERENCE_METHODS = frozenset({"spearman_difference", "pearson_difference", "mae_difference"})
+
+#: All methods that read a third `baseline` column.
+ALL_PAIRED_DIFFERENCE_METHODS = PAIRED_DIFFERENCE_METHODS | PAIRED_METRIC_DIFFERENCE_METHODS
 
 #: The methods taking the required claim key `alpha`, which has no default (see `bedroc`).
 ALPHA_METHODS = frozenset({"bedroc", "bedroc_difference"})
@@ -1592,6 +1737,9 @@ ESTIMATORS: dict[str, tuple] = {
     # exactly 0.0 on a column against a copy of itself. The random expectation each BEDROC is read against is shared by both columns on
     # identical rows and cancels in the difference, so the null is 0 (see `bedroc_difference`). No R squared.
     "bedroc_difference": (_bedroc_difference_needs_alpha, "correlation"),
+    "spearman_difference": (spearman_difference, "correlation"),
+    "pearson_difference": (pearson_difference, "correlation"),
+    "mae_difference": (mae_difference, "correlation"),
     # VALUE CLAIMS (2026-10-01). Every prediction is adjudicated here, not in an
     # analysis script, including the ones that are not correlations: an sd, a
     # variance share, a mean error, a count that passes a rule. They take the
@@ -2104,18 +2252,23 @@ def check(root: Path | str) -> dict:
                 f"{rel['method']!r} computes a {implements}, but this claim "
                 f"declares kind {rel['kind']!r}"))
             continue
-        # `tie_tol` (optional, absolute, spearman and kendall only): see spearman_tie_tol. Absent means byte-identical behaviour.
+        # `tie_tol` (optional, absolute, spearman, kendall and spearman_difference only): see spearman_tie_tol. Absent means byte-identical behaviour.
         tie_tol = rel.get("tie_tol")
         if tie_tol is not None:
             ok = (isinstance(tie_tol, (int, float)) and not isinstance(tie_tol, bool)
                   and math.isfinite(tie_tol) and tie_tol > 0)
-            if rel["method"] not in ("spearman", "kendall") or not ok:
+            if rel["method"] not in ("spearman", "kendall", "spearman_difference") or not ok:
                 out.append(verdict(
                     UNVERIFIABLE,
                     f"tie_tol = {tie_tol!r} is not accepted: it must be a positive number and applies to methods "
-                    f"'spearman' and 'kendall' only (this claim's method is {rel['method']!r})"))
+                    f"'spearman', 'kendall' and 'spearman_difference' only (this claim's method is {rel['method']!r})"))
                 continue
-            estimate = (kendall_tie_tol if rel["method"] == "kendall" else spearman_tie_tol)(float(tie_tol))
+            if rel["method"] == "kendall":
+                estimate = kendall_tie_tol(float(tie_tol))
+            elif rel["method"] == "spearman_difference":
+                estimate = spearman_difference_tie_tol(float(tie_tol))
+            else:
+                estimate = spearman_tie_tol(float(tie_tol))
             row["tie_tol"] = float(tie_tol)
 
         # `alpha` (bedroc only, REQUIRED there): the early-recognition weight. No default, because the number means nothing without it
@@ -2136,16 +2289,23 @@ def check(root: Path | str) -> dict:
             estimate = (bedroc_difference_alpha if rel["method"] == "bedroc_difference" else bedroc_alpha)(float(alpha))
             row["alpha"] = float(alpha)
 
-        # `baseline` (the PAIRED_DIFFERENCE_METHODS only, REQUIRED there): the column `y` is compared against. Refused on any other method
+        # `baseline` (ALL_PAIRED_DIFFERENCE_METHODS only, REQUIRED there): the column `y` is compared against. Refused on any other method
         # for the reason `tie_tol` is: a key a method does not read is a declaration the checker silently ignored, and the next
         # person reads it as having had an effect.
         second = None
-        if rel["method"] in PAIRED_DIFFERENCE_METHODS:
+        if rel["method"] in ALL_PAIRED_DIFFERENCE_METHODS:
             base_ref = rel.get("baseline")
             if not isinstance(base_ref, str) or not base_ref:
+                what_map = {
+                    "bedroc_difference": "one BEDROC",
+                    "roc_auc_difference": "one AUROC",
+                    "spearman_difference": "one Spearman correlation",
+                    "pearson_difference": "one Pearson correlation",
+                    "mae_difference": "one MAE",
+                }
                 out.append(verdict(UNVERIFIABLE, f"{rel['method']} needs `baseline = \"<dataset>.<column>\"`, the score column `y` is "
-                                                 f"compared against; none is declared. It is the whole claim: without it there is one "
-                                                 f"{'BEDROC' if rel['method'] == 'bedroc_difference' else 'AUROC'} and nothing to subtract"))
+                                                 f"compared against; none is declared. It is the whole claim: without it there is "
+                                                 f"{what_map.get(rel['method'], 'one metric')} and nothing to subtract"))
                 continue
             bd, second = _ref(base_ref, only)
             if bd != yd:
@@ -2153,7 +2313,7 @@ def check(root: Path | str) -> dict:
                                                  f"columns of ONE table, written there by the rule that computed them: a paired difference is "
                                                  f"a statement about identical rows, and `join` lines up two datasets, not three"))
                 continue
-            if x == y and xd == yd:
+            if rel["method"] in PAIRED_DIFFERENCE_METHODS and x == y and xd == yd:
                 out.append(verdict(UNVERIFIABLE, f"x and y are both {rel['x']!r}: the label used as its own score is an oracle, so the "
                                                  f"difference would be 1 minus the baseline's AUROC and not a comparison of two scores. "
                                                  f"Declare the oracle as its own column and name it in `y`"))
@@ -2162,8 +2322,10 @@ def check(root: Path | str) -> dict:
             row["baseline_unit"] = declared.get((bd, second), {}).get("unit")
         elif rel.get("baseline") is not None:
             out.append(verdict(UNVERIFIABLE, f"`baseline` applies to the paired-difference methods "
-                                             f"{', '.join(sorted(PAIRED_DIFFERENCE_METHODS))} only (this claim's method is "
-                                             f"{rel['method']!r}), and a key no method reads must not look as though it had an effect"))
+                                             f"{', '.join(sorted(PAIRED_DIFFERENCE_METHODS))} only, or the paired "
+                                             f"metric-difference methods {', '.join(sorted(PAIRED_METRIC_DIFFERENCE_METHODS))} "
+                                             f"(this claim's method is {rel['method']!r}), and a key no method reads "
+                                             f"must not look as though it had an effect"))
             continue
 
         # POOLED METHODS name the unit within which replicates sit with `group`, and it is the unit the bootstrap resamples: a group is one
@@ -2324,6 +2486,14 @@ def check(root: Path | str) -> dict:
                 f"between undeclared quantities cannot be compared with anyone "
                 f"else's"))
             continue
+        if rel["method"] == "mae_difference":
+            ux, uy, ub = row.get("x_unit"), row.get("y_unit"), row.get("baseline_unit")
+            if len({ux, uy, ub}) != 1:
+                out.append(verdict(
+                    UNVERIFIABLE,
+                    f"mae_difference requires x, y and baseline to share the same declared unit "
+                    f"(got x {rel['x']!r}: {ux!r}, y {rel['y']!r}: {uy!r}, baseline {row['baseline']!r}: {ub!r})"))
+                continue
         if unit and rows and unit not in rows[0]:
             if rel["method"] in POOLED_METHODS:
                 out.append(verdict(
@@ -2522,36 +2692,55 @@ def check(root: Path | str) -> dict:
                 row |= {"n_group_1": sum(1 for p in pairs if p[0] == 1.0), "n_group_0": sum(1 for p in pairs if p[0] == 0.0)}
         r = estimate([p[0] for p in pairs], [p[1] for p in pairs])
         if r is None:
-            out.append(verdict(UNVERIFIABLE,
-                               f"r is undefined on {len(pairs)} usable pair(s)"
-                               + (f" (either every row is labelled the same way, or one of {y} and {second} is unreadable "
-                                  f"on every row that the other is readable on)" if second else "")))
+            if second:
+                detail = (
+                    f" (either every row is labelled the same way, or one of {y} and {second} is unreadable "
+                    f"on every row that the other is readable on)"
+                    if rel["method"] in PAIRED_DIFFERENCE_METHODS
+                    else f" (a column among {x}, {y} and {second} is constant or fewer than 3 rows remain)"
+                )
+            else:
+                detail = ""
+            out.append(verdict(UNVERIFIABLE, f"r is undefined on {len(pairs)} usable pair(s){detail}"))
             continue
         if second:
-            # BOTH PARTS BESIDE THE DIFFERENCE. A difference of -0.08 is a different finding when it is 0.52 against 0.60
-            # than when it is 0.90 against 0.98, and the row is the only place a reader gets to see which.
-            labels_ = [p[0] for p in pairs]
-            n_pos_ = sum(1 for v in labels_ if v >= 0.5)
-            row["n_actives"] = n_pos_
-            if rel["method"] == "bedroc_difference":
-                # THE TWO BEDROCS, AND THE NUMBER THEY ARE EACH READ AGAINST. `random_expectation` is a property of the
-                # cohort and alpha, not of a column, so the two columns share it exactly on identical rows and it cancels
-                # in the difference; it is on the row because the two parts beside the difference are meaningless without
-                # it (0.10 against 0.06 is a screener barely above chance, 0.10 against 0.01 is one well above it).
-                row |= {"bedroc_y": bedroc(labels_, [p[1][0] for p in pairs], row["alpha"]),
-                        "bedroc_baseline": bedroc(labels_, [p[1][1] for p in pairs], row["alpha"]),
-                        "active_fraction": round(n_pos_ / len(pairs), 6),
-                        "alpha_times_active_fraction": round(row["alpha"] * n_pos_ / len(pairs), 6),
-                        "weight_share_top_8pct": round((1 - math.exp(-row["alpha"] * 0.08)) / (1 - math.exp(-row["alpha"])), 6)}
-                exp_ = bedroc_random_expectation(n_pos_, len(pairs), row["alpha"])
-                row |= {"random_expectation": None if exp_ is None else round(exp_, 6),
-                        "random_expectation_note": "the BEDROC a random ranking scores at this active fraction and alpha; SHARED BY BOTH "
-                                                   "COLUMNS, because it depends only on the rows and alpha, so it cancels in the difference "
-                                                   "and the null of the difference is 0. Each of bedroc_y and bedroc_baseline is read "
-                                                   "against it, never against 0"}
-            else:
-                row |= {"auc_y": roc_auc(labels_, [p[1][0] for p in pairs]),
-                        "auc_baseline": roc_auc(labels_, [p[1][1] for p in pairs])}
+            # BOTH PARTS BESIDE THE DIFFERENCE.
+            xs_ = [p[0] for p in pairs]
+            ys_ = [p[1][0] for p in pairs]
+            bs_ = [p[1][1] for p in pairs]
+            if rel["method"] in PAIRED_DIFFERENCE_METHODS:
+                n_pos_ = sum(1 for v in xs_ if v >= 0.5)
+                row["n_actives"] = n_pos_
+                if rel["method"] == "bedroc_difference":
+                    # THE TWO BEDROCS, AND THE NUMBER THEY ARE EACH READ AGAINST. `random_expectation` is a property of the
+                    # cohort and alpha, not of a column, so the two columns share it exactly on identical rows and it cancels
+                    # in the difference; it is on the row because the two parts beside the difference are meaningless without
+                    # it (0.10 against 0.06 is a screener barely above chance, 0.10 against 0.01 is one well above it).
+                    row |= {"bedroc_y": bedroc(xs_, ys_, row["alpha"]),
+                            "bedroc_baseline": bedroc(xs_, bs_, row["alpha"]),
+                            "active_fraction": round(n_pos_ / len(pairs), 6),
+                            "alpha_times_active_fraction": round(row["alpha"] * n_pos_ / len(pairs), 6),
+                            "weight_share_top_8pct": round((1 - math.exp(-row["alpha"] * 0.08)) / (1 - math.exp(-row["alpha"])), 6)}
+                    exp_ = bedroc_random_expectation(n_pos_, len(pairs), row["alpha"])
+                    row |= {"random_expectation": None if exp_ is None else round(exp_, 6),
+                            "random_expectation_note": "the BEDROC a random ranking scores at this active fraction and alpha; SHARED BY BOTH "
+                                                       "COLUMNS, because it depends only on the rows and alpha, so it cancels in the difference "
+                                                       "and the null of the difference is 0. Each of bedroc_y and bedroc_baseline is read "
+                                                       "against it, never against 0"}
+                else:
+                    row |= {"auc_y": roc_auc(xs_, ys_),
+                            "auc_baseline": roc_auc(xs_, bs_)}
+            elif rel["method"] == "spearman_difference":
+                sp_fn = spearman_tie_tol(row["tie_tol"]) if "tie_tol" in row else spearman
+                row |= {"spearman_y": sp_fn(xs_, ys_),
+                        "spearman_baseline": sp_fn(xs_, bs_)}
+            elif rel["method"] == "pearson_difference":
+                row |= {"pearson_y": pearson(xs_, ys_),
+                        "pearson_baseline": pearson(xs_, bs_)}
+            elif rel["method"] == "mae_difference":
+                n_ = len(pairs)
+                row |= {"mae_y": math.fsum(abs(va - vx) for vx, va in zip(xs_, ys_, strict=True)) / n_,
+                        "mae_baseline": math.fsum(abs(vb - vx) for vx, vb in zip(xs_, bs_, strict=True)) / n_}
         row["estimate"] = round(r, 6)
         ci = bootstrap_ci(pairs, clusters, estimate=estimate)
         if ci is None:
@@ -2596,6 +2785,30 @@ def check(root: Path | str) -> dict:
                                       f"{unit or 'row'}(s) and recomputes BOTH BEDROCs at alpha = {row['alpha']:g} on the drawn rows, "
                                       f"so the correlation between the two columns stays in and the cohort variance they share, "
                                       f"S_min, S_max and the random expectation among it, cancels")
+        elif rel["method"] == "spearman_difference":
+            row["r_squared"] = None
+            row["r_squared_note"] = ("not reported: this is a difference of two Spearman rank correlations, and its "
+                                     "square is not a share of anything")
+            row["interval_source"] = (f"paired percentile bootstrap over {unit or 'row'}(s): each resample draws whole "
+                                      f"{unit or 'row'}(s) and recomputes BOTH Spearman correlations on the drawn rows, "
+                                      f"so the correlation between the two columns stays in and the cohort variance they "
+                                      f"share cancels")
+        elif rel["method"] == "pearson_difference":
+            row["r_squared"] = None
+            row["r_squared_note"] = ("not reported: this is a difference of two Pearson correlations, and its "
+                                     "square is not a share of anything")
+            row["interval_source"] = (f"paired percentile bootstrap over {unit or 'row'}(s): each resample draws whole "
+                                      f"{unit or 'row'}(s) and recomputes BOTH Pearson correlations on the drawn rows, "
+                                      f"so the correlation between the two columns stays in and the cohort variance they "
+                                      f"share cancels")
+        elif rel["method"] == "mae_difference":
+            row["r_squared"] = None
+            row["r_squared_note"] = ("not reported: this is a difference of two mean absolute errors, and its "
+                                     "square is not a share of anything")
+            row["interval_source"] = (f"paired percentile bootstrap over {unit or 'row'}(s): each resample draws whole "
+                                      f"{unit or 'row'}(s) and recomputes BOTH mean absolute errors on the drawn rows, "
+                                      f"so the correlation between the two columns stays in and the cohort variance they "
+                                      f"share cancels")
         elif rel["method"] == "bedroc":
             # The comparison point travels with the estimate: a random ranking does not score 0.
             n_pos = sum(1 for p in pairs if p[0] >= 0.5)
@@ -2619,8 +2832,23 @@ def check(root: Path | str) -> dict:
         # THE NULL OF A PAIRED DIFFERENCE IS NOT A LABEL PERMUTATION (see `paired_swap_p`): permuting the label against both
         # score columns at once asks whether EITHER reads it, and would report a decisive p for two excellent scorers that are
         # identical. The two columns are swapped within a whole unit instead.
-        pp = (paired_swap_p(pairs, clusters, estimate=estimate) if rel["method"] in PAIRED_DIFFERENCE_METHODS
-              else permutation_p(pairs, clusters, estimate=estimate, centre=null_centre))
+        if rel["method"] in PAIRED_DIFFERENCE_METHODS:
+            pp = paired_swap_p(pairs, clusters, estimate=estimate)
+        elif rel["method"] == "spearman_difference":
+            if "tie_tol" in row:
+                tol_ = row["tie_tol"]
+                swap_pairs = [(float(math.floor(p[0] / tol_ + 0.5)),
+                               (float(math.floor(p[1][0] / tol_ + 0.5)),
+                                float(math.floor(p[1][1] / tol_ + 0.5)))) for p in pairs]
+                pp = paired_swap_p(swap_pairs, clusters, estimate=spearman_difference)
+            else:
+                pp = paired_swap_p(pairs, clusters, estimate=estimate)
+        elif rel["method"] == "pearson_difference":
+            pp = paired_raw_swap_p(pairs, clusters, estimate=estimate, standardize=True)
+        elif rel["method"] == "mae_difference":
+            pp = paired_raw_swap_p(pairs, clusters, estimate=estimate, standardize=False)
+        else:
+            pp = permutation_p(pairs, clusters, estimate=estimate, centre=null_centre)
         if pp is not None:
             p_val, p_floor = pp
             row |= {"p_value": round(p_val, 6), "p_floor": round(p_floor, 6),
@@ -2648,6 +2876,23 @@ def check(root: Path | str) -> dict:
                                    f"structure, and at alpha = {row['alpha']:g} the mismatch falls where "
                                    f"{row['weight_share_top_8pct']:g} of the weight sits (the first 8% of the list), so the "
                                    f"exchangeability is approximate and the verdict does not depend on this p")
+            if rel["method"] == "spearman_difference":
+                row["p_method"] = (f"two-sided paired randomisation over {n_eff} {unit or 'row'}(s), {N_BOOT} draws: the two "
+                                   f"columns are swapped within a whole {unit or 'row'} on a fair coin, both on mid-ranks "
+                                   f"over the table (Spearman is invariant under that map). THE NULL IS THAT THE TWO COLUMNS ARE "
+                                   f"INTERCHANGEABLE, not that either reads x. Two columns rarely share a tie structure, "
+                                   f"so the exchangeability is approximate and the verdict does not depend on this p")
+            if rel["method"] == "pearson_difference":
+                row["p_method"] = (f"two-sided paired randomisation over {n_eff} {unit or 'row'}(s), {N_BOOT} draws: the two "
+                                   f"columns are standardized (z-scored) independently and swapped within a whole "
+                                   f"{unit or 'row'} on a fair coin (Pearson is invariant to positive affine scaling). THE NULL IS "
+                                   f"THAT THE TWO COLUMNS ARE INTERCHANGEABLE, not that either reads x, and the verdict does "
+                                   f"not depend on this p")
+            if rel["method"] == "mae_difference":
+                row["p_method"] = (f"two-sided paired randomisation over {n_eff} {unit or 'row'}(s), {N_BOOT} draws: the two "
+                                   f"prediction columns (in unit {row.get('x_unit')}) are swapped raw within a whole "
+                                   f"{unit or 'row'} on a fair coin. THE NULL IS THAT THE TWO COLUMNS ARE INTERCHANGEABLE, "
+                                   f"not that either predicts x, and the verdict does not depend on this p")
             if rel["method"] == "bedroc":
                 # The null is skewed: its floor is only `random_expectation` below its centre, so a score worse than random cannot
                 # be far from the centre and this p detects enrichment only. An inverted score is a question for roc_auc.
@@ -2657,7 +2902,8 @@ def check(root: Path | str) -> dict:
         else:
             row["p_value"] = None
             row["p_method"] = "permutation undefined on these pairs"
-        where = (f"the 95% CI [{lo:.3f}, {hi:.3f}] for r = {r:.3f}, "
+        est_label = "mae_difference" if rel["method"] == "mae_difference" else "r"
+        where = (f"the 95% CI [{lo:.3f}, {hi:.3f}] for {est_label} = {r:.3f}, "
                  f"resampling {n_eff} {unit or 'row'}(s)")
         shown = (f"{lo:.3f}", f"{hi:.3f}")      # the bounds as `where` prints them
         if rel.get("claimed_range") is not None:
@@ -2675,7 +2921,14 @@ def check(root: Path | str) -> dict:
         if known:
             where += (f"; |r - {rel['claimed']}| = {abs(rel['claimed'] - r):.1e}, within the "
                       f"{KNOWN_ANSWER_TOL:.0e} allowed a known answer at numerical precision")
-        limit = rel.get("max_ci_width", MAX_INFORMATIVE_WIDTH)
+        if "max_ci_width" in rel:
+            limit = rel.get("max_ci_width")
+        elif rel["method"] == "mae_difference":
+            limit = None
+        elif rel["method"] in ("spearman_difference", "pearson_difference"):
+            limit = 2.0 * MAX_INFORMATIVE_WIDTH
+        else:
+            limit = MAX_INFORMATIVE_WIDTH
         if not inside:
             # A refutation survives a wide interval: lying outside an interval
             # this generous is a stronger result, not a weaker one.
@@ -2689,7 +2942,7 @@ def check(root: Path | str) -> dict:
             tail = "" if hidden is None else _margin_text(hidden, claimed, estimate=r)
             out.append(verdict(REFUTED, f"claimed {rel['claimed']} lies "
                                         f"OUTSIDE {where}{tail}"))
-        elif width > limit:
+        elif limit is not None and width > limit:
             out.append(verdict(
                 UNVERIFIABLE,
                 f"claimed {rel['claimed']} lies within {where} — but that "

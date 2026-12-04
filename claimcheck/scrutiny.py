@@ -166,6 +166,9 @@ METHOD_RANGE: dict[str, tuple[float | None, float | None]] = {
     # fraction (it does not saturate, `docs/bedroc.md`) and +1 is reached by a perfect ranking against its own inversion.
     # Its known answer is 0.0, interior, so a self-difference claim is not flagged for sitting where it must sit.
     "bedroc_difference": (-1.0, 1.0),
+    "spearman_difference": (-2.0, 2.0),
+    "pearson_difference": (-2.0, 2.0),
+    "mae_difference": (None, None),
     "fraction": (0.0, 1.0), "f1": (0.0, 1.0), "sign_test": (0.0, 1.0),
     "binomial_count": (0.0, 1.0), "topn_recovery": (0.0, 1.0),
     "var_share": (0.0, None),

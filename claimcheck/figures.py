@@ -93,7 +93,8 @@ from typing import Any
 from claimcheck.datasets import DatasetError, join
 from claimcheck.datasets import load as load_dataset
 from claimcheck.relate import (
-    PAIRED_DIFFERENCE_METHODS,
+    ALL_PAIRED_DIFFERENCE_METHODS,
+    PAIRED_METRIC_DIFFERENCE_METHODS,
     _bedroc_bounds,
     _bedroc_weights,
     _paired,
@@ -227,6 +228,12 @@ def two_weighted_curves(claim: dict, pairs: list) -> bool:
     return bool(pairs) and str(claim.get("method", "")) == "bedroc_difference" and isinstance(pairs[0][1], tuple)
 
 
+def two_series_scatter(claim: dict, pairs: list) -> bool:
+    """Whether this claim is drawn as a two-series parity scatter (`x` vs `y` and `x` vs `baseline`):
+    `spearman_difference`, `pearson_difference`, and `mae_difference`, whose pairs are `(x, (y, baseline))`."""
+    return bool(pairs) and str(claim.get("method", "")) in PAIRED_METRIC_DIFFERENCE_METHODS and isinstance(pairs[0][1], tuple)
+
+
 def bedroc_curve(labels: list[float], scores: list[float], alpha: float,
                  expected: bool = False) -> tuple[list[float], list[float]]:
     """The weighted enrichment curve of one score column as `(fraction of the list screened, normalised weight of the actives found)`.
@@ -321,9 +328,15 @@ def identity_drawn(claim: dict, pairs: list) -> bool:
     same column. A `kind = "value"` claim declares `x = y`, where y = x runs through every point and carries no information.
 
     Never on a two-curve figure, whose axes are rates or shares of a weight and whose reference line is the chance
-    ranking: a different mark with a different meaning, which that figure draws and defines itself."""
-    return (bool(pairs) and not two_curves(claim, pairs) and not two_weighted_curves(claim, pairs)
-            and bool(claim.get("x_unit")) and claim.get("x_unit") == claim.get("y_unit")
+    ranking: a different mark with a different meaning, which that figure draws and defines itself.
+    On a two-series paired metric scatter, y = x is drawn when x, y and baseline all share the same declared unit.
+    """
+    if not pairs or two_curves(claim, pairs) or two_weighted_curves(claim, pairs):
+        return False
+    if two_series_scatter(claim, pairs):
+        ux = claim.get("x_unit")
+        return bool(ux) and ux == claim.get("y_unit") and ux == claim.get("baseline_unit")
+    return (bool(claim.get("x_unit")) and claim.get("x_unit") == claim.get("y_unit")
             and str(claim.get("x")) != str(claim.get("y")))
 
 
@@ -400,6 +413,8 @@ def plot_mode(claim: dict, pairs: list) -> str:
         return "bedroc"
     if two_curves(claim, pairs):
         return "roc"
+    if two_series_scatter(claim, pairs):
+        return "paired_scatter"
     explicit = str(claim.get("plot") or "").strip().lower()
     if explicit in _EXPLICIT_PLOTS:
         return explicit
@@ -611,6 +626,32 @@ def marks(claim: dict, files: dict[str, list[str]], n_points: int = 0, units: li
             f"result line above and not drawn on the canvas.",
             "No error bars are drawn: a curve is one pass over all the rows, and the interval belongs to the difference of "
             "the two endpoints, not to any point on either curve."])
+    if str(claim.get("method", "")) in PAIRED_METRIC_DIFFERENCE_METHODS and n_points:
+        name_y, name_b = curve_names(claim, y)
+        yu = claim.get("y_unit") or "unit not declared"
+        bu = claim.get("baseline_unit") or "unit not declared"
+        ylab = f"{name_y}, {name_b} ({yu})" if yu == bu else f"{name_y} ({yu}) / {name_b} ({bu})"
+        metric_desc = {
+            "spearman_difference": f"spearman({claim.get('x')}, {name_y}) - spearman({claim.get('x')}, {name_b})",
+            "pearson_difference": f"pearson({claim.get('x')}, {name_y}) - pearson({claim.get('x')}, {name_b})",
+            "mae_difference": f"mean(|{name_y} - {claim.get('x')}|) - mean(|{name_b} - {claim.get('x')}|)",
+        }[str(claim.get("method", ""))]
+        parts = [
+            f"The canvas: x axis {axis_label(claim, 'x', x)}, y axis {ylab}.",
+            f"Two-series scatter over the same {n_points} rows from {where or 'the declared files'}; "
+            f"one point per series per row.",
+            f"Filled dark circles are {name_y} ({yu}) and grey triangles are {name_b} ({bu}); each is named in the key.",
+        ]
+        if identity_line:
+            parts.append(f"The solid line is y = x, at {LINE_PT} pt; all three columns are in {claim.get('x_unit')}.")
+        else:
+            parts.append("No reference line is drawn.")
+        parts.append(
+            f"The claim is {metric_desc}; its interval is the paired bootstrap over {n_units or '?'} "
+            f"{unit or 'row'}(s), stated in the result line above and not drawn on the canvas."
+        )
+        parts.append("No error bars are drawn: the interval in the result line above belongs to the difference, not to any point.")
+        return " ".join(parts)
     if str(claim.get("method", "")) == "roc_auc_difference" and n_points:
         # The two-curve figure: every mark on it named here, from the same helpers that drew it, because a mark defined
         # nowhere is decoration and this canvas carries two series and a reference line.
@@ -733,7 +774,7 @@ def pairs_for(root: Path, ctx: dict, claim: dict, sets: dict) -> tuple[list[tupl
     # A THREE-COLUMN CLAIM IS REBUILT AS ONE (`relate._paired`, `second`): the baseline travels inside the pair, so the
     # figure is drawn from exactly the rows the verdict was computed on, three columns' worth of drops included.
     second = str(claim.get("baseline") or "").rpartition(".")[2] or None
-    if str(claim.get("method", "")) not in PAIRED_DIFFERENCE_METHODS or not second or second not in rows[0]:
+    if str(claim.get("method", "")) not in ALL_PAIRED_DIFFERENCE_METHODS or not second or second not in rows[0]:
         second = None
     pairs, clusters, _ = _paired(rows, x, y, unit if unit and unit in rows[0] else None, second=second)
     return pairs, clusters, x, y
@@ -769,6 +810,7 @@ def figure(claim: dict, pairs, clusters, x: str, y: str, files: dict[str, list[s
     spread = value_scatter(claim, pairs)
     curves = two_curves(claim, pairs)
     weighted = two_weighted_curves(claim, pairs)
+    paired_scatter = two_series_scatter(claim, pairs)
     mode = plot_mode(claim, pairs)
     with matplotlib.rc_context({k: v for k, v in TEXT_RC.items() if k not in set_by_style}):
         if mode == "group_summary":
@@ -835,6 +877,20 @@ def figure(claim: dict, pairs, clusters, x: str, y: str, files: dict[str, list[s
                 ax.legend(loc="lower right", frameon=False)
             ax.set_xlim(0, 1)
             ax.set_ylim(0, 1)
+        elif paired_scatter:
+            xs = [p[0] for p in pairs]
+            ys = [p[1][0] for p in pairs]
+            bs = [p[1][1] for p in pairs]
+            name_y, name_b = curve_names(claim, y)
+            ms = 3 if len(xs) > 200 else 4.5
+            alpha_p = 0.45 if len(xs) > 200 else 0.8
+            ax.plot(xs, ys, "o", ms=ms, alpha=alpha_p, color=POINT_COLOUR, label=name_y)
+            ax.plot(xs, bs, "^", ms=ms, alpha=alpha_p, color="#8c8c8c", label=name_b)
+            if identity:
+                lo = min(min(xs), min(ys), min(bs))
+                hi = max(max(xs), max(ys), max(bs))
+                ax.plot([lo, hi], [lo, hi], "k-", lw=LINE_PT)
+            ax.legend(loc="best", frameon=False)
         elif pairs and spread:
             # A one-column claim: the value up the y axis, the resampling unit along
             # the x axis. Plotting it against itself put every point on the diagonal
@@ -898,6 +954,12 @@ def figure(claim: dict, pairs, clusters, x: str, y: str, files: dict[str, list[s
             # Both axes are rates, so both units are 1; the columns' own units are on neither axis and are in the commentary.
             ax.set_xlabel("false positive rate (1)")
             ax.set_ylabel("true positive rate (1)")
+        elif paired_scatter:
+            name_y, name_b = curve_names(claim, y)
+            yu = claim.get("y_unit") or "unit not declared"
+            bu = claim.get("baseline_unit") or "unit not declared"
+            ax.set_xlabel(axis_label(claim, "x", x))
+            ax.set_ylabel(f"{name_y}, {name_b} ({yu})" if yu == bu else f"{name_y} ({yu}) / {name_b} ({bu})")
         elif spread:
             ax.set_xlabel(claim.get("resampling_unit") or "row (file order)")
             ax.set_ylabel(axis_label(claim, "y", y))
