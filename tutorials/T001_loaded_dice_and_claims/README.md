@@ -44,7 +44,7 @@ Every command block is chained with `&&` and ends with `python --version` so any
 #### Path A — Recommended: Fast `pip` / `uv` (no Mamba required, ~15 seconds)
 
 ```bash
-git clone -b tutorials https://github.com/BenCree/claimcheck.git && \
+git clone https://github.com/BenCree/claimcheck.git && \
   cd claimcheck && \
   python3 -m venv .venv && \
   source .venv/bin/activate && \
@@ -61,7 +61,7 @@ git clone -b tutorials https://github.com/BenCree/claimcheck.git && \
 > No `mamba`? Install [Miniforge](https://github.com/conda-forge/miniforge) (note: Ubuntu's apt hint `samba` and GitHub's `state-spaces/mamba` LLM are unrelated!). After installing Miniforge, initialize your shell once with `mamba shell init -s bash && source ~/.bashrc` (or `-s zsh && source ~/.zshrc`) before running `mamba activate`.
 
 ```bash
-git clone -b tutorials https://github.com/BenCree/claimcheck.git && \
+git clone https://github.com/BenCree/claimcheck.git && \
   cd claimcheck && \
   mamba env create -f tutorials/environment.yml && \
   mamba activate claimcheck-tutorials && \

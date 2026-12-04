@@ -19,3 +19,9 @@ dependencies:
   - matplotlib>=3.7
   - rdflib>=7.0
   - jupyterlab
+  - pytest
+  - pip
+  # claimcheck itself, editable from this checkout. Conda resolves the path
+  # relative to this file, so `..` is the repository root.
+  - pip:
+      - -e ..
