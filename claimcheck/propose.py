@@ -231,6 +231,25 @@ def extract_questions(root: Path | str) -> list[dict[str, Any]]:
                 "answer": None,
             })
 
+    if not rels and (root / "dice_lab.py").is_file():
+        questions.append({
+            "id": "Q_INITIAL_SCREENING",
+            "kind": "untested",
+            "source_claim": "",
+            "question": (
+                "No claims are registered yet. How should we screen `die_01` through `die_10` "
+                "(max 3 dice per roll) across `felt` and `glass`?"
+            ),
+            "suggested_experiment": (
+                "Call `claimcheck_roll_dice` in batches of up to 3 dice (for example `n_sessions=10` "
+                "pilot or `60` sessions on `surface='felt'`, with `per_die_dir='data/per_die'`), "
+                "inspect `claimcheck_get_dice_statistics`, and register fair-die null claims "
+                "(`method = 'mean'`, `claimed = 3.5`, `resampling_unit = 'session'`) via `claimcheck_register_claim`."
+            ),
+            "context": {"n_claims": 0},
+            "answer": None,
+        })
+
     if rels and not has_control:
         questions.append({
             "id": "Q_MISSING_CONTROL",
@@ -242,7 +261,7 @@ def extract_questions(root: Path | str) -> list[dict[str, Any]]:
             ),
             "suggested_experiment": (
                 "Add a seeded random permutation or fair-vs-fair null claim beside the method "
-                "in context.toml."
+                "in context.toml (include `CONTROL` in the claim `id`, e.g. `CTL1_..._CONTROL`)."
             ),
             "context": {"n_claims": len(rels)},
             "answer": None,
@@ -258,7 +277,7 @@ def extract_questions(root: Path | str) -> list[dict[str, Any]]:
             ),
             "suggested_experiment": (
                 "Add an exact identity claim (column against a copy of itself, "
-                "claimed = 1.0 or diff = 0.0)."
+                "claimed = 1.0 or diff = 0.0, with `KNOWN_ANSWER` in the claim `id`)."
             ),
             "context": {"n_claims": len(rels)},
             "answer": None,
@@ -287,6 +306,23 @@ def extract_questions(root: Path | str) -> list[dict[str, Any]]:
                 "surfaces": surf_list,
                 "missing_methods": missing_methods,
             },
+            "answer": None,
+        })
+    elif rels and (root / "dice_lab.py").is_file() and len(surf_list) == 1 and set(surf_list) < {"felt", "glass"}:
+        missing_surf = sorted({"felt", "glass"} - set(surf_list))[0]
+        questions.append({
+            "id": f"Q_UNTESTED_SURFACE_{_slug(missing_surf)}",
+            "kind": "untested_condition",
+            "source_claim": "",
+            "question": (
+                f"Declared roll datasets only cover surface `{surf_list[0]}` and have not tested `{missing_surf}`. "
+                f"Does any die behave differently on `{missing_surf}`?"
+            ),
+            "suggested_experiment": (
+                f"Roll `die_01`..`die_10` in batches of up to 3 on `surface='{missing_surf}'` (or `surface='both'`), "
+                f"register fair-die `mean = 3.5` claims on `{missing_surf}`, and test `pool_check` + `mean_diff`."
+            ),
+            "context": {"surfaces": surf_list, "missing_surface": missing_surf},
             "answer": None,
         })
 

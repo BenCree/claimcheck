@@ -557,3 +557,48 @@ def test_gpu_status_and_png_base64_caches_avoid_redundant_work(tmp_path):
     png.write_bytes(_PNG_1X1 + b"\x00")
     u3 = D._inline_png(png)
     assert u3 != u1
+
+
+def test_structured_belief_untruncated_rdf_graph_and_multi_tutorial_switcher(tmp_path):
+    tuts = tmp_path / "tutorials"
+    t1 = tuts / "T001_loaded_dice_and_claims"
+    t2 = tuts / "T002_moonshot_screening_and_paired_ci"
+    for td in (t1, t2):
+        td.mkdir(parents=True)
+        (td / "Snakefile").write_text("rule all:\n    input: 'results/claims.json'\n")
+        (td / "context.toml").write_text('[project]\nname = "t"\n')
+    _fixture(t1, with_figures=True)
+
+    # Large belief document (>4,500 chars) + graph.ttl
+    belief = {
+        "nodes": [{"id": f"n_{i}", "kind": "method", "label": "x" * 120} for i in range(35)],
+        "claims": [{"subject": "n_0", "predicate": "depends_on", "object": "n_1", "status": "falsified", "tested_by": "D1_die_C_is_fair"}],
+        "open_questions": [{"subject": "n_1", "predicate": "approximates", "object": "n_2", "status": "assumed"}],
+        "caveats": [{"artefact": "shortlist", "status": "falsified", "claim": "n_0 --depends_on--> n_1", "recomputed_from": "D1_die_C_is_fair", "why": "refuted"}],
+    }
+    (t1 / "results" / "belief.json").write_text(json.dumps(belief))
+    (t1 / "results" / "graph.ttl").write_text("@prefix tl: <https://w3id.org/claimcheck#> .\n<urn:r1> a tl:Relationship .\n")
+
+    html_static = D.render(t1)
+    assert "id='sec-belief'" in html_static and "Deliveries &amp; Propagated Caveats" in html_static
+    assert "n_34" in html_static, "full belief JSON in <details> must not be truncated at 4000 chars"
+    assert "id='sec-graph'" in html_static and "RDF Relationship: 1" in html_static
+    assert "T002: Moonshot Screening (unbuilt)" in html_static
+
+    server = D.create_server(t1, port=0)
+    port = server.server_address[1]
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        with urllib.request.urlopen(f"{base}/?exp=T002_moonshot_screening_and_paired_ci", timeout=5) as resp:
+            assert resp.status == 200
+            assert "btn-init-build" in resp.read().decode("utf-8")
+        with pytest.raises(urllib.error.HTTPError) as exc_404:
+            urllib.request.urlopen(f"{base}/?exp=unknown_tutorial", timeout=5)
+        assert exc_404.value.code == 404
+    finally:
+        server.shutdown()
+        server.server_close()
+        t.join(timeout=2)
+

@@ -170,19 +170,28 @@ def result_line(claim: dict) -> str:
         return (f"{claim['method']} = {_num(claim.get('estimate'), '{:.4g}')}, 95% CI [{_num(claim.get('ci_lo'), '{:.4g}')}, "
                 f"{_num(claim.get('ci_hi'), '{:.4g}')}] over {claim.get('n_units', '?')} {unit}(s); {what}: {verdict.upper()}. {claim.get('why', '')}")
     p = claim.get("p_value")
+    method = str(claim.get("method", "r"))
+    is_screen = method in ("roc_auc", "bedroc", "roc_auc_difference", "bedroc_difference")
     p_txt = (f"p < {claim['p_floor']:.1g}" if claim.get("p_at_floor") and claim.get("p_floor") else f"p = {_num(p, '{:.2g}')}")
+    p_part = "" if (is_screen and p is None) else f", {p_txt}"
     r2_on = claim.get("r_squared_is_on")
-    r2 = f"R² = {_num(claim.get('r_squared'), '{:.3f}')}" + (f" (on {r2_on})" if r2_on else "")
+    r2_part = "" if (is_screen and claim.get("r_squared") is None) else (
+        f", R² = {_num(claim.get('r_squared'), '{:.3f}')}" + (f" (on {r2_on})" if r2_on else "")
+    )
+    stat_head = f"{method} =" if is_screen else f"{method} r ="
     lvl = int(round(100 * float(claim.get("ci_level", 0.95))))
+    rng = claim.get("claimed_range")
+    claimed = claim.get("claimed")
+    what = f"claimed range [{_bound(rng[0])}, {_bound(rng[1])}]" if rng else f"claimed {_num(claimed, '{:+.2f}')}"
     if claim.get("ci_lo") is None or claim.get("ci_hi") is None:
-        return (f"{claim.get('method', 'r')} r = {_num(claim.get('estimate'))}, no interval; claimed {_num(claim.get('claimed'), '{:+.2f}')}: "
+        return (f"{stat_head} {_num(claim.get('estimate'))}, no interval; {what}: "
                 f"{verdict.upper()}: {claim.get('why', '')}")
-    est, claimed = claim.get("estimate"), claim.get("claimed")
+    est = claim.get("estimate")
     near = ""
     if isinstance(est, (int, float)) and isinstance(claimed, (int, float)) and 0 < abs(est - claimed) < 5e-4:
         near = f" (r - claimed = {est - claimed:+.2e})"               # three decimals would print the claimed value and hide the verdict's reason
-    return (f"{claim.get('method', 'r')} r = {_num(est)}{near}, {lvl}% CI [{_num(claim.get('ci_lo'))}, {_num(claim.get('ci_hi'))}] "
-            f"over {claim.get('n_units', '?')} {unit}(s), {p_txt}, {r2}; claimed {_num(claimed, '{:+.2f}')}: {verdict.upper()}. "
+    return (f"{stat_head} {_num(est)}{near}, {lvl}% CI [{_num(claim.get('ci_lo'))}, {_num(claim.get('ci_hi'))}] "
+            f"over {claim.get('n_units', '?')} {unit}(s){p_part}{r2_part}; {what}: {verdict.upper()}. "
             f"{claim.get('why', '')}")
 
 
@@ -326,6 +335,7 @@ def identity_drawn(claim: dict, pairs: list) -> bool:
     Never on a two-curve figure, whose axes are rates or shares of a weight and whose reference line is the chance
     ranking: a different mark with a different meaning, which that figure draws and defines itself."""
     return (bool(pairs) and not two_curves(claim, pairs) and not two_weighted_curves(claim, pairs)
+            and str(claim.get("method", "")) not in ("roc_auc", "bedroc", "topn_recovery")
             and bool(claim.get("x_unit")) and claim.get("x_unit") == claim.get("y_unit")
             and str(claim.get("x")) != str(claim.get("y")))
 
@@ -384,7 +394,10 @@ def value_lines(claim: dict) -> list[tuple[float, str]]:
     return out
 
 
-_EXPLICIT_PLOTS = frozenset({"histogram", "running_mean", "cumulative_sum", "value_summary", "difference_summary", "group_summary"})
+_EXPLICIT_PLOTS = frozenset({
+    "histogram", "running_mean", "cumulative_sum", "value_summary",
+    "difference_summary", "group_summary", "roc_single", "bedroc_single", "topn_recovery",
+})
 _GROUP_METHODS = frozenset({"mean_diff", "cohen_d", "mann_whitney", "welch_t"})
 
 
@@ -411,6 +424,22 @@ def plot_mode(claim: dict, pairs: list) -> str:
     if explicit in _EXPLICIT_PLOTS:
         return explicit
     method = str(claim.get("method", ""))
+    if method == "roc_auc" and claim.get("estimate") is not None and not isinstance(pairs[0][1], tuple):
+        fx, _ = roc_points([p[0] for p in pairs], [p[1] for p in pairs])
+        if fx:
+            return "roc_single"
+    if (
+        method == "bedroc"
+        and claim.get("estimate") is not None
+        and not isinstance(pairs[0][1], tuple)
+        and isinstance(claim.get("alpha"), (int, float))
+        and float(claim["alpha"]) > 0
+    ):
+        fx, _ = bedroc_curve([p[0] for p in pairs], [p[1] for p in pairs], float(claim["alpha"]))
+        if fx:
+            return "bedroc_single"
+    if method == "topn_recovery" and claim.get("estimate") is not None:
+        return "topn_recovery"
     if method in _GROUP_METHODS and str(claim.get("x")) != str(claim.get("y")):
         xs = {a for a, _ in pairs}
         if len(xs) == 2:
@@ -525,7 +554,16 @@ def _draw_group_summary(ax_l, ax_r, pairs: list, claim: dict, x: str, y: str) ->
     y1 = [b for a, b in pairs if a == g1]
     ylabel = axis_label(claim, "y", y)
     xname = str(claim.get("x") or x).rpartition(".")[2]
-    lab0, lab1 = f"{xname}={g0:g} (n={len(y0)})", f"{xname}={g1:g} (n={len(y1)})"
+    custom_labels = claim.get("group_labels")
+    if isinstance(custom_labels, (list, tuple)) and len(custom_labels) == 2:
+        base0, base1 = str(custom_labels[0]), str(custom_labels[1])
+    elif xname == "is_covalent" and (g0, g1) == (0, 1):
+        base0, base1 = "non-covalent", "covalent"
+    elif xname == "is_glass" and (g0, g1) == (0, 1):
+        base0, base1 = "felt", "glass"
+    else:
+        base0, base1 = f"{xname}={g0:g}", f"{xname}={g1:g}"
+    lab0, lab1 = f"{base0} (n={len(y0)})", f"{base1} (n={len(y1)})"
 
     distinct = sorted(set(y0) | set(y1))
     if len(distinct) <= 12:
@@ -638,6 +676,32 @@ def marks(claim: dict, files: dict[str, list[str]], n_points: int = 0, units: li
             "No error bars are drawn: a curve is one pass over all the rows, and the interval belongs to the difference "
             "of the two areas, not to any point on either curve."])
     mode = mode or (plot_mode(claim, [(0.0, 0.0)] * n_points) if n_points else "empty")
+    if mode == "roc_single":
+        score_name = str(claim.get("y") or y).rpartition(".")[2] or "score"
+        return (
+            "The canvas: x axis false positive rate (1), y axis true positive rate (1). "
+            f"ROC curve over {n_points} points from {where or 'the declared files'} for {score_name} "
+            f"({claim.get('y_unit') or 'unit not declared'}), with the dotted chance diagonal at AUROC 0.5. "
+            "No error bars are drawn: the interval in the result line above belongs to the claim, not to a point."
+        )
+    if mode == "bedroc_single":
+        score_name = str(claim.get("y") or y).rpartition(".")[2] or "score"
+        alpha = claim.get("alpha")
+        exp_ = claim.get("random_expectation")
+        exp_note = f" ({exp_})" if exp_ is not None else ""
+        return (
+            "The canvas: x axis fraction of the ranked list screened (1), y axis weighted share of the actives found (1). "
+            f"Weighted enrichment curve (BEDROC alpha = {alpha}) over {n_points} points from {where or 'the declared files'} "
+            f"for {score_name} ({claim.get('y_unit') or 'unit not declared'}), alongside the dotted chance ranking curve{exp_note}. "
+            "No error bars are drawn: the interval in the result line above belongs to the claim, not to a point."
+        )
+    if mode == "topn_recovery":
+        return (
+            "The canvas: x axis screening selection (1), y axis share of actives recovered (1). "
+            f"Active recovery across {n_points} points from {where or 'the declared files'}, comparing the shortlist recovery "
+            "share against the library chance share, with horizontal lines at any finite claimed bounds. "
+            "No error bars are drawn: the interval in the result line above belongs to the claim, not to a point."
+        )
     if mode in ("value_summary", "difference_summary", "group_summary", "histogram", "running_mean", "cumulative_sum"):
         if mode == "group_summary":
             return (
@@ -805,6 +869,75 @@ def figure(claim: dict, pairs, clusters, x: str, y: str, files: dict[str, list[s
                 _draw_running_mean_panel(ax, vals, ylabel, claim)
             else:
                 _draw_cumulative_sum_panel(ax, vals, ylabel, claim)
+            _style_axes(ax)
+            fig.tight_layout(pad=PAD_IN)
+            return fig
+        if mode == "roc_single":
+            fig, ax = plt.subplots(figsize=(FIG_W_IN, FIG_H_IN))
+            labels_r = [p[0] for p in pairs]
+            scores_r = [p[1] for p in pairs]
+            score_name = str(claim.get("y") or y).rpartition(".")[2] or "score"
+            fx, fy = roc_points(labels_r, scores_r)
+            if fx:
+                ax.plot(fx, fy, "-", lw=LINE_PT, color=POINT_COLOUR, label=f"{score_name} (AUC {float(claim['estimate']):.3f})")
+            ax.plot([0, 1], [0, 1], ":", lw=LINE_PT, color="k", label="chance (0.500)")
+            ax.legend(loc="lower right", frameon=False)
+            ax.set_xlim(0, 1)
+            ax.set_ylim(0, 1)
+            ax.set_xlabel("false positive rate (1)")
+            ax.set_ylabel("true positive rate (1)")
+            _style_axes(ax)
+            fig.tight_layout(pad=PAD_IN)
+            return fig
+        if mode == "bedroc_single":
+            fig, ax = plt.subplots(figsize=(FIG_W_IN, FIG_H_IN))
+            labels_b = [p[0] for p in pairs]
+            scores_b = [p[1] for p in pairs]
+            alpha_f = float(claim.get("alpha") or 20.0)
+            score_name = str(claim.get("y") or y).rpartition(".")[2] or "score"
+            fx, fy = bedroc_curve(labels_b, scores_b, alpha_f)
+            if fx:
+                ax.plot(fx, fy, "-", lw=LINE_PT, color=POINT_COLOUR, label=f"{score_name} (BEDROC {float(claim['estimate']):.3f})")
+            cx, cy = bedroc_curve(labels_b, scores_b, alpha_f, expected=True)
+            if cx:
+                ax.plot(cx, cy, ":", lw=LINE_PT, color="k", label="chance ranking")
+            ax.legend(loc="lower right", frameon=False)
+            ax.set_xlim(0, 1)
+            ax.set_xlabel("fraction of the ranked list screened (1)")
+            ax.set_ylabel("weighted share of the actives found (1)")
+            _style_axes(ax)
+            fig.tight_layout(pad=PAD_IN)
+            return fig
+        if mode == "topn_recovery":
+            fig, ax = plt.subplots(figsize=(FIG_W_IN, FIG_H_IN))
+            chance_val = float(claim.get("p_null") or 0.0)
+            obs_val = float(claim.get("estimate") or 0.0)
+            ax.bar(
+                [0, 1],
+                [chance_val, obs_val],
+                width=0.48,
+                color=["#999999", "#0072B2"],
+                edgecolor="#1a1a1a",
+                linewidth=0.5,
+            )
+            ci_lo, ci_hi = claim.get("ci_lo"), claim.get("ci_hi")
+            if (
+                isinstance(ci_lo, (int, float))
+                and isinstance(ci_hi, (int, float))
+                and math.isfinite(ci_lo)
+                and math.isfinite(ci_hi)
+            ):
+                ax.axhspan(float(ci_lo), float(ci_hi), color="#E69F00", alpha=0.20, label="95% Clopper-Pearson CI")
+            for val, name in value_lines(claim):
+                if name != "estimate":
+                    ax.axhline(val, color="#D55E00", ls="--" if name == "claimed" else ":", lw=LINE_PT, label=f"{name} ({val:g})")
+            if ax.get_legend_handles_labels()[1]:
+                ax.legend(loc="best", frameon=False)
+            ax.set_xticks([0, 1])
+            ax.set_xticklabels(["chance (N/M)", "shortlist (k/K)"])
+            ax.set_ylim(0, min(1.05, max(0.25, chance_val * 1.25, obs_val * 1.25, float(ci_hi or 0.0) * 1.15)))
+            ax.set_xlabel("screening selection (1)")
+            ax.set_ylabel("share of actives recovered (1)")
             _style_axes(ax)
             fig.tight_layout(pad=PAD_IN)
             return fig
@@ -1002,12 +1135,16 @@ def build(root: Path | str, out_dir: Path | str) -> list[dict]:
     # Snakemake does not track the style (the figures are a side effect of check_claims and the variable is not an input), so the figures name the style that drew them.
     styled = ({"figstyle": str(style_path), "figstyle_sha256": hashlib.sha256(style_path.read_bytes()).hexdigest()[:16]}
               if style_path is not None else {})
-    rel_plots = {str(r.get("id")): str(r["plot"]) for r in ctx.get("relationships", []) if r.get("id") and r.get("plot")}
+    rel_meta = {
+        str(r.get("id")): {k: r[k] for k in ("plot", "group_labels") if k in r}
+        for r in ctx.get("relationships", []) if r.get("id")
+    }
     out_dir.mkdir(parents=True, exist_ok=True)
     index = []
     for claim in verdicts.get("relationships", []):
-        if claim.get("id") in rel_plots and not claim.get("plot"):
-            claim = {**claim, "plot": rel_plots[claim["id"]]}
+        extra_meta = rel_meta.get(str(claim.get("id")))
+        if extra_meta:
+            claim = {**extra_meta, **claim}
         try:
             pairs, clusters, x, y = pairs_for(root, ctx, claim, sets)
         except DatasetError:

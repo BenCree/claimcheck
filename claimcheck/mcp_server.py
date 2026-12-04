@@ -801,9 +801,18 @@ def _remove_claim(root: Path, args: dict[str, Any]) -> dict[str, Any]:
 
         if claim_id:
             rels = list(doc.get("relationships") or [])
-            kept_r = [r for r in rels if not (isinstance(r, dict) and r.get("id") == claim_id)]
+            kept_r = [
+                r for idx, r in enumerate(rels)
+                if not (
+                    isinstance(r, dict)
+                    and (r.get("id") == claim_id or f"relationships[{idx}]" == claim_id)
+                )
+            ]
             if len(kept_r) == len(rels):
-                known_r = [str(r.get("id")) for r in rels if isinstance(r, dict) and r.get("id")]
+                known_r = [
+                    str(r.get("id") or f"relationships[{i}]")
+                    for i, r in enumerate(rels) if isinstance(r, dict)
+                ]
                 raise KeyError(
                     f"unknown claim_id {claim_id!r}; known: {', '.join(known_r) or 'none'}"
                 )
@@ -812,9 +821,18 @@ def _remove_claim(root: Path, args: dict[str, Any]) -> dict[str, Any]:
 
         if dataset_id:
             dss = list(doc.get("datasets") or [])
-            kept_d = [d for d in dss if not (isinstance(d, dict) and d.get("id") == dataset_id)]
+            kept_d = [
+                d for idx, d in enumerate(dss)
+                if not (
+                    isinstance(d, dict)
+                    and (d.get("id") == dataset_id or f"datasets[{idx}]" == dataset_id)
+                )
+            ]
             if len(kept_d) == len(dss):
-                known_d = [str(d.get("id")) for d in dss if isinstance(d, dict) and d.get("id")]
+                known_d = [
+                    str(d.get("id") or f"datasets[{i}]")
+                    for i, d in enumerate(dss) if isinstance(d, dict)
+                ]
                 raise KeyError(
                     f"unknown dataset_id {dataset_id!r}; known: {', '.join(known_d) or 'none'}"
                 )
@@ -822,20 +840,28 @@ def _remove_claim(root: Path, args: dict[str, Any]) -> dict[str, Any]:
             removed["datasets"].append(dataset_id)
 
         if variable:
-            if "." not in variable:
-                raise ValueError(f"`variable` must be 'dataset.name', got {variable!r}")
-            vds, _, vnm = variable.partition(".")
+            vds, dot, vnm = variable.partition(".")
             vlist = list(doc.get("variables") or [])
             kept_v = [
-                v for v in vlist
+                v for idx, v in enumerate(vlist)
                 if not (
-                    isinstance(v, dict) and v.get("dataset") == vds and v.get("name") == vnm
+                    isinstance(v, dict)
+                    and (
+                        f"variables[{idx}]" == variable
+                        or v.get("id") == variable
+                        or f"{v.get('dataset')}.{v.get('name')}" == variable
+                        or (bool(dot) and v.get("dataset") == vds and v.get("name") == vnm)
+                    )
                 )
             ]
             if len(kept_v) == len(vlist):
                 known_v = [
-                    f"{v.get('dataset')}.{v.get('name')}"
-                    for v in vlist if isinstance(v, dict)
+                    (
+                        f"{v.get('dataset')}.{v.get('name')}"
+                        if v.get("dataset") and v.get("name")
+                        else f"variables[{i}]"
+                    )
+                    for i, v in enumerate(vlist) if isinstance(v, dict)
                 ]
                 raise KeyError(
                     f"unknown variable {variable!r}; known: {', '.join(known_v) or 'none'}"

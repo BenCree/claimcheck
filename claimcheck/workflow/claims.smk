@@ -145,7 +145,7 @@ rule check_claims:
         f"echo 'WARNING: claimcheck.scrutiny failed; the verdicts stand unscrutinised' >&2) && "
         f"({_ENV} {_PY} -m claimcheck.propose . || "
         f"echo 'WARNING: claimcheck.propose failed; results/claims.json is written' >&2) && "
-        f"(_open_flag=''; [ \"${{{{CLAIMCHECK_OPEN_DASHBOARD:-1}}}}\" != '0' ] && _open_flag='--open'; "
+        f"(_open_flag=''; [ \"${{{{CLAIMCHECK_OPEN_DASHBOARD:-0}}}}\" = '1' ] && _open_flag='--open'; "
         f"{_ENV} {_PY} -m claimcheck.dashboard . results/dashboard.html $_open_flag || "
         f"echo 'WARNING: claimcheck.dashboard failed; results/claims.json is written' >&2)"
 
@@ -162,7 +162,9 @@ rule belief:
     output:
         "results/belief.json",
     shell:
-        f"{_ENV} {_PY} -m claimcheck.belief . {{output}}"
+        f"{_ENV} {_PY} -m claimcheck.belief . {{output}} && "
+        f"({_ENV} {_PY} -m claimcheck.propose . || "
+        f"echo 'WARNING: claimcheck.propose failed; results/belief.json is written' >&2)"
 
 
 rule croissant:
@@ -202,6 +204,8 @@ rule graph:
         "results/graph.ttl",
     shell:
         f"{_ENV} {_PY} -m claimcheck.graph . {{output}} && "
+        f"({_ENV} {_PY} -m claimcheck.dashboard . results/dashboard.html || "
+        f"echo 'WARNING: claimcheck.dashboard failed; results/graph.ttl is written' >&2) && "
         # Snakemake formats the whole shell string, so a literal shell brace must be DOUBLED or it is read as a
         # format field and the DAG dies with `NameError: The name 'CLAIMCHECK_AFTER_RESULT' is unknown in this
         # context`, in every project that includes these rules (2026-11-13).

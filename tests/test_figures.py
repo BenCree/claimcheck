@@ -350,3 +350,36 @@ def test_pooled_methods_do_not_route_to_value_summary_on_discrete_series():
         fig = figures.figure(c, dice_pairs, clusters, "d.face", "d.face", {})
         assert len(fig.axes) == 1
         plt.close(fig)
+
+
+def test_single_screening_methods_render_dedicated_curves_and_clean_claimed_range_result_line():
+    import matplotlib.pyplot as plt
+
+    screen_pairs = [(1.0 if i < 4 else 0.0, float(10 - i)) for i in range(10)]
+    roc_c = _claim(
+        kind="correlation", method="roc_auc", x="s.is_hit", y="s.score", x_unit="1", y_unit="1",
+        claimed=None, claimed_range=[0.7, 1.0], estimate=0.95, ci_lo=0.80, ci_hi=1.0, r_squared=None,
+    )
+    assert not figures.identity_drawn(roc_c, screen_pairs)
+    assert figures.plot_mode(roc_c, screen_pairs) == "roc_single"
+    rline = figures.result_line(roc_c)
+    assert "roc_auc = +0.950" in rline and "claimed range [0.7, 1]" in rline and "n/a" not in rline
+    fig_r = figures.figure(roc_c, screen_pairs, None, "s.is_hit", "s.score", {})
+    assert fig_r.axes[0].get_xlabel() == "false positive rate (1)"
+    plt.close(fig_r)
+
+    bed_c = {**roc_c, "method": "bedroc", "alpha": 20.0, "estimate": 0.88}
+    assert figures.plot_mode(bed_c, screen_pairs) == "bedroc_single"
+    fig_b = figures.figure(bed_c, screen_pairs, None, "s.is_hit", "s.score", {})
+    assert fig_b.axes[0].get_xlabel() == "fraction of the ranked list screened (1)"
+    plt.close(fig_b)
+
+    top_c = _claim(
+        kind="value", method="topn_recovery", x="s.is_hit", y="s.in_top", x_unit="1", y_unit="1",
+        claimed=None, claimed_range=[0.1, 1.0], estimate=0.5, ci_lo=0.3, ci_hi=0.7, p_null=0.1,
+    )
+    assert figures.plot_mode(top_c, screen_pairs) == "topn_recovery"
+    fig_t = figures.figure(top_c, screen_pairs, None, "s.is_hit", "s.in_top", {})
+    assert len(fig_t.axes[0].patches) >= 2
+    plt.close(fig_t)
+

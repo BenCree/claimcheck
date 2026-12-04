@@ -487,3 +487,62 @@ def test_connect_claude_mcp_uses_local_scope_and_removes_untrusted_mcp_json(tmp_
     info_opt = M.connect_claude_mcp(tmp_path, write_mcp_json=True)
     assert info_opt["mcp_json"] == str(stale_mcp)
     assert stale_mcp.is_file()
+
+
+def test_remove_claim_clears_malformed_variable_entries_and_unblocks_register_claim(tmp_path):
+    """Two-sided regression: if context.toml contains a malformed legacy [[variables]] entry (missing dataset/name),
+    claimcheck_remove_claim must be able to delete it via `variables[idx]` or `None.None` so subsequent upserts succeed."""
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "r.csv").write_text("session,face\nS1,4\nS2,3\n")
+    (tmp_path / "context.toml").write_text(
+        '[project]\nname = "bad_var"\n\n'
+        '[[datasets]]\nid = "d1"\norigin = "computed"\nfiles = ["data/r.csv"]\n\n'
+        '[[variables]]\ndataset = "d1"\nname = "face"\nunit = "number"\n\n'
+        '[[variables]]\nid = "d1.face"\n'
+    )
+    # Without removing variables[1], register_claim refuses due to malformed variables[1].
+    with pytest.raises(ValueError, match=r"variables\[1\]"):
+        M.call_tool(tmp_path, "claimcheck_register_claim", {
+            "toml_block": (
+                '[[relationships]]\nid = "C1"\nx = "d1.face"\ny = "d1.face"\n'
+                'kind = "value"\nmethod = "mean"\nclaimed = 3.5\nresampling_unit = "session"\n'
+            ),
+        })
+    rem = M.call_tool(tmp_path, "claimcheck_remove_claim", {"variable": "variables[1]"})
+    assert rem["removed"]["variables"] == ["variables[1]"]
+    ok = M.call_tool(tmp_path, "claimcheck_register_claim", {
+        "toml_block": (
+            '[[relationships]]\nid = "C1"\nx = "d1.face"\ny = "d1.face"\n'
+            'kind = "value"\nmethod = "mean"\nclaimed = 3.5\nresampling_unit = "session"\n'
+        ),
+    })
+    assert ok["status"] == "registered" and ok["n_relationships"] == 1
+
+
+def test_propose_emits_initial_screening_and_untested_surface_prompts_in_dice_lab(tmp_path):
+    (tmp_path / "results").mkdir()
+    (tmp_path / "data").mkdir()
+    (tmp_path / "dice_lab.py").write_text("# marker\n")
+    (tmp_path / "context.toml").write_text('[project]\nname = "t001"\ndatasets = []\nvariables = []\nrelationships = []\n')
+    (tmp_path / "results" / "claims.json").write_text(json.dumps({"project": "t001", "relationships": []}))
+
+    q0 = P.extract_questions(tmp_path)
+    assert [q["id"] for q in q0] == ["Q_INITIAL_SCREENING"]
+
+    # After screening only `felt`, Q_UNTESTED_SURFACE_glass fires until `glass` is also covered.
+    (tmp_path / "data" / "felt.csv").write_text("session,surface,face\nS1,felt,3\nS2,felt,4\n")
+    (tmp_path / "context.toml").write_text(
+        '[project]\nname = "t001"\n\n'
+        '[[datasets]]\nid = "d1_felt"\norigin = "computed"\nfiles = ["data/felt.csv"]\n'
+    )
+    (tmp_path / "results" / "claims.json").write_text(json.dumps({
+        "project": "t001",
+        "relationships": [{
+            "id": "D1", "x": "d1_felt.face", "y": "d1_felt.face", "kind": "value",
+            "method": "mean", "claimed": 3.5, "estimate": 3.5, "ci_lo": 3.2, "ci_hi": 3.8,
+            "verdict": "agrees", "why": "inside CI",
+        }],
+    }))
+    q1_ids = {q["id"] for q in P.extract_questions(tmp_path)}
+    assert "Q_UNTESTED_SURFACE_glass" in q1_ids
+

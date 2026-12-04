@@ -120,13 +120,21 @@ font-size:12px;line-height:1.5;white-space:pre-wrap}
 @media(max-width:900px){.how-grid{grid-template-columns:1fr}}
 .how-box{background:var(--panel);border:1px solid var(--line);padding:10px 12px}
 .how-box-title{font-size:12.5px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:7px}
+.table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 18px}
+.table-wrap table{margin:0}
 table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0 18px;background:var(--card)}
 th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
 th{color:var(--mut);text-transform:uppercase;font-size:11px;letter-spacing:.08em;background:var(--panel)}
 .mini-ci-svg{display:block;width:180px;height:28px}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
+.tut-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;margin:0 0 14px;
+background:var(--card);border:1px solid var(--line);font-size:12.5px}
+.tut-link{padding:3px 9px;border:1px solid var(--line);background:var(--panel);color:var(--fg);white-space:nowrap}
+.tut-link:hover{border-color:var(--accent);text-decoration:none}
+.tut-active{border-color:var(--accent);color:var(--accent);font-weight:700;box-shadow:var(--glow)}
 .kv{display:grid;grid-template-columns:135px 1fr;gap:4px 10px;font-size:12.5px;margin:6px 0 4px}
+@media(max-width:640px){.kv{grid-template-columns:1fr}}
 .kv dt{color:var(--mut)}
 .kv dd{margin:0;word-break:break-word;color:var(--fg)}
 .llm-grid{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:10px;margin:8px 0}
@@ -882,19 +890,247 @@ def _inline_png(path: Path) -> str:
     return uri
 
 
-def _figure_img_html(root: Path, png_path: Path, cid: str, *, inline_figures: bool) -> str:
+_TUTORIAL_LABELS: dict[str, str] = {
+    "T001_loaded_dice_and_claims": "T001: 10-Dice Lab",
+    "T002_moonshot_screening_and_paired_ci": "T002: Moonshot Screening",
+    "T003_moonshot_replicates_and_uncertainty": "T003: Replicates & Pooling",
+    "T004_moonshot_provenance_and_belief": "T004: Provenance & Belief",
+    "T001_loaded_dice_and_claims/model_answer": "Sealed: T001 Model Answer",
+}
+
+
+def discover_tutorials(root: Path) -> list[tuple[str, str, Path, bool]]:
+    """Discover sibling tutorials when `root` sits inside a `tutorials/` directory."""
+    resolved = root.resolve()
+    tut_dir: Path | None = None
+    for cand in (resolved.parent, resolved.parent.parent):
+        if cand.name == "tutorials" and cand.is_dir():
+            tut_dir = cand
+            break
+    if tut_dir is None:
+        return []
+    found: list[tuple[str, str, Path, bool]] = []
+    for child in sorted(tut_dir.iterdir()):
+        if child.is_dir() and (child / "context.toml").is_file() and (child / "Snakefile").is_file():
+            slug = child.name
+            label = _TUTORIAL_LABELS.get(slug, slug)
+            found.append((slug, label, child.resolve(), False))
+    t1_ans = tut_dir / "T001_loaded_dice_and_claims" / "model_answer"
+    if (t1_ans / "context.toml").is_file():
+        slug = "T001_loaded_dice_and_claims/model_answer"
+        found.append((slug, _TUTORIAL_LABELS[slug], t1_ans.resolve(), True))
+    return found
+
+
+def _render_tutorial_nav(root: Path, *, http_mode: bool) -> str:
+    items = discover_tutorials(root)
+    if len(items) <= 1:
+        return ""
+    resolved = root.resolve()
+    links: list[str] = ["<span style='color:var(--mut);font-weight:700'>TUTORIALS:</span>"]
+    for slug, label, path, is_sealed in items:
+        active = path == resolved
+        cls = "tut-link tut-active" if active else "tut-link"
+        confirm_attr = (
+            " onclick=\"return confirm('Reveal the sealed T001 model answer? Only open after finishing your investigation.');\""
+            if (is_sealed and not active)
+            else ""
+        )
+        if http_mode:
+            href = f"/?exp={urllib.parse.quote(slug)}"
+            links.append(f"<a class='{cls}' href='{href}'{confirm_attr}>{html.escape(label)}</a>")
+        else:
+            target_html = path / "results" / "dashboard.html"
+            if active:
+                links.append(f"<span class='{cls}'>{html.escape(label)}</span>")
+            elif target_html.is_file():
+                rel_href = os.path.relpath(target_html, start=resolved / "results")
+                links.append(f"<a class='{cls}' href='{html.escape(rel_href)}'{confirm_attr}>{html.escape(label)}</a>")
+            else:
+                links.append(f"<span class='tut-link' style='opacity:.55'>{html.escape(label)} (unbuilt)</span>")
+    return "<nav class='tut-nav' aria-label='Tutorials'>" + "".join(links) + "</nav>"
+
+
+def _render_belief_section(belief: dict[str, Any], claim_anchors: dict[str, str]) -> str:
+    nodes = belief.get("nodes") or []
+    bclaims = belief.get("claims") or []
+    open_qs = belief.get("open_questions") or []
+    caveat_rows: list[tuple[str, str, str, str, str]] = []
+
+    raw_caveats = belief.get("caveats")
+    if isinstance(raw_caveats, list):
+        for cv in raw_caveats:
+            if not isinstance(cv, dict):
+                continue
+            art = str(cv.get("artefact", "-"))
+            st = str(cv.get("status", "-"))
+            triple = str(cv.get("claim") or f"{cv.get('subject', '?')} --{cv.get('predicate', '?')}--> {cv.get('object', '?')}")
+            ref = str(cv.get("recomputed_from") or cv.get("tested_by") or "")
+            why = str(cv.get("why") or cv.get("evidence") or "")
+            caveat_rows.append((art, st, triple, ref, why))
+    raw_deliv = belief.get("deliveries")
+    if isinstance(raw_deliv, dict):
+        for art, dinfo in raw_deliv.items():
+            if not isinstance(dinfo, dict):
+                continue
+            for cv in dinfo.get("caveats") or []:
+                if not isinstance(cv, dict):
+                    continue
+                st = str(cv.get("status", "-"))
+                triple = str(cv.get("claim") or f"{cv.get('subject', '?')} --{cv.get('predicate', '?')}--> {cv.get('object', '?')}")
+                ref = str(cv.get("recomputed_from") or cv.get("tested_by") or "")
+                why = str(cv.get("why") or cv.get("evidence") or "")
+                caveat_rows.append((str(art), st, triple, ref, why))
+
+    def _ref_link(ref_key: str) -> str:
+        if not ref_key:
+            return "-"
+        anc = claim_anchors.get(ref_key)
+        return f"<a href='#{html.escape(anc)}'>{html.escape(ref_key)}</a>" if anc else html.escape(ref_key)
+
+    cav_html = ""
+    if caveat_rows:
+        rows_str = "".join(
+            "<tr>"
+            f"<td><code>{html.escape(art)}</code></td>"
+            f"<td><span class='badge {'v-refuted' if st == 'falsified' else 'v-unverifiable'}'>{html.escape(st)}</span></td>"
+            f"<td><code>{html.escape(triple)}</code></td>"
+            f"<td>{_ref_link(ref)}</td>"
+            f"<td>{html.escape(why)}</td>"
+            "</tr>"
+            for art, st, triple, ref, why in caveat_rows
+        )
+        cav_html = (
+            "<div class='sub'><strong>Deliveries &amp; Propagated Caveats</strong></div>"
+            "<div class='table-wrap'><table><thead><tr>"
+            "<th>Artefact</th><th>Status</th><th>Belief Triple</th><th>Linked Claim</th><th>Rationale</th>"
+            f"</tr></thead><tbody>{rows_str}</tbody></table></div>"
+        )
+
+    rel_html = ""
+    if bclaims:
+        b_rows = []
+        for bc in bclaims:
+            if not isinstance(bc, dict):
+                continue
+            st = str(bc.get("status", "-"))
+            bcls = "v-agrees" if st == "measured" else ("v-refuted" if st == "falsified" else "v-unverifiable")
+            triple = f"{bc.get('subject', '?')} --{bc.get('predicate', '?')}--> {bc.get('object', '?')}"
+            ref = str(bc.get("recomputed_from") or bc.get("tested_by") or "")
+            ev = str(bc.get("evidence") or bc.get("note") or "-")
+            b_rows.append(
+                "<tr>"
+                f"<td><code>{html.escape(triple)}</code></td>"
+                f"<td><span class='badge {bcls}'>{html.escape(st)}</span></td>"
+                f"<td>{_ref_link(ref)}</td>"
+                f"<td>{html.escape(ev)}</td>"
+                "</tr>"
+            )
+        rel_html = (
+            "<div class='sub'><strong>Belief Graph Relations</strong></div>"
+            "<div class='table-wrap'><table><thead><tr>"
+            "<th>Triple</th><th>Status</th><th>Tested By</th><th>Evidence</th>"
+            f"</tr></thead><tbody>{''.join(b_rows)}</tbody></table></div>"
+        )
+
+    full_json = html.escape(json.dumps(belief, indent=2))
+    return (
+        "<h2 id='sec-belief'>Belief Propagation (results/belief.json)</h2>"
+        "<section class='card'>"
+        "<div class='meta'>"
+        f"<span>NODES: {len(nodes)}</span>"
+        f"<span>BELIEF CLAIMS: {len(bclaims)}</span>"
+        f"<span>CAVEATS: {len(caveat_rows)}</span>"
+        f"<span>OPEN ASSUMPTIONS: {len(open_qs)}</span>"
+        "</div>"
+        + cav_html
+        + rel_html
+        + "<details style='margin-top:8px'><summary style='cursor:pointer;color:var(--mut)'>"
+        "Inspect full results/belief.json</summary>"
+        "<pre style='margin:8px 0 0;white-space:pre-wrap;max-height:420px;overflow:auto;"
+        f"font-size:12px;background:#030704;border:1px solid var(--line);padding:8px'>{full_json}</pre>"
+        "</details></section>"
+    )
+
+
+def _render_graph_section(root: Path) -> str:
+    graph_path = root / "results" / "graph.ttl"
+    croissant_path = root / "results" / "croissant.json"
+    dcat_path = root / "results" / "dcat.ttl"
+    if not (graph_path.is_file() or croissant_path.is_file() or dcat_path.is_file()):
+        return ""
+    ttl_text = graph_path.read_text(encoding="utf-8") if graph_path.is_file() else ""
+    ttl_lines = [ln for ln in ttl_text.splitlines() if ln.strip()]
+    prefixes = [ln for ln in ttl_lines if ln.startswith("@prefix")]
+    type_counts: dict[str, int] = {}
+    for m in re.finditer(r"\ba\s+([A-Za-z0-9_]+:[A-Za-z0-9_]+)", ttl_text):
+        kind = m.group(1).split(":", 1)[-1]
+        type_counts[kind] = type_counts.get(kind, 0) + 1
+
+    croissant_meta = ""
+    if croissant_path.is_file():
+        try:
+            cdoc = json.loads(croissant_path.read_text(encoding="utf-8"))
+            rsets = cdoc.get("recordSet") or []
+            n_fields = sum(len(rs.get("field") or []) for rs in rsets if isinstance(rs, dict))
+            croissant_meta = f"<span>CROISSANT: {len(rsets)} recordSet(s), {n_fields} field(s)</span>"
+        except (OSError, json.JSONDecodeError):
+            croissant_meta = "<span>CROISSANT: present</span>"
+
+    dcat_meta = ""
+    if dcat_path.is_file():
+        n_dcat = len([ln for ln in dcat_path.read_text(encoding="utf-8").splitlines() if ln.strip()])
+        dcat_meta = f"<span>DCAT: {n_dcat} lines</span>"
+
+    kind_spans = "".join(f"<span>RDF {html.escape(k)}: {v}</span>" for k, v in sorted(type_counts.items()))
+    return (
+        "<h2 id='sec-graph'>Ontology &amp; Provenance Graph (results/graph.ttl)</h2>"
+        "<section class='card'>"
+        "<div class='meta'>"
+        + (f"<span>GRAPH.TTL: {len(ttl_lines)} lines ({len(prefixes)} prefixes)</span>" if ttl_text else "")
+        + croissant_meta
+        + dcat_meta
+        + kind_spans
+        + "</div>"
+        + (
+            "<details><summary style='cursor:pointer;color:var(--mut)'>"
+            "Inspect RDF Turtle triples (results/graph.ttl)</summary>"
+            "<pre style='margin:8px 0 0;white-space:pre-wrap;max-height:420px;overflow:auto;"
+            f"font-size:12px;background:#030704;border:1px solid var(--line);padding:8px'>{html.escape(ttl_text)}</pre>"
+            "</details>"
+            if ttl_text
+            else "<div class='nofig'>results/graph.ttl has not been built yet. Run Snakemake target <code>all</code>.</div>"
+        )
+        + "</section>"
+    )
+
+
+def _figure_img_html(
+    root: Path,
+    png_path: Path,
+    cid: str,
+    *,
+    inline_figures: bool,
+    active_exp: str = "",
+) -> str:
     alt = html.escape(cid)
     if not inline_figures:
         claims_fig_dir = (root / "figures" / "claims").resolve()
         resolved_png = png_path.resolve()
         if resolved_png.parent == claims_fig_dir and resolved_png.suffix.lower() == ".png":
             st = resolved_png.stat()
-            src = f"/figures/claims/{urllib.parse.quote(resolved_png.name)}?v={st.st_mtime_ns}"
+            exp_q = f"&exp={urllib.parse.quote(active_exp)}" if active_exp else ""
+            src = f"/figures/claims/{urllib.parse.quote(resolved_png.name)}?v={st.st_mtime_ns}{exp_q}"
             return f"<div class='figbox'><img src='{src}' alt='{alt}' decoding='async'></div>"
     return f"<div class='figbox'><img src='{_inline_png(png_path)}' alt='{alt}'></div>"
 
 
-def render(root: Path | str, *, inline_figures: bool = True) -> str:
+def render(
+    root: Path | str,
+    *,
+    inline_figures: bool = True,
+    active_exp: str = "",
+) -> str:
     """Build the HTML dashboard string for one claimcheck directory.
 
     `inline_figures=True` (default) embeds PNGs as `data:image/png;base64,...` so
@@ -938,9 +1174,12 @@ def render(root: Path | str, *, inline_figures: bool = True) -> str:
 
     table_rows: list[str] = []
     cards: list[str] = []
+    claim_anchors: dict[str, str] = {}
     for i, r in enumerate(rels):
         cid = str(r.get("id") or f"claim_{i + 1}")
         anchor = f"claim-{re.sub(r'[^A-Za-z0-9_-]+', '-', cid)}"
+        claim_anchors[cid] = anchor
+        claim_anchors.setdefault(f"{r.get('x', '')} ~ {r.get('y', '')}", anchor)
         bcls = _badge_class(r)
         blabel = _badge_label(r)
         dot_html = _status_dot_html(r)
@@ -972,7 +1211,7 @@ def render(root: Path | str, *, inline_figures: bool = True) -> str:
 
         png_path, md_path = _figure_for(root, r, fig_index)
         if png_path is not None:
-            fig_html = _figure_img_html(root, png_path, cid, inline_figures=inline_figures)
+            fig_html = _figure_img_html(root, png_path, cid, inline_figures=inline_figures, active_exp=active_exp)
         else:
             fig_html = "<div class='nofig'>[no figure rendered at figures/claims/" + html.escape(cid) + ".png]</div>"
 
@@ -1060,16 +1299,12 @@ def render(root: Path | str, *, inline_figures: bool = True) -> str:
             )
         proposals_section = "<h2>Open Questions and Proposed Experiments</h2>" + "".join(q_cards)
 
-    belief_section = ""
-    if belief is not None:
-        belief_section = (
-            "<h2>Belief Propagation</h2>"
-            "<section class='card'><pre style='margin:0;white-space:pre-wrap;font-size:12.5px'>"
-            f"{html.escape(json.dumps(belief, indent=2)[:4000])}</pre></section>"
-        )
+    belief_section = _render_belief_section(belief, claim_anchors) if belief is not None else ""
+    graph_section = _render_graph_section(root)
 
     llm_context = json.dumps({
         "project": claims.get("project", root.name),
+        "active_exp": active_exp,
         "verdicts": verdicts,
         "relationships": [
             {
@@ -1304,11 +1539,15 @@ def render(root: Path | str, *, inline_figures: bool = True) -> str:
         else ""
     )
 
+    tut_nav = _render_tutorial_nav(root, http_mode=not inline_figures)
+
     return (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
         f"<title>claimcheck :: {project}</title>"
         f"<style>{_CSS}</style></head><body><div class='wrap'>"
-        f"<h1>claimcheck :: {project}</h1>"
+        + tut_nav
+        + f"<h1>claimcheck :: {project}</h1>"
         f"<div class='sub'>Directory: {html.escape(str(root))}</div>"
         f"<div class='sub'>{html.escape(_local_gpu_status())}</div>"
         "<div class='meta'>"
@@ -1328,20 +1567,21 @@ def render(root: Path | str, *, inline_figures: bool = True) -> str:
         + empty_banner
         + (
             "<h2 id='sec-claims'>All Claims Overview (Confidence Intervals at a Glance)</h2>"
-            "<table><thead><tr>"
+            "<div class='table-wrap'><table><thead><tr>"
             "<th>Claim</th><th>Method</th><th>95% CI vs Prediction</th><th>Predicted</th><th>Measured &amp; 95% CI</th>"
             "<th>Unit (N)</th><th>p</th><th>R2</th><th>Verdict</th>"
             "</tr></thead><tbody>"
             + "".join(table_rows)
-            + "</tbody></table>"
+            + "</tbody></table></div>"
             "<h2>Claims: Data Figure &amp; Confidence Interval Verdict</h2>"
             + "".join(cards)
             if rels
             else ""
         )
         + proposals_section
-        + llm_panel
         + belief_section
+        + graph_section
+        + llm_panel
         + "</div></body></html>\n"
     )
 
@@ -1517,6 +1757,50 @@ def _pipeline_running_page(project_name: str) -> str:
     )
 
 
+def _render_unbuilt_tutorial(target_root: Path, active_exp: str) -> str:
+    """Bootstrap page when switching via ?exp=... to a sibling tutorial that has not run Snakemake yet."""
+    nav = _render_tutorial_nav(target_root, http_mode=True)
+    name = html.escape(target_root.name)
+    exp_js = json.dumps(active_exp)
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        f"<title>claimcheck :: {name} (not yet built)</title>"
+        f"<style>{_CSS}</style></head><body><div class='wrap'>"
+        + nav
+        + f"<h1>claimcheck :: {name}</h1>"
+        f"<div class='sub'>Directory: {html.escape(str(target_root))}</div>"
+        "<section class='card'>"
+        "<div class='nofig' style='margin-bottom:12px'><code>results/claims.json</code> has not been generated for this tutorial yet. "
+        "Click below to execute <code>snakemake -c1 all</code> and render all claims, figures, and provenance artifacts.</div>"
+        "<button type='button' id='btn-init-build'>[BUILD &amp; RUN SNAKEMAKE NOW]</button> "
+        "<span id='init-status' class='sub' style='margin-left:8px'></span>"
+        "<pre id='init-log' style='margin-top:10px;white-space:pre-wrap;font-size:12px;background:#030704;border:1px solid var(--line);padding:8px;display:none'></pre>"
+        "</section>"
+        f"<script>const EXP={exp_js};"
+        "document.getElementById('btn-init-build').addEventListener('click',async(ev)=>{"
+        "const btn=ev.target,st=document.getElementById('init-status'),lg=document.getElementById('init-log');"
+        "btn.disabled=true;st.textContent='Running Snakemake (may take 10-35s)...';lg.style.display='block';lg.textContent='Building workflow...';"
+        "try{const res=await fetch('/api/run-snakemake?exp='+encodeURIComponent(EXP),{method:'POST',headers:{'Content-Type':'application/json'},body:'{\"target\":\"all\"}'});"
+        "const d=await res.json();"
+        "if(!res.ok||!d.ok){st.textContent='Build failed.';lg.textContent=d.error||'error';btn.disabled=false;return;}"
+        "st.textContent='Build complete! Loading dashboard...';lg.textContent=d.result.tail||'OK';setTimeout(()=>location.reload(),400);"
+        "}catch(e){st.textContent='Failed.';lg.textContent=String(e);btn.disabled=false;}});"
+        "</script></div></body></html>\n"
+    )
+
+
+def _resolve_active_exp(default_root: Path, query: str) -> tuple[Path, str]:
+    qs = urllib.parse.parse_qs(query)
+    exp_slug = (qs.get("exp") or [""])[0].strip()
+    if not exp_slug:
+        return default_root, ""
+    allowed = {slug: path for slug, _, path, _ in discover_tutorials(default_root)}
+    if exp_slug not in allowed:
+        raise KeyError(f"unknown tutorial {exp_slug!r}")
+    return allowed[exp_slug], exp_slug
+
+
 def create_server(
     root: Path | str,
     port: int = 8765,
@@ -1524,9 +1808,8 @@ def create_server(
 ) -> http.server.ThreadingHTTPServer:
     """Create the live dashboard HTTP server with lazy PNG serving and mid-pipeline recovery."""
     exp_root = Path(root).resolve()
-    figures_dir = (exp_root / "figures" / "claims").resolve()
     state_lock = threading.Lock()
-    server_state: dict[str, str | None] = {"last_good_html": None}
+    server_state: dict[str, str] = {}
 
     class _Handler(http.server.BaseHTTPRequestHandler):
         def _safe_write(self, body: bytes) -> None:
@@ -1564,13 +1847,13 @@ def create_server(
             body = json.dumps(payload).encode("utf-8")
             self._send_bytes(status, body, "application/json; charset=utf-8")
 
-        def _serve_claim_figure(self, rel_raw: str) -> None:
+        def _serve_claim_figure(self, rel_raw: str, target_fig_dir: Path) -> None:
             name = urllib.parse.unquote(rel_raw)
             if not name or "/" in name or "\\" in name or name in (".", ".."):
                 self._send_bytes(404, b"Not found\n", "text/plain; charset=utf-8")
                 return
-            cand = (figures_dir / name).resolve()
-            if cand.parent != figures_dir or cand.suffix.lower() != ".png" or not cand.is_file():
+            cand = (target_fig_dir / name).resolve()
+            if cand.parent != target_fig_dir or cand.suffix.lower() != ".png" or not cand.is_file():
                 self._send_bytes(404, b"Not found\n", "text/plain; charset=utf-8")
                 return
             st = cand.stat()
@@ -1601,8 +1884,13 @@ def create_server(
                     self.send_header("Cache-Control", "public, max-age=86400")
                     self.end_headers()
                     return
+                try:
+                    target_root, slug = _resolve_active_exp(exp_root, parsed.query)
+                except KeyError as exc:
+                    self._send_json(404, {"ok": False, "error": str(exc)})
+                    return
                 if route == "/api/status":
-                    claims_path = exp_root / "results" / "claims.json"
+                    claims_path = target_root / "results" / "claims.json"
                     try:
                         st = claims_path.stat()
                         doc = json.loads(claims_path.read_text(encoding="utf-8"))
@@ -1620,20 +1908,32 @@ def create_server(
                         })
                     return
                 if route.startswith("/figures/claims/"):
-                    self._serve_claim_figure(route[len("/figures/claims/"):])
+                    self._serve_claim_figure(
+                        route[len("/figures/claims/"):],
+                        (target_root / "figures" / "claims").resolve(),
+                    )
                     return
                 if route not in ("", "/", "/index.html", "/dashboard.html"):
                     self._send_bytes(404, b"Not found\n", "text/plain; charset=utf-8")
                     return
+                with state_lock:
+                    cached = server_state.get(slug)
+                if slug and cached is None and not (target_root / "results" / "claims.json").is_file():
+                    self._send_bytes(
+                        200,
+                        _render_unbuilt_tutorial(target_root, slug).encode("utf-8"),
+                        "text/html; charset=utf-8",
+                        extra_headers={"Cache-Control": "no-store"},
+                        allow_gzip=True,
+                    )
+                    return
                 try:
-                    fresh_html = render(exp_root, inline_figures=False)
+                    fresh_html = render(target_root, inline_figures=False, active_exp=slug)
                 except (FileNotFoundError, json.JSONDecodeError, OSError):
-                    with state_lock:
-                        cached = server_state["last_good_html"]
                     fallback = (
                         _inject_pipeline_banner(cached)
                         if cached is not None
-                        else _pipeline_running_page(exp_root.name)
+                        else _pipeline_running_page(target_root.name)
                     )
                     self._send_bytes(
                         200,
@@ -1644,7 +1944,7 @@ def create_server(
                     )
                     return
                 with state_lock:
-                    server_state["last_good_html"] = fresh_html
+                    server_state[slug] = fresh_html
                 self._send_bytes(
                     200,
                     fresh_html.encode("utf-8"),
@@ -1664,15 +1964,33 @@ def create_server(
                 self._send_bytes(500, err_html.encode("utf-8"), "text/html; charset=utf-8")
 
         def do_POST(self) -> None:  # noqa: N802
-            route = urllib.parse.urlsplit(self.path).path.rstrip("/")
+            parsed = urllib.parse.urlsplit(self.path)
+            route = parsed.path.rstrip("/")
+            try:
+                target_root, _ = _resolve_active_exp(exp_root, parsed.query)
+            except KeyError as exc:
+                self._send_json(404, {"ok": False, "error": str(exc)})
+                return
             if route == "/api/connect-mcp":
                 try:
                     from claimcheck import mcp_server as _mcp
-                    info = _mcp.connect_claude_mcp(exp_root)
+                    info = _mcp.connect_claude_mcp(target_root)
                     self._send_json(200, info)
                 except Exception as exc:  # noqa: BLE001
                     self.log_error("POST /api/connect-mcp failed: %s", exc)
                     self._send_json(502, {"ok": False, "error": str(exc)})
+                return
+            if route == "/api/run-snakemake":
+                try:
+                    from claimcheck import mcp_server as _mcp
+                    length = int(self.headers.get("Content-Length", "0"))
+                    raw = self.rfile.read(length) if length > 0 else b"{}"
+                    req = json.loads(raw.decode("utf-8"))
+                    res = _mcp.call_tool(target_root, "claimcheck_run_snakemake", req)
+                    self._send_json(200, {"ok": True, "result": res})
+                except Exception as exc:  # noqa: BLE001
+                    self.log_error("POST /api/run-snakemake failed: %s", exc)
+                    self._send_json(400, {"ok": False, "error": str(exc)})
                 return
             if route != "/api/ask":
                 self._send_json(404, {"ok": False, "error": f"unknown endpoint {self.path}"})
@@ -1686,7 +2004,7 @@ def create_server(
                     self._send_json(400, {"ok": False, "error": "prompt is empty"})
                     return
                 reply, by = _ask_llm(
-                    exp_root,
+                    target_root,
                     provider=str(req.get("provider", "claude-cli")),
                     prompt=prompt,
                     model=str(req.get("model", "")),
