@@ -472,3 +472,53 @@ def test_belief_validation_catches_bad_tested_by_and_passes_valid_belief(tmp_pat
 
     ok_belief = bad_belief.replace("NO_SUCH_CLAIM", "C1")
     assert V.validate(d, context_text=ok_belief)["n_errors"] == 0
+
+
+def test_paired_metric_differences_validate_baseline_and_tie_tol(tmp_path):
+    """spearman_difference, pearson_difference and mae_difference accept same-dataset baseline and reject missing/cross-dataset."""
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "d.csv").write_text("u,x,y,b\nu1,1.0,1.1,2.0\nu2,2.0,2.1,1.0\n")
+    (tmp_path / "data" / "other.csv").write_text("u,b\nu1,2.0\nu2,1.0\n")
+    header = (
+        '[project]\nname = "pmd"\n\n'
+        '[[datasets]]\nid = "d"\norigin = "computed"\nfiles = ["data/d.csv"]\n\n'
+        '[[datasets]]\nid = "other"\norigin = "computed"\nfiles = ["data/other.csv"]\n\n'
+        '[[variables]]\ndataset = "d"\nname = "x"\nunit = "kcal/mol"\n\n'
+        '[[variables]]\ndataset = "d"\nname = "y"\nunit = "kcal/mol"\n\n'
+        '[[variables]]\ndataset = "d"\nname = "b"\nunit = "kcal/mol"\n\n'
+    )
+
+    for method in ("spearman_difference", "pearson_difference", "mae_difference"):
+        valid = header + (
+            f'[[relationships]]\nid = "C_{method}"\nx = "d.x"\ny = "d.y"\n'
+            f'baseline = "d.b"\nkind = "correlation"\nmethod = "{method}"\n'
+            f'claimed = 0.0\nresampling_unit = "u"\n'
+        )
+        res_ok = V.validate(tmp_path, context_text=valid)
+        assert res_ok["n_errors"] == 0, (method, res_ok["problems"])
+
+        missing_base = header + (
+            f'[[relationships]]\nid = "C_{method}"\nx = "d.x"\ny = "d.y"\n'
+            f'kind = "correlation"\nmethod = "{method}"\n'
+            f'claimed = 0.0\nresampling_unit = "u"\n'
+        )
+        res_miss = V.validate(tmp_path, context_text=missing_base)
+        assert res_miss["n_errors"] == 1
+        assert res_miss["problems"][0]["key"] == "baseline"
+
+        cross_base = valid.replace('baseline = "d.b"', 'baseline = "other.b"')
+        res_cross = V.validate(tmp_path, context_text=cross_base)
+        assert res_cross["n_errors"] == 1
+        assert res_cross["problems"][0]["key"] == "baseline"
+        assert "same dataset" in res_cross["problems"][0]["detail"]
+
+    # tie_tol is valid on spearman_difference, rejected on pearson_difference and mae_difference.
+    sp_tt = header + (
+        '[[relationships]]\nid = "SP_TT"\nx = "d.x"\ny = "d.y"\n'
+        'baseline = "d.b"\nkind = "correlation"\nmethod = "spearman_difference"\n'
+        'claimed = 0.0\nresampling_unit = "u"\ntie_tol = 1e-6\n'
+    )
+    assert V.validate(tmp_path, context_text=sp_tt)["n_errors"] == 0
+    for bad_m in ("pearson_difference", "mae_difference"):
+        res_tt = V.validate(tmp_path, context_text=sp_tt.replace("spearman_difference", bad_m))
+        assert res_tt["n_errors"] == 1 and res_tt["problems"][0]["key"] == "tie_tol"

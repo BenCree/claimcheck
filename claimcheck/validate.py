@@ -53,6 +53,7 @@ from claimcheck._io import atomic_write_text
 from claimcheck.belief import BeliefError, BeliefGraph
 from claimcheck.datasets import COMPUTED, LEVELS, MANUAL, DatasetError, canonical_level
 from claimcheck.relate import (
+    ALL_PAIRED_DIFFERENCE_METHODS,
     ALPHA_METHODS,
     ESTIMATORS,
     INTERVALS,
@@ -492,7 +493,7 @@ def _validate_method_specific(
                 detail=f"{method} requires `alpha` > 0 (finite positive number), got {alpha!r}",
             ))
 
-    if method in PAIRED_DIFFERENCE_METHODS:
+    if method in ALL_PAIRED_DIFFERENCE_METHODS:
         if not _nonempty_str(rel.get("baseline")):
             problems.append(Problem(
                 claim=cid, key="baseline", code=ERROR, category="schema",
@@ -506,7 +507,7 @@ def _validate_method_specific(
                     f"as `y` ({yref[0]!r})"
                 ),
             ))
-        if same_xy:
+        if method in PAIRED_DIFFERENCE_METHODS and same_xy:
             problems.append(Problem(
                 claim=cid, key="y", code=ERROR, category="schema",
                 detail=f"{method} requires `x != y` (`x` is label and `y` is score)",
@@ -515,7 +516,7 @@ def _validate_method_specific(
         problems.append(Problem(
             claim=cid, key="baseline", code=ERROR, category="schema",
             detail=(
-                f"`baseline` applies to {', '.join(sorted(PAIRED_DIFFERENCE_METHODS))} "
+                f"`baseline` applies to {', '.join(sorted(ALL_PAIRED_DIFFERENCE_METHODS))} "
                 f"only, not {method!r}"
             ),
         ))
@@ -609,10 +610,10 @@ def _validate_method_specific(
     if rel.get("tie_tol") is not None:
         tt = rel.get("tie_tol")
         ok_tt = _is_num(tt) and math.isfinite(float(tt)) and float(tt) > 0
-        if method not in ("spearman", "kendall") or not ok_tt:
+        if method not in ("spearman", "kendall", "spearman_difference") or not ok_tt:
             problems.append(Problem(
                 claim=cid, key="tie_tol", code=ERROR, category="schema",
-                detail="tie_tol must be a positive number on method 'spearman' or 'kendall'",
+                detail="tie_tol must be a positive number on method 'spearman', 'kendall' or 'spearman_difference'",
             ))
 
 
@@ -821,7 +822,7 @@ def validate(root: Path | str, *, context_text: str | None = None) -> dict[str, 
         # Missing [[variables]] unit declarations (warning, preserving column-only fixtures).
         warned_vars: set[tuple[str, str]] = set()
         ref_triples = [("x", xref), ("y", yref)]
-        if known_method in PAIRED_DIFFERENCE_METHODS:
+        if known_method in ALL_PAIRED_DIFFERENCE_METHODS:
             ref_triples.append(("baseline", bref))
         for rkey, rpair in ref_triples:
             if rpair is None:
