@@ -833,7 +833,19 @@ def _pooled_diagnostics(info: dict, method: str, est: float, how: str = "harmoni
 # ---------------------------------------------------------------------------------------------------------------------------
 
 
+def _paired_difference_placeholder(xs: list[float], ys: list[float]) -> float | None:
+    """`correlation_difference` methods are computed in `check()` from three columns (x, y, against); the entry exists so the method is known
+    and its kind is checked against the claim's. The generic two-column path never calls it."""
+    raise NotImplementedError("correlation_difference is computed from three columns in check()")
+
+
+#: method -> the correlation whose difference it reports (2026-11-02). rho(x, against) - rho(y, against) on the rows where all three are finite.
+PAIRED_DIFFERENCE = {"spearman_paired_difference": spearman, "pearson_paired_difference": pearson, "kendall_paired_difference": kendall}
+
 ESTIMATORS: dict[str, tuple] = {
+    # PAIRED DIFFERENCE OF CORRELATIONS (2026-11-02), kind "correlation_difference": does the score `x` track the label `against` better than the
+    # reference score `y` does? See `_paired_triples`, `bootstrap_rows` and the branch in `check()`. No tie_tol (the correlations are used as they are).
+    **{m: (_paired_difference_placeholder, "correlation_difference") for m in PAIRED_DIFFERENCE},
     "pearson": (pearson, "correlation"),
     "spearman": (spearman, "correlation"),
     # KENDALL TAU-B (2026-10-27): the tie-corrected rank correlation, same bootstrap over the resampling unit, same permutation p, and
@@ -1046,6 +1058,69 @@ def _paired(rows: list[dict], x: str, y: str, unit: str | None):
     return pairs, (clusters if unit else None), dropped
 
 
+def _paired_triples(rows: list[dict], x: str, y: str, a: str, unit: str | None):
+    """Rows usable for ALL THREE columns (x, y, against), kept together with the cluster label. Dropping jointly is what makes the two correlations
+    comparable: each is computed on the same ligands, never on two different subsets."""
+    items, clusters, dropped = [], [], 0
+    for r in rows:
+        try:
+            v = (float(r[x]), float(r[y]), float(r[a]))
+        except (ValueError, KeyError):
+            dropped += 1
+            continue
+        if any(t != t or abs(t) == float("inf") for t in v):
+            dropped += 1
+            continue
+        items.append(v)
+        if unit:
+            clusters.append(str(r.get(unit, "")))
+    return items, (clusters if unit else None), dropped
+
+
+def _difference(items: list[tuple[float, float, float]], corr) -> tuple[float, float, float] | None:
+    """(rho(x, a) - rho(y, a), rho(x, a), rho(y, a)), or None when either correlation is undefined (a constant column, fewer than 3 rows)."""
+    a = [t[2] for t in items]
+    rx, ry = corr([t[0] for t in items], a), corr([t[1] for t in items], a)
+    return None if rx is None or ry is None else (rx - ry, rx, ry)
+
+
+def bootstrap_rows(items: list, clusters: list[str] | None, stat, level: float = 0.95) -> tuple[float, float, int, list[float]] | None:
+    """Percentile interval of `stat(items)` resampling CLUSTERS (the declared resampling unit; each row when none is declared), `stat` recomputed on every
+    resample. The same seed and draw order as `bootstrap_ci`, which takes pairs and one estimate; this takes rows of any width and any statistic of them,
+    and leaves `bootstrap_ci` untouched so no existing verdict moves. Returns (lo, hi, n_units, the sorted resampled statistics) or None."""
+    rng = random.Random(SEED)
+    if clusters is None:
+        groups = [[t] for t in items]
+    else:
+        by: dict[str, list] = {}
+        for t, c in zip(items, clusters, strict=True):
+            by.setdefault(c, []).append(t)
+        groups = list(by.values())
+    if len(groups) < 3:
+        return None
+    stats: list[float] = []
+    for _ in range(N_BOOT):
+        drawn: list = []
+        for _ in range(len(groups)):
+            drawn.extend(rng.choice(groups))
+        v = stat(drawn)
+        if v is not None:
+            stats.append(v)
+    if len(stats) < N_BOOT // 2:
+        return None
+    stats.sort()
+    a = (1 - level) / 2
+    return stats[int(a * len(stats))], stats[min(int((1 - a) * len(stats)), len(stats) - 1)], len(groups), stats
+
+
+def bootstrap_p_two_sided(stats: list[float]) -> float:
+    """Two-sided bootstrap p that the statistic is 0: twice the smaller of the shares of resamples at or below and at or above 0, with the +1 that keeps
+    it off exactly 0. A bootstrap p, not a permutation p: swapping x and y per row is not a valid null when the two scores are on different scales."""
+    n = len(stats)
+    le, ge = sum(1 for v in stats if v <= 0), sum(1 for v in stats if v >= 0)
+    return min(1.0, 2 * min((le + 1) / (n + 1), (ge + 1) / (n + 1)))
+
+
 def _range_verdict(rng, lo: float, hi: float, where: str, verdict) -> dict:
     """A `claimed_range = [lo, hi]` (-inf or inf for an open side), for a value claim and a correlation alike, judged by where the
     whole interval lies: inside the range, agrees; entirely outside, refuted; across a bound, unverifiable, because this design cannot
@@ -1077,6 +1152,9 @@ def _value_verdict(rel: dict, row: dict, v: float, lo: float, hi: float, n_eff: 
     if rel["method"] == "sign_test":
         count = (f" ({row['n_success']} of {n_eff} {unit or 'row'}(s) are the event, exact two-sided binomial "
                  f"p = {row['p_value']:.3g} against 0.5)")
+    elif rel["kind"] == "correlation_difference":
+        count = (f" (rho_x = {row['rho_x']:.4f}, rho_ref = {row['rho_ref']:.4f} against {row['against']}, {row['n_rows']} rows, {row['dropped']} dropped, "
+                 f"bootstrap p = {row['p_value']:.3g})")
     elif rel["method"] in ("pooled_sd", "pooled_se"):
         flag = ("the trigger rule says pooling is justified" if row["pool_justified"] else
                 f"the trigger rule says pooling is NOT justified (failed: {', '.join(row['pool_failed'])}); the verdict is unchanged")
@@ -1307,6 +1385,50 @@ def check(root: Path | str) -> dict:
                 UNVERIFIABLE,
                 f"resampling unit {unit!r} is not a column, so the interval "
                 f"would assume an independence the data does not have"))
+            continue
+
+        if implements == "correlation_difference":
+            # x and y are the two scores, `against` the label, all in ONE dataset; the difference of two correlations with the label, on the rows where all three are
+            # finite, with both recomputed on every resample of the declared unit. It does not use the generic path below: that sees two columns, this needs three.
+            a_text = rel.get("against")
+            if not isinstance(a_text, str) or not a_text:
+                out.append(verdict(UNVERIFIABLE, f"{rel['method']} needs `against = \"dataset.column\"`, the label both scores are correlated with; none is declared"))
+                continue
+            ad, acol = _ref(a_text, only)
+            if not (xd == yd == ad):
+                out.append(verdict(UNVERIFIABLE, f"x, y and against must be columns of one dataset (x in {xd!r}, y in {yd!r}, against in {ad!r}), "
+                                                 f"because the rows of the three are compared one for one"))
+                continue
+            if acol not in rows[0]:
+                out.append(verdict(UNVERIFIABLE, f"the data has no column {acol}"))
+                continue
+            if declared.get((ad, acol), {}).get("unit") is None:
+                out.append(verdict(UNVERIFIABLE, f"no unit declared for {acol} (the `against` column)"))
+                continue
+            corr = PAIRED_DIFFERENCE[rel["method"]]
+            items, clusters, dropped = _paired_triples(rows, x, y, acol, unit)
+            if unit and clusters and not any(c.strip() for c in clusters):
+                out.append(verdict(UNVERIFIABLE, _empty_unit_message(unit, len(clusters))))
+                continue
+            row |= {"against": f"{ad}.{acol}", "difference_of": f"rho(x, against) - rho(y, against), rho = {rel['method'].removesuffix('_paired_difference')}",
+                    "n_rows": len(items), "dropped": dropped, "seed": SEED, "n_boot": N_BOOT}
+            d0 = _difference(items, corr)
+            if d0 is None:
+                out.append(verdict(UNVERIFIABLE, f"a correlation with {acol} is undefined on {len(items)} usable row(s) (a constant column or fewer than 3 rows), so the "
+                                                 f"difference is undefined"))
+                continue
+            est, rho_x, rho_ref = d0
+            row |= {"estimate": round(est, 6), "rho_x": round(rho_x, 6), "rho_ref": round(rho_ref, 6)}
+            ci = bootstrap_rows(items, clusters, lambda it: (lambda t: None if t is None else t[0])(_difference(it, corr)))
+            if ci is None:
+                out.append(verdict(UNVERIFIABLE, f"fewer than 3 independent units to resample{f' over {unit}' if unit else ''}, so no interval exists"))
+                continue
+            lo, hi, n_eff, boots = ci
+            row |= {"ci_lo": round(lo, 6), "ci_hi": round(hi, 6), "ci_level": 0.95, "n_units": n_eff, "ci_width": round(hi - lo, 6),
+                    "p_value": round(bootstrap_p_two_sided(boots), 6),
+                    "p_method": f"two-sided bootstrap over {n_eff} {unit or 'row'}(s), {N_BOOT} draws (a bootstrap p, not a permutation p)",
+                    "r_squared_note": f"r squared is not reported for a difference; the two correlations are rho_x = {rho_x:.4f} and rho_ref = {rho_ref:.4f}"}
+            out.append(_value_verdict(rel, row, est, lo, hi, n_eff, unit, verdict))
             continue
 
         if rel["method"] in POOLED_METHODS:
