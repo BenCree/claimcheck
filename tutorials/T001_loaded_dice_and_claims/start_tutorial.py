@@ -239,8 +239,14 @@ def main(argv: list[str] | None = None) -> int:
         "CLAIMCHECK_OPEN_DASHBOARD": "0",
     }
 
-    sibling_smk = Path(py).parent / "snakemake"
-    smk = str(sibling_smk) if sibling_smk.is_file() else (shutil.which("snakemake") or "")
+    sys.path.insert(0, str(REPO))
+    try:
+        from claimcheck.workflow import _find_snakemake  # type: ignore[attr-defined]
+
+        smk = _find_snakemake(py) or ""
+    except ImportError:
+        sibling_smk = Path(py).parent / "snakemake"
+        smk = str(sibling_smk) if sibling_smk.is_file() else (shutil.which("snakemake") or "")
     if smk and Path(smk).is_file():
         pipeline_mode = f"snakemake ({smk})"
         for step in (["-n", "all"], ["-c1", "all"]):

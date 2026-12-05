@@ -262,6 +262,25 @@ _PRIORITY_PATTERNS = re.compile(
 )
 
 
+def _snakemake_python_ok(smk_path: Path) -> bool:
+    """Return False when a script shebang targets a Python < 3.11 interpreter."""
+    try:
+        with smk_path.open("rb") as fh:
+            first = fh.readline(256)
+    except OSError:
+        return False
+    if not first.startswith(b"#!"):
+        return True
+    parts = first[2:].decode("utf-8", errors="ignore").strip().split()
+    if not parts:
+        return True
+    interp = parts[1] if Path(parts[0]).name == "env" and len(parts) > 1 else parts[0]
+    m = re.search(r"python(\d+)\.(\d+)", Path(interp).name)
+    if m:
+        return (int(m.group(1)), int(m.group(2))) >= (3, 11)
+    return True
+
+
 def _find_snakemake(py_exe: str | None = None) -> str | None:
     """Locate a runnable `snakemake` binary beside `py_exe`/`sys.executable` or on PATH."""
     if os.environ.get("CLAIMCHECK_FORCE_FALLBACK") == "1":
@@ -269,12 +288,12 @@ def _find_snakemake(py_exe: str | None = None) -> str | None:
     candidates: list[Path] = []
     if py_exe:
         candidates.append(Path(py_exe).parent / "snakemake")
+    candidates.append(Path(sys.executable).parent / "snakemake")
     which_smk = shutil.which("snakemake")
     if which_smk:
         candidates.append(Path(which_smk))
-    candidates.append(Path(sys.executable).parent / "snakemake")
     for cand in candidates:
-        if cand.is_file() and os.access(cand, os.X_OK):
+        if cand.is_file() and os.access(cand, os.X_OK) and _snakemake_python_ok(cand):
             return str(cand)
     return None
 

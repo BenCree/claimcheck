@@ -105,7 +105,7 @@ Paste this starter prompt into Claude:
 
 ### 4. Watch the dashboard update live
 
-Click **[REFRESH DASHBOARD]** at `http://127.0.0.1:8765/` after each run to inspect every adjudicated claim (one figure per claim), 95% confidence intervals, open questions, and ontology triples.
+Click **[REFRESH DASHBOARD]** at `http://127.0.0.1:8765/` after each run to inspect every adjudicated claim (side-by-side data figure and 95% CI verdict card per claim), open questions, and ontology triples.
 
 ### 5. Optional modes
 
