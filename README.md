@@ -194,6 +194,54 @@ Also public: `AGREES`, `REFUTED`, `UNVERIFIABLE`, `STATUS`, `N_BOOT = 2000`,
 `MAX_INFORMATIVE_WIDTH = 1.0` (wider and the verdict is `unverifiable`; override
 per claim with `max_ci_width`).
 
+#### Multiplicity: families of claims
+
+The permutation p of a correlation claim cannot fall below 1/(n_perm + 1), which
+is 1/2001 at the default 2,000 draws. A Bonferroni or Holm reading over m tests at
+level alpha needs a raw p of alpha/m, so over more than about 100 tests at 0.05 no
+claim can pass however strong its effect. Two keys address this (2026-11-09).
+
+`n_perm = <int>` sets the draws for one claim. Holm over m tests at alpha needs
+n_perm of at least m/alpha - 1: 500 tests at 0.05 need 9,999 draws. Cost is
+linear in n_perm. The row records `n_perm`, and `p_method` names the count.
+
+`family = "<name>"` puts a claim in a family. After every claim has its own
+verdict, `relate` adds to each member row:
+
+| field | meaning |
+|---|---|
+| `p_holm` | Holm's step-down adjusted p (Holm 1979, *Scand. J. Statist.* 6:65-70), valid under any dependence |
+| `p_maxT` | Westfall-Young single-step max-statistic p (Westfall and Young 1993, *Resampling-Based Multiple Testing*), from one permutation applied to every claim in its block |
+| `family_size` | members declared, including any that turned out untestable |
+| `family_n_tested` | members with a p value |
+| `p_maxT_within_block`, `maxT_block_size`, `maxT_n_blocks`, `maxT_draws` | see blocks below |
+| `family_verdict`, `family_why` | the family verdict, when `claimed_family_alpha` is declared |
+
+A *block* is the set of members that share a dataset (or join), resampling unit,
+rows used, method, `tie_tol` and `n_perm`. The permutation stream depends only on
+the cluster order and sizes, so every member of a block receives the same draws:
+this is the shared-outcome permutation, and maxT is computed from it with no
+second pass. When a family spans several blocks, `p_maxT` is the within-block
+value times the number of blocks (a Bonferroni step, our choice), and a member
+with no permutation null (a sign test, a value claim) is a block of its own.
+maxT controls the family-wise error under subset pivotality, which the
+shared-outcome design satisfies.
+
+The family verdict reads `p_holm` (or `p_maxT` with `family_method = "maxT"`)
+against `claimed_family_alpha`. Rejected on the side the claim predicts:
+`agrees`. Rejected on the other side, or rejected when the claim is the null
+(`claimed = 0`, or 0.5 for a sign test): `refuted`. Not rejected: `unverifiable`,
+because failing to reject does not show the null holds. A family of one, a family
+with no p anywhere, or members that disagree on the alpha or method give
+`unverifiable`. **A family never changes a claim's own `verdict`**, nor the
+`verdicts`, `levels`, `any_refuted` or `any_unverifiable` totals; the top level
+gains a `families` summary only when a family is declared.
+
+```python
+from claimcheck.relate import holm_adjust, maxT_adjust
+holm_adjust([0.01, 0.04, 0.03, 0.005])   # [0.03, 0.06, 0.06, 0.02]
+```
+
 **Adding a statistic is a function and one line in `ESTIMATORS`.** Each entry
 declares the `kind` it computes, so a method paired with the wrong kind is refused
 rather than quietly mislabelled. An earlier version recorded `method` in every
@@ -1285,6 +1333,10 @@ One block per claim to check.
 | `join` | when `x` and `y` are in different datasets | a column in both that identifies a row; duplicates are refused |
 | `resampling_unit` | no | overrides the dataset's |
 | `max_ci_width` | no | wider and the verdict is `unverifiable`; default `1.0` |
+| `n_perm` | no | permutation draws for this claim's p; default `2000`, so the smallest p is 1/2001. See [multiplicity](#multiplicity-families-of-claims) |
+| `family` | no | the name of a family of claims adjusted together: Holm and maxT p values on each member, never a change of verdict |
+| `claimed_family_alpha` | no | family-wise level; makes a separate `family_verdict` per member. All members of a family must agree on it |
+| `family_method` | no | `"holm"` (default) or `"maxT"`: which adjusted p the family verdict reads |
 
 `[relationships.evidence]` is a free-form sub-table; `source`, `locator` and
 `extracted_by` are the keys carried into the published documents.
