@@ -1,0 +1,478 @@
+[project]
+name = "t005_cryptochrome_isoform_selectivity"
+title = "T005: Conformational gating, stereoselectivity, SAR, and belief propagation in mammalian cryptochrome isoforms 1 vs 2"
+license = "CC0-1.0"
+context = """
+Mammalian circadian cryptochrome isoforms CRY1 and CRY2 share 94.1% sequence identity
+(16/17 residues; mouse I392 vs V410, human I392 vs V411) across the primary FAD-binding
+pocket and 100% identity (8/8 residues) across the adjacent FFQQFFHC lid loop, yet small
+molecules achieve strong isoform selectivity (note the +1 human CRY2 numbering shift:
+mouse W417 corresponds to human W418, vs CRY1 W399). Across 24 RCSB PDB structures, 247
+uncensored ChEMBL4257306 carbazole activity rows (244 unique compounds), 15 matched
+cyclic-headgroup epimer pairs (AID 1797653), and 9 dual-assay compounds (AID 1411248
+CRY1-FLAG3 stabilization vs AID 1411247 Per2-dLuc circadian period), this project tests
+rigid homology assumptions against lid-loop displacement, W399/W417 chi2 rotamer gating,
+headgroup stereoselectivity, within-subseries potency variance, size-controlled
+lipophilicity enrichment, and belief-graph caveat propagation.
+"""
+
+# =============================================================================
+# DATASETS
+# =============================================================================
+[[datasets]]
+id = "sites"
+origin = "computed"
+level = "reference"
+files = ["data/pocket_vs_lid_sites.csv"]
+title = "Aligned FAD-pocket (17) and FFQQFFHC lid-loop (8) residues comparing apo mouse CRY1 (7D0M) vs CRY2 (7D0N)"
+
+[[datasets]]
+id = "chains"
+origin = "computed"
+level = "reference"
+files = ["data/gatekeeper_in_vs_out_chains.csv"]
+title = "RCSB cryptochrome chains with gatekeeper W399/W417 in canonical 'in' or 'out' rotamer states (32 chains across 22 PDB entries)"
+
+[[datasets]]
+id = "selective_pdbs"
+origin = "computed"
+level = "reference"
+files = ["data/selective_ligand_structures.csv"]
+title = "Nine isoform-selective CRY1/CRY2 small-molecule co-crystal PDB entries aggregated to one row per pdb_id"
+
+[[datasets]]
+id = "sar"
+origin = "computed"
+level = "reference"
+files = ["data/chembl_carbazole_sar.csv"]
+title = "Uncensored (=) carbazole circadian period-lengthening SAR table from ChEMBL4257306 / PubChem AID 1411247 (247 rows across 244 compounds)"
+
+[[datasets]]
+id = "epimers"
+origin = "computed"
+level = "reference"
+files = ["data/headgroup_epimers.csv"]
+title = "Fifteen matched cyclic-headgroup epimer pairs across 13 connectivity scaffolds from CHEMBL5732988 / PubChem AID 1797653"
+
+[[datasets]]
+id = "dual_assay"
+origin = "computed"
+level = "reference"
+files = ["data/dual_assay_offset.csv"]
+title = "Nine matched carbazole derivatives measured in both HEK293 CRY1-FLAG3 stabilization (AID 1411248) and U2OS Per2-dLuc period (AID 1411247) assays"
+
+# =============================================================================
+# VARIABLES
+# =============================================================================
+[[variables]]
+dataset = "sites"
+name = "is_lid_loop"
+unit = "1"
+description = "Binary region indicator: 1 for the 8 FFQQFFHC lid-loop residues, 0 for the 17 primary FAD-pocket residues."
+
+[[variables]]
+dataset = "sites"
+name = "sequence_identical"
+unit = "1"
+description = "1 if identical between CRY1 and CRY2 (24/25 sites), 0 at the lone pocket substitution I392/V410 (human I392/V411)."
+
+[[variables]]
+dataset = "sites"
+name = "ca_displacement_angstrom"
+unit = "angstrom"
+description = "C-alpha backbone displacement between superposed apo CRY1 (7D0M) and apo CRY2 (7D0N) PHR domains."
+
+[[variables]]
+dataset = "sites"
+name = "sidechain_rmsd_angstrom"
+unit = "angstrom"
+description = "Heavy-atom side-chain RMSD between superposed apo CRY1 (7D0M) and apo CRY2 (7D0N) PHR domains."
+
+[[variables]]
+dataset = "sites"
+name = "ca_displacement_plus_2a_angstrom"
+unit = "angstrom"
+description = "Known-answer ruler check adding an exact +2.0 angstrom translation shift to ca_displacement_angstrom."
+
+[[variables]]
+dataset = "chains"
+name = "is_gatekeeper_in"
+unit = "1"
+description = "1 if gatekeeper Trp (CRY1 W399 / mouse CRY2 W417 / human CRY2 W418) occupies the 'in' rotamer, 0 if 'out'."
+
+[[variables]]
+dataset = "chains"
+name = "chi1_deg"
+unit = "deg"
+description = "Gatekeeper Trp side-chain chi1 dihedral angle (-180 to +180 deg)."
+
+[[variables]]
+dataset = "chains"
+name = "chi2_deg"
+unit = "deg"
+description = "Gatekeeper Trp side-chain chi2 dihedral angle (-180 to +180 deg; positive 'in' vs negative 'out')."
+
+[[variables]]
+dataset = "chains"
+name = "resolution_angstrom"
+unit = "angstrom"
+description = "Crystallographic diffraction resolution reported for the PDB entry."
+
+[[variables]]
+dataset = "selective_pdbs"
+name = "mean_chi2_deg"
+unit = "deg"
+description = "Chain-averaged gatekeeper Trp chi2 dihedral angle for each isoform-selective co-crystal PDB entry."
+
+[[variables]]
+dataset = "selective_pdbs"
+name = "matches_gatekeeper_rule"
+unit = "1"
+description = "1 if CRY2-selective complex has mean_chi2_deg > 0 or CRY1-selective complex has mean_chi2_deg < 0, else 0."
+
+[[variables]]
+dataset = "sar"
+name = "pec50"
+unit = "pEC50"
+description = "Negative log10 of molar circadian period-lengthening EC50 (-log10(EC50 / 1 M)) in U2OS Per2-dLuc cells."
+
+[[variables]]
+dataset = "sar"
+name = "pec50_copy"
+unit = "pEC50"
+description = "Exact deterministic copy of pec50 for rank-correlation known-answer verification."
+
+[[variables]]
+dataset = "sar"
+name = "pec50_shuffled"
+unit = "pEC50"
+description = "Permutation of pec50 generated with seed 20261205 for the rank-correlation null control."
+
+[[variables]]
+dataset = "sar"
+name = "is_3_6_difluorocarbazole"
+unit = "1"
+description = "1 if compound carries the 3,6-difluorocarbazole core, 0 for unsubstituted or alternatively fluorinated carbazoles."
+
+[[variables]]
+dataset = "sar"
+name = "is_sub200nm_hit"
+unit = "1"
+description = "Binary potency hit indicator: 1 if Per2-dLuc circadian period EC50 <= 200 nM (pEC50 >= 6.70), else 0."
+
+[[variables]]
+dataset = "sar"
+name = "xlogp"
+unit = "1"
+description = "Octanol-water partition coefficient XLogP3 (PubChem XLogP3 on 234 rows; deterministic 2D/SMILES congener imputation on 13 rows)."
+
+[[variables]]
+dataset = "sar"
+name = "xlogp_imputed"
+unit = "1"
+description = "1 if xlogp was deterministically imputed from 2D constitutional/regioisomer or SMILES congener regression (13/247 rows), else 0."
+
+[[variables]]
+dataset = "sar"
+name = "n_heavy_atoms"
+unit = "atoms"
+description = "Non-hydrogen heavy-atom count of the molecule (standard molecular-size baseline)."
+
+[[variables]]
+dataset = "sar"
+name = "n_heavy_atoms_copy"
+unit = "atoms"
+description = "Exact copy of n_heavy_atoms for paired AUROC self-difference known-answer verification."
+
+[[variables]]
+dataset = "sar"
+name = "random_score"
+unit = "1"
+description = "Uniform [0, 1) pseudo-random score generated with seed 20261205 for screening AUROC null control."
+
+[[variables]]
+dataset = "epimers"
+name = "pec50_ring_at2"
+unit = "pEC50"
+description = "Circadian period pEC50 (-log10 M) for the (@@)-configured cyclic-headgroup epimer in AID 1797653."
+
+[[variables]]
+dataset = "epimers"
+name = "pec50_ring_at1"
+unit = "pEC50"
+description = "Circadian period pEC50 (-log10 M) for the (@)-configured cyclic-headgroup epimer in AID 1797653."
+
+[[variables]]
+dataset = "epimers"
+name = "delta_pec50_at2_minus_at1"
+unit = "pEC50"
+description = "Paired eudismic shift pec50_ring_at2 minus pec50_ring_at1 (> 0 means the @@ cyclic-headgroup epimer is more potent)."
+
+[[variables]]
+dataset = "dual_assay"
+name = "flag3_stabilization_pec50"
+unit = "pEC50"
+description = "HEK293 CRY1-FLAG3 protein stabilization pEC50 (-log10 M) from PubChem AID 1411248."
+
+[[variables]]
+dataset = "dual_assay"
+name = "per2_period_pec50"
+unit = "pEC50"
+description = "U2OS Per2-dLuc circadian period-lengthening pEC50 (-log10 M) from PubChem AID 1411247."
+
+[[variables]]
+dataset = "dual_assay"
+name = "per2_minus_flag3_pec50"
+unit = "pEC50"
+description = "Paired cellular potency offset: Per2-dLuc circadian period pEC50 minus CRY1-FLAG3 stabilization pEC50."
+
+# =============================================================================
+# CLAIMS: STRUCTURAL CONFORMATIONAL GATING (S1 - S4)
+# =============================================================================
+[[relationships]]
+id = "S1_naive_lid_equals_pocket_ca_shift"
+x = "sites.is_lid_loop"
+y = "sites.ca_displacement_angstrom"
+kind = "value"
+method = "mean_diff"
+claimed = 0.0
+resampling_unit = "site_id"
+evidence.source = "Naive rigid-homology hypothesis under test: because the 8-residue FFQQFFHC lid loop is 100% sequence-identical between CRY1 and CRY2, its C-alpha displacement between apo 7D0M and 7D0N equals that of the primary FAD pocket (mean_diff = 0.0 A)."
+
+[[relationships]]
+id = "S2_lid_loop_sidechain_displacement"
+x = "sites.is_lid_loop"
+y = "sites.sidechain_rmsd_angstrom"
+kind = "value"
+method = "mean_diff"
+claimed_range = [1.5, 10.0]
+resampling_unit = "site_id"
+evidence.source = "Intrinsic lid-loop rearrangement: despite 100% sequence identity, FFQQFFHC lid-loop side chains rearrange by at least 1.5 to 10.0 A more than FAD-pocket side chains between apo CRY1 (7D0M) and CRY2 (7D0N)."
+
+[[relationships]]
+id = "S3_gatekeeper_in_vs_out_chi2_split"
+x = "chains.is_gatekeeper_in"
+y = "chains.chi2_deg"
+kind = "value"
+method = "mean_diff"
+claimed_range = [110.0, 175.0]
+resampling_unit = "pdb_id"
+evidence.source = "Gatekeeper Trp (CRY1 W399 / mouse CRY2 W417 / human CRY2 W418) 'in' vs 'out' rotamer states separate cleanly by 110 to 175 deg in side-chain chi2 across independent RCSB PDB entries."
+
+[[relationships]]
+id = "S4_selective_complexes_follow_gatekeeper_rule"
+x = "selective_pdbs.matches_gatekeeper_rule"
+y = "selective_pdbs.matches_gatekeeper_rule"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.60, 1.0]
+resampling_unit = "pdb_id"
+evidence.source = "Across independent isoform-selective co-crystal PDB entries, CRY1-selective ligands trap chi2 < 0 ('out' or auxiliary pocket) whereas CRY2-selective ligands trap chi2 > 0 ('in')."
+
+# =============================================================================
+# CLAIMS: CYCLIC-HEADGROUP STEREOSELECTIVITY (E1 - E2)
+# =============================================================================
+[[relationships]]
+id = "E1_cyclic_headgroup_epimer_sign_test"
+x = "epimers.delta_pec50_at2_minus_at1"
+y = "epimers.delta_pec50_at2_minus_at1"
+kind = "value"
+method = "sign_test"
+event = "positive"
+claimed_range = [0.65, 1.0]
+resampling_unit = "connectivity_block"
+evidence.source = "Across matched cyclic-headgroup epimers in AID 1797653, the (@@) ring configuration consistently outcompetes its (@) epimer across independent scaffold connectivity blocks."
+
+[[relationships]]
+id = "E2_cyclic_headgroup_eudismic_shift"
+x = "epimers.delta_pec50_at2_minus_at1"
+y = "epimers.delta_pec50_at2_minus_at1"
+kind = "value"
+method = "mean"
+claimed_range = [0.15, 0.80]
+resampling_unit = "connectivity_block"
+evidence.source = "Mean eudismic potency gain (pec50_ring_at2 minus pec50_ring_at1) across cyclic-headgroup epimer scaffolds lies between 0.15 and 0.80 log units (~1.4-fold to 6.3-fold)."
+
+# =============================================================================
+# CLAIMS: CHEMBL4257306 CARBAZOLE SAR & POOLING (C1 - C4)
+# =============================================================================
+[[relationships]]
+id = "C1_difluorocarbazole_potency_gain"
+x = "sar.is_3_6_difluorocarbazole"
+y = "sar.pec50"
+kind = "value"
+method = "mean_diff"
+claimed = 0.0
+resampling_unit = "tail_cluster"
+evidence.source = "Null hypothesis under test: 3,6-difluorination of the carbazole core produces zero shift in mean Per2-dLuc circadian period pEC50 across tail-chemotype clusters."
+
+[[relationships]]
+id = "C2_subseries_variance_pool_check"
+x = "sar.pec50"
+y = "sar.pec50"
+kind = "value"
+method = "pool_check"
+group = "subseries_id"
+claimed = 1
+resampling_unit = "subseries_id"
+evidence.source = "Tests whether within-subseries pEC50 variances across chemical carbazole subseries satisfy Hartley F-max and Brown-Forsythe homogeneity criteria for pooling."
+
+[[relationships]]
+id = "C3_within_subseries_pec50_pooled_sd"
+x = "sar.pec50"
+y = "sar.pec50"
+kind = "value"
+method = "pooled_sd"
+group = "subseries_id"
+pool_check = "C2_subseries_variance_pool_check"
+claimed_range = [0.30, 1.20]
+resampling_unit = "subseries_id"
+evidence.source = "Pooled within-subseries pEC50 standard deviation across ChEMBL4257306 carbazole subseries lies between 0.30 and 1.20 log units."
+
+[[relationships]]
+id = "C4_xlogp_vs_heavy_atoms_hit_enrichment"
+x = "sar.is_sub200nm_hit"
+y = "sar.xlogp"
+baseline = "sar.n_heavy_atoms"
+kind = "correlation"
+method = "roc_auc_difference"
+claimed_range = [-0.35, 0.35]
+resampling_unit = "tail_cluster"
+evidence.source = "Paired bootstrap AUROC(xlogp) minus AUROC(n_heavy_atoms) for sub-200 nM hit separation on identical ChEMBL4257306 compounds, carrying heavy-atom count as the size baseline."
+
+# =============================================================================
+# CLAIMS: ORTHOGONAL DUAL-ASSAY OFFSET (A1)
+# =============================================================================
+[[relationships]]
+id = "A1_per2_period_exceeds_flag3_stabilization"
+x = "dual_assay.per2_minus_flag3_pec50"
+y = "dual_assay.per2_minus_flag3_pec50"
+kind = "value"
+method = "mean"
+claimed_range = [0.80, 3.00]
+resampling_unit = "pubchem_cid"
+evidence.source = "Functional U2OS Per2-dLuc circadian period lengthening is 0.80 to 3.00 pEC50 units (~6-fold to 1,000-fold) more potent than bulk HEK293 CRY1-FLAG3 accumulation across matched compounds."
+
+# =============================================================================
+# CONTROLS & KNOWN ANSWERS (KA1 - KA3, CTL1 - CTL2)
+# =============================================================================
+[[relationships]]
+id = "KA1_coordinate_translation_shift_KNOWN_ANSWER"
+x = "sites.ca_displacement_plus_2a_angstrom"
+y = "sites.ca_displacement_plus_2a_angstrom"
+kind = "value"
+method = "mean"
+claimed_range = [2.5, 4.5]
+resampling_unit = "site_id"
+evidence.source = "KNOWN ANSWER: Rigid +2.0 A translation offset added to site C-alpha displacements recovers a shifted positive distance mean in [2.5, 4.5] A with natural residue spread."
+
+[[relationships]]
+id = "KA2_sar_pec50_copy_spearman_KNOWN_ANSWER"
+x = "sar.pec50"
+y = "sar.pec50_copy"
+kind = "correlation"
+method = "spearman"
+claimed = 1.0
+tie_tol = 1e-9
+resampling_unit = "tail_cluster"
+evidence.source = "KNOWN ANSWER: Spearman rank correlation of ChEMBL4257306 pEC50 against an exact copy of itself must equal 1.0."
+
+[[relationships]]
+id = "KA3_heavy_atom_self_diff_KNOWN_ANSWER"
+x = "sar.is_sub200nm_hit"
+y = "sar.n_heavy_atoms"
+baseline = "sar.n_heavy_atoms_copy"
+kind = "correlation"
+method = "roc_auc_difference"
+claimed = 0.0
+resampling_unit = "tail_cluster"
+evidence.source = "KNOWN ANSWER: Paired AUROC difference of heavy-atom count minus an exact copy of itself on identical rows must equal 0.0 with zero-width paired interval."
+
+[[relationships]]
+id = "CTL1_shuffled_pec50_spearman_CONTROL"
+x = "sar.pec50"
+y = "sar.pec50_shuffled"
+kind = "correlation"
+method = "spearman"
+claimed = 0.0
+resampling_unit = "tail_cluster"
+evidence.source = "RANDOM CONTROL: Spearman correlation of pEC50 against a seeded permutation (seed 20261205) must be consistent with 0.0."
+
+[[relationships]]
+id = "CTL2_random_score_roc_auc_CONTROL"
+x = "sar.is_sub200nm_hit"
+y = "sar.random_score"
+kind = "correlation"
+method = "roc_auc"
+claimed = 0.5
+resampling_unit = "tail_cluster"
+evidence.source = "RANDOM CONTROL: Seeded uniform random score (seed 20261205) must be consistent with chance AUROC = 0.5 for sub-200 nM hit classification."
+
+# =============================================================================
+# BELIEF PROPAGATION GRAPH
+# =============================================================================
+[belief.rests_on]
+rigid_homology_docking_shortlist = "rigid_homology_docking"
+isoform_selective_lead_triage = "conformation_gated_selectivity_model"
+
+[[belief.nodes]]
+id = "rigid_homology_docking"
+kind = "method"
+label = "Rigid single-template docking assuming identical CRY1/CRY2 lid-loop and pocket geometry"
+
+[[belief.nodes]]
+id = "conserved_sequence_implies_rigid_lid"
+kind = "condition"
+label = "100% sequence conservation of the FFQQFFHC lid loop implies zero extra C-alpha shift vs the FAD pocket"
+
+[[belief.nodes]]
+id = "conformation_gated_selectivity_model"
+kind = "method"
+label = "Conformation-gated W399/W417 rotamer and cyclic-headgroup stereoselectivity triage model"
+
+[[belief.nodes]]
+id = "gatekeeper_rotamer_partition"
+kind = "condition"
+label = "CRY1-selective (chi2 < 0) vs CRY2-selective (chi2 > 0) gatekeeper Trp rotamer partition across co-crystals"
+
+[[belief.nodes]]
+id = "cyclic_headgroup_stereoselectivity"
+kind = "condition"
+label = "Consistent cyclic-headgroup epimer potency preference across carbazole connectivity scaffolds"
+
+[[belief.nodes]]
+id = "cellular_circadian_period_potency"
+kind = "quantity"
+label = "Cellular U2OS Per2-dLuc circadian period lengthening potency (pEC50)"
+
+[[belief.claims]]
+subject = "rigid_homology_docking"
+predicate = "depends_on"
+object = "conserved_sequence_implies_rigid_lid"
+tested_by = "S1_naive_lid_equals_pocket_ca_shift"
+
+[[belief.claims]]
+subject = "conformation_gated_selectivity_model"
+predicate = "supersedes"
+object = "rigid_homology_docking"
+status = "published"
+evidence = "Miller et al., Nat. Chem. Biol. 2020 (DOI: 10.1038/s41589-020-0505-1); Miller et al., PNAS 2021 (DOI: 10.1073/pnas.2026191118)"
+
+[[belief.claims]]
+subject = "conformation_gated_selectivity_model"
+predicate = "depends_on"
+object = "gatekeeper_rotamer_partition"
+tested_by = "S4_selective_complexes_follow_gatekeeper_rule"
+
+[[belief.claims]]
+subject = "conformation_gated_selectivity_model"
+predicate = "depends_on"
+object = "cyclic_headgroup_stereoselectivity"
+tested_by = "E1_cyclic_headgroup_epimer_sign_test"
+
+[[belief.claims]]
+subject = "conformation_gated_selectivity_model"
+predicate = "approximates"
+object = "cellular_circadian_period_potency"
+status = "published"
+evidence = "Miller et al., PNAS 2021 (DOI: 10.1073/pnas.2026191118); Miller et al., PNAS 2022 (DOI: 10.1073/pnas.2203936119)"
