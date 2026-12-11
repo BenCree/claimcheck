@@ -1,0 +1,344 @@
+token	kind	key	value	source	resolved
+c:JOSS_DATE	c	JOSS_DATE	11 December 2026	/home/ben/code/claimcheck/papers/claimcheck_foss_joss/context.toml :: date_published 2026-12-11	1
+c:CC_VERSION	c	CC_VERSION	0.1.0	/home/ben/code/claimcheck/pyproject.toml :: [project] version	1
+c:CC_LICENSE	c	CC_LICENSE	MIT	/home/ben/code/claimcheck/pyproject.toml :: [project] license	1
+c:CC_REPO_URL	c	CC_REPO_URL	https://github.com/BenCree/claimcheck	/home/ben/code/claimcheck/.git/config :: remote origin	1
+c:CC_LICENSE	c	CC_LICENSE	MIT	/home/ben/code/claimcheck/pyproject.toml :: [project] license	1
+kn:BM_STDLIB	kn	BM_STDLIB	14 of 14 cases	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+reg:BM_STDLIB	reg	BM_STDLIB	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+v:BM_STDLIB	v	BM_STDLIB	agrees	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+kn:BM_CAL	kn	BM_CAL	12 of 12 cases	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+reg:BM_CAL	reg	BM_CAL	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+v:BM_CAL	v	BM_CAL	agrees	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+est:BM_MULT_SIG	est	BM_MULT_SIG	0.936	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+reg:BM_MULT_SIG	reg	BM_MULT_SIG	0.55 to 0.99	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+v:BM_MULT_SIG	v	BM_MULT_SIG	agrees	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+tp:BM_RET_F1	tp	BM_RET_F1	12	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+fp:BM_RET_F1	fp	BM_RET_F1	3	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+fn:BM_RET_F1	fn	BM_RET_F1	4	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+tn:BM_RET_F1	tn	BM_RET_F1	41	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+est:BM_RET_F1	est	BM_RET_F1	0.774	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+reg:BM_RET_F1	reg	BM_RET_F1	0.5 to 0.98	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+v:BM_RET_F1	v	BM_RET_F1	agrees	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+kn:BM_PSDI	kn	BM_PSDI	23 of 23 records	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+reg:BM_PSDI	reg	BM_PSDI	0.75 to 1	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+v:BM_PSDI	v	BM_PSDI	agrees	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+kn:BM_CONF_K1	kn	BM_CONF_K1	0 of 8 records	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+reg:BM_CONF_K1	reg	BM_CONF_K1	0 to 0.5	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+v:BM_CONF_K1	v	BM_CONF_K1	agrees	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+kn:BM_PROV_K1	kn	BM_PROV_K1	10 of 10 fixtures	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+reg:BM_PROV_K1	reg	BM_PROV_K1	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+v:BM_PROV_K1	v	BM_PROV_K1	agrees	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+kn:BM_PROV_R1	kn	BM_PROV_R1	0 of 8 fixtures	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+reg:BM_PROV_R1	reg	BM_PROV_R1	0 to 0.5	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+v:BM_PROV_R1	v	BM_PROV_R1	agrees	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+est:BM_CRY_S1	est	BM_CRY_S1	1.77 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+reg:BM_CRY_S1	reg	BM_CRY_S1	0 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+v:BM_CRY_S1	v	BM_CRY_S1	refuted	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+kn:BM_CRY_S4	kn	BM_CRY_S4	9 of 9 PDB structures	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+reg:BM_CRY_S4	reg	BM_CRY_S4	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+v:BM_CRY_S4	v	BM_CRY_S4	agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+c:MATH_ZERO	c	MATH_ZERO	0	/home/ben/code/claimcheck/claimcheck/relate.py :: null origin 0	1
+c:PYTHON_MIN	c	PYTHON_MIN	Python >= 3.11	/home/ben/code/claimcheck/pyproject.toml :: requires-python	1
+fullk:BM_STDLIB	fullk	BM_STDLIB	14 of 14 cases (exact 95% CI 0.768 to 1, p = 0.000122; agrees)	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+reg:BM_STDLIB	reg	BM_STDLIB	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+fullk:BM_CAL	fullk	BM_CAL	12 of 12 cases (exact 95% CI 0.735 to 1, p = 0.000488; agrees)	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+reg:BM_CAL	reg	BM_CAL	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+fullk:BM_CAL_RC1	fullk	BM_CAL_RC1	2 of 12 cases (exact 95% CI 0.0209 to 0.484, p = 0.0386; unverifiable)	../claimcheck_benchmark/results/claims.json#BM_CAL_RC1_permuted_verdict_labels_CONTROL	1
+reg:BM_CAL_RC1	reg	BM_CAL_RC1	0.05 to 0.8	../claimcheck_benchmark/results/claims.json#BM_CAL_RC1_permuted_verdict_labels_CONTROL	1
+c:MATH_ONE	c	MATH_ONE	1	/home/ben/code/claimcheck/claimcheck/relate.py :: unit probability bound 1	1
+c:MATH_HALF	c	MATH_HALF	0.5	/home/ben/code/claimcheck/claimcheck/relate.py :: binary indicator cutoff 0.5 and chance AUROC 0.5	1
+n:BM_MULT_SIG	n	BM_MULT_SIG	40 clusters	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+c:FAMILY_SIZE_NULL	c	FAMILY_SIZE_NULL	4	/home/ben/code/claimcheck/papers/claimcheck_benchmark/context.toml :: BM_MULT_N1..N4	1
+c:FAMILY_ALPHA	c	FAMILY_ALPHA	0.05	/home/ben/code/claimcheck/papers/claimcheck_benchmark/context.toml :: claimed_family_alpha = 0.05	1
+full:BM_MULT_N1	full	BM_MULT_N1	0.205 (95% CI -0.146 to 0.498, 40 clusters, p = 0.2, R² = 0.0422; agrees)	../claimcheck_benchmark/results/claims.json#BM_MULT_N1_null_family_feature_1	1
+reg:BM_MULT_N1	reg	BM_MULT_N1	0	../claimcheck_benchmark/results/claims.json#BM_MULT_N1_null_family_feature_1	1
+full:BM_MULT_N2	full	BM_MULT_N2	0.228 (95% CI -0.124 to 0.524, 40 clusters, p = 0.149, R² = 0.0521; agrees)	../claimcheck_benchmark/results/claims.json#BM_MULT_N2_null_family_feature_2	1
+reg:BM_MULT_N2	reg	BM_MULT_N2	0	../claimcheck_benchmark/results/claims.json#BM_MULT_N2_null_family_feature_2	1
+full:BM_MULT_N3	full	BM_MULT_N3	-0.0274 (95% CI -0.335 to 0.318, 40 clusters, p = 0.878, R² = 0.00075; agrees)	../claimcheck_benchmark/results/claims.json#BM_MULT_N3_null_family_feature_3	1
+reg:BM_MULT_N3	reg	BM_MULT_N3	0	../claimcheck_benchmark/results/claims.json#BM_MULT_N3_null_family_feature_3	1
+full:BM_MULT_N4	full	BM_MULT_N4	-0.138 (95% CI -0.418 to 0.173, 40 clusters, p = 0.399, R² = 0.0191; agrees)	../claimcheck_benchmark/results/claims.json#BM_MULT_N4_null_family_feature_4	1
+reg:BM_MULT_N4	reg	BM_MULT_N4	0	../claimcheck_benchmark/results/claims.json#BM_MULT_N4_null_family_feature_4	1
+full:BM_MULT_SIG	full	BM_MULT_SIG	0.936 (95% CI 0.865 to 0.966, 40 clusters, p = 0.0005, R² = 0.876; agrees)	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+reg:BM_MULT_SIG	reg	BM_MULT_SIG	0.55 to 0.99	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+n:BM_RET_F1	n	BM_RET_F1	60 compounds	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+tp:BM_RET_F1	tp	BM_RET_F1	12	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+fp:BM_RET_F1	fp	BM_RET_F1	3	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+fn:BM_RET_F1	fn	BM_RET_F1	4	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+tn:BM_RET_F1	tn	BM_RET_F1	41	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+full:BM_RET_F1	full	BM_RET_F1	0.774 (95% CI 0.583 to 0.923, 60 compounds; agrees)	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+reg:BM_RET_F1	reg	BM_RET_F1	0.5 to 0.98	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+full:BM_RET_REC	full	BM_RET_REC	0.75 (95% CI 0.5 to 0.941, 60 compounds; agrees)	../claimcheck_benchmark/results/claims.json#BM_RET_REC_P3_shortlist_recall	1
+reg:BM_RET_REC	reg	BM_RET_REC	0.45 to 0.98	../claimcheck_benchmark/results/claims.json#BM_RET_REC_P3_shortlist_recall	1
+c:MATH_ONE	c	MATH_ONE	1	/home/ben/code/claimcheck/claimcheck/relate.py :: unit probability bound 1	1
+full:BM_RET_PREC	full	BM_RET_PREC	0.8 (95% CI 0.579 to 1, 60 compounds; unverifiable)	../claimcheck_benchmark/results/claims.json#BM_RET_PREC_P2_shortlist_precision	1
+reg:BM_RET_PREC	reg	BM_RET_PREC	0.5 to 0.99	../claimcheck_benchmark/results/claims.json#BM_RET_PREC_P2_shortlist_precision	1
+full:BM_RET_KA1	full	BM_RET_KA1	1 (95% CI 1 to 1, 60 compounds; agrees)	../claimcheck_benchmark/results/claims.json#BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER	1
+reg:BM_RET_KA1	reg	BM_RET_KA1	0.99 to 1	../claimcheck_benchmark/results/claims.json#BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER	1
+full:BM_RET_RC1	full	BM_RET_RC1	0.194 (95% CI 0 to 0.387, 60 compounds; agrees)	../claimcheck_benchmark/results/claims.json#BM_RET_RC1_random_shortlist_f1_CONTROL	1
+reg:BM_RET_RC1	reg	BM_RET_RC1	0 to 0.55	../claimcheck_benchmark/results/claims.json#BM_RET_RC1_random_shortlist_f1_CONTROL	1
+c:MATH_ZERO	c	MATH_ZERO	0	/home/ben/code/claimcheck/claimcheck/relate.py :: null origin 0	1
+c:PSDI_SHACL_KB	c	PSDI_SHACL_KB	68 kB	/home/ben/code/claimcheck/pyproject.toml :: 68 kB of vendored SHACL	1
+kn:BM_PSDI	kn	BM_PSDI	23 of 23 records	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+fullk:BM_PSDI	fullk	BM_PSDI	23 of 23 records (exact 95% CI 0.852 to 1, p = 2.38e-07; agrees)	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+reg:BM_PSDI	reg	BM_PSDI	0.75 to 1	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+c:MATH_ZERO	c	MATH_ZERO	0	/home/ben/code/claimcheck/claimcheck/relate.py :: null origin 0	1
+c:PSDI_EXEMPT_COUNT	c	PSDI_EXEMPT_COUNT	3	/home/ben/code/claimcheck/claimcheck/psdi.py :: EXEMPT dictionary	1
+c:ROCRATE_VER	c	ROCRATE_VER	1.1	/home/ben/code/claimcheck/claimcheck/rocrate.py :: RO_CRATE_VERSION = 1.1	1
+fullk:BM_CONF	fullk	BM_CONF	7 of 8 records (exact 95% CI 0.473 to 0.997, p = 0.0703; unverifiable)	../claimcheck_benchmark/results/claims.json#BM_CONF_P1_published_formats_validate_and_read_back	1
+reg:BM_CONF	reg	BM_CONF	0.5 to 1	../claimcheck_benchmark/results/claims.json#BM_CONF_P1_published_formats_validate_and_read_back	1
+fullk:BM_CONF_K1	fullk	BM_CONF_K1	0 of 8 records (exact 95% CI 0 to 0.369, p = 0.00781; agrees)	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+reg:BM_CONF_K1	reg	BM_CONF_K1	0 to 0.5	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+c:GRADE_RUNGS	c	GRADE_RUNGS	5	/home/ben/code/claimcheck/claimcheck/grading.py :: GRADES tuple	1
+fullk:BM_PROV_K1	fullk	BM_PROV_K1	10 of 10 fixtures (exact 95% CI 0.692 to 1, p = 0.00195; agrees)	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+reg:BM_PROV_K1	reg	BM_PROV_K1	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+fullk:BM_PROV_R1	fullk	BM_PROV_R1	0 of 8 fixtures (exact 95% CI 0 to 0.369, p = 0.00781; agrees)	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+reg:BM_PROV_R1	reg	BM_PROV_R1	0 to 0.5	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+c:CRY_SEQ_ID_POCKET	c	CRY_SEQ_ID_POCKET	94.1%	/home/ben/code/claimcheck/tutorials/T005_cryptochrome_isoform_selectivity/context.toml :: 16/17 FAD-pocket residues	1
+c:CRY_POCKET_SITES	c	CRY_POCKET_SITES	17	/home/ben/code/claimcheck/tutorials/data/cryptochrome_pocket_vs_lid_7d0m_7d0n.csv :: fad_pocket count	1
+c:CRY_SEQ_ID_LID	c	CRY_SEQ_ID_LID	100%	/home/ben/code/claimcheck/tutorials/T005_cryptochrome_isoform_selectivity/context.toml :: 8/8 FFQQFFHC lid-loop residues	1
+c:CRY_LID_SITES	c	CRY_LID_SITES	8	/home/ben/code/claimcheck/tutorials/data/cryptochrome_pocket_vs_lid_7d0m_7d0n.csv :: lid_loop count	1
+full:BM_CRY_S1	full	BM_CRY_S1	1.77 Å (95% CI 1.16 to 2.31, 25 sites; refuted)	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+reg:BM_CRY_S1	reg	BM_CRY_S1	0 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+full:BM_CRY_S2	full	BM_CRY_S2	3.72 Å (95% CI 1.85 to 5.8, 25 sites; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+reg:BM_CRY_S2	reg	BM_CRY_S2	1.5 to 10 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+c:CRY_TRANS_SHIFT	c	CRY_TRANS_SHIFT	+2.0 Å	/home/ben/code/claimcheck/papers/claimcheck_benchmark/context.toml :: +2.0 A translation offset	1
+full:BM_CRY_KA1	full	BM_CRY_KA1	3.34 Å (95% CI 2.98 to 3.72, 25 sites; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER	1
+reg:BM_CRY_KA1	reg	BM_CRY_KA1	2.5 to 4.5 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER	1
+fullk:BM_CRY_S4	fullk	BM_CRY_S4	9 of 9 PDB structures (exact 95% CI 0.664 to 1, p = 0.00391; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+reg:BM_CRY_S4	reg	BM_CRY_S4	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+v:BM_CRY_S4	v	BM_CRY_S4	agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+c:MATH_ZERO	c	MATH_ZERO	0	/home/ben/code/claimcheck/claimcheck/relate.py :: null origin 0	1
+c:CRY_SAR_ROWS	c	CRY_SAR_ROWS	247	/home/ben/code/claimcheck/tutorials/data/cryptochrome_chembl4257306_sar.csv :: uncensored '=' rows	1
+full:BM_CRY_C1	full	BM_CRY_C1	-0.0306 pEC50 (95% CI -0.27 to 0.178, 38 clusters; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_C1_difluorocarbazole_potency_null	1
+reg:BM_CRY_C1	reg	BM_CRY_C1	0 pEC50	../claimcheck_benchmark/results/claims.json#BM_CRY_C1_difluorocarbazole_potency_null	1
+c:CRY_HIT_CUTOFF	c	CRY_HIT_CUTOFF	200 nM	/home/ben/code/claimcheck/tutorials/T005_cryptochrome_isoform_selectivity/context.toml :: EC50 <= 200 nM	1
+full:BM_CRY_C4	full	BM_CRY_C4	0.15 (95% CI 0.0678 to 0.247, 38 clusters, p = 0.0005; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff	1
+reg:BM_CRY_C4	reg	BM_CRY_C4	-0.35 to 0.35	../claimcheck_benchmark/results/claims.json#BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff	1
+fullk:BM_CRY_E1	fullk	BM_CRY_E1	13 of 13 blocks (95% CI 1 to 1, p = 0.000244; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_E1_cyclic_headgroup_epimer_sign_test	1
+reg:BM_CRY_E1	reg	BM_CRY_E1	0.65 to 1	../claimcheck_benchmark/results/claims.json#BM_CRY_E1_cyclic_headgroup_epimer_sign_test	1
+full:BM_CRY_A1	full	BM_CRY_A1	1.73 pEC50 (95% CI 1.14 to 2.3, 9 compounds; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_A1_per2_period_exceeds_flag3_stabilization	1
+reg:BM_CRY_A1	reg	BM_CRY_A1	0.8 to 3 pEC50	../claimcheck_benchmark/results/claims.json#BM_CRY_A1_per2_period_exceeds_flag3_stabilization	1
+full:BM_CRY_KA2	full	BM_CRY_KA2	1 (95% CI 1 to 1, 38 clusters, p = 0.0005, R² = 1; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER	1
+reg:BM_CRY_KA2	reg	BM_CRY_KA2	1	../claimcheck_benchmark/results/claims.json#BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER	1
+full:BM_CRY_KA3	full	BM_CRY_KA3	0 (95% CI 0 to 0, 38 clusters, p = 1; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER	1
+reg:BM_CRY_KA3	reg	BM_CRY_KA3	0	../claimcheck_benchmark/results/claims.json#BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER	1
+full:BM_CRY_RC1	full	BM_CRY_RC1	0.0148 (95% CI -0.14 to 0.137, 38 clusters, p = 0.893, R² = 0.000218; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_RC1_shuffled_pec50_spearman_CONTROL	1
+reg:BM_CRY_RC1	reg	BM_CRY_RC1	0	../claimcheck_benchmark/results/claims.json#BM_CRY_RC1_shuffled_pec50_spearman_CONTROL	1
+full:BM_CRY_RC2	full	BM_CRY_RC2	0.512 (95% CI 0.45 to 0.575, 38 clusters, p = 0.864; agrees)	../claimcheck_benchmark/results/claims.json#BM_CRY_RC2_random_score_roc_auc_CONTROL	1
+reg:BM_CRY_RC2	reg	BM_CRY_RC2	0.5	../claimcheck_benchmark/results/claims.json#BM_CRY_RC2_random_score_roc_auc_CONTROL	1
+c:CHI2_GROUP_CUTOFF	c	CHI2_GROUP_CUTOFF	35	/home/ben/code/claimcheck/docs/RULES.md :: chi2 below 35 groups, bootstrap at 35 or more	1
+c:MIN_UNITS_BOOT	c	MIN_UNITS_BOOT	3	/home/ben/code/claimcheck/claimcheck/relate.py :: len(by_cluster) < 3 guard	1
+c:CHI2_GROUP_CUTOFF	c	CHI2_GROUP_CUTOFF	35	/home/ben/code/claimcheck/docs/RULES.md :: chi2 below 35 groups, bootstrap at 35 or more	1
+kn:BM_CONF	kn	BM_CONF	7 of 8 records	../claimcheck_benchmark/results/claims.json#BM_CONF_P1_published_formats_validate_and_read_back	1
+c:MTIME_SLACK_SEC	c	MTIME_SLACK_SEC	1.0 s	/home/ben/code/claimcheck/claimcheck/grading.py :: MTIME_SLACK = 1.0	1
+kn:BM_STDLIB	kn	BM_STDLIB	14 of 14 cases	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+reg:BM_STDLIB	reg	BM_STDLIB	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+v:BM_STDLIB	v	BM_STDLIB	agrees	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+kn:BM_CAL	kn	BM_CAL	12 of 12 cases	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+reg:BM_CAL	reg	BM_CAL	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+v:BM_CAL	v	BM_CAL	agrees	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+est:BM_MULT_SIG	est	BM_MULT_SIG	0.936	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+reg:BM_MULT_SIG	reg	BM_MULT_SIG	0.55 to 0.99	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+v:BM_MULT_SIG	v	BM_MULT_SIG	agrees	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+est:BM_RET_F1	est	BM_RET_F1	0.774	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+reg:BM_RET_F1	reg	BM_RET_F1	0.5 to 0.98	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+v:BM_RET_F1	v	BM_RET_F1	agrees	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+kn:BM_PSDI	kn	BM_PSDI	23 of 23 records	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+reg:BM_PSDI	reg	BM_PSDI	0.75 to 1	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+v:BM_PSDI	v	BM_PSDI	agrees	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+kn:BM_PROV_K1	kn	BM_PROV_K1	10 of 10 fixtures	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+reg:BM_PROV_K1	reg	BM_PROV_K1	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+v:BM_PROV_K1	v	BM_PROV_K1	agrees	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+est:BM_CRY_S2	est	BM_CRY_S2	3.72 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+reg:BM_CRY_S2	reg	BM_CRY_S2	1.5 to 10 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+v:BM_CRY_S2	v	BM_CRY_S2	agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+kn:BM_CRY_S4	kn	BM_CRY_S4	9 of 9 PDB structures	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+reg:BM_CRY_S4	reg	BM_CRY_S4	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+v:BM_CRY_S4	v	BM_CRY_S4	agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+c:N_BOOT_DEFAULT	c	N_BOOT_DEFAULT	2,000	/home/ben/code/claimcheck/claimcheck/relate.py :: N_BOOT = 2000	1
+c:RNG_SEED_DEFAULT	c	RNG_SEED_DEFAULT	20260815	/home/ben/code/claimcheck/claimcheck/relate.py :: SEED = 20260815	1
+c:CI_PCT	c	CI_PCT	95%	/home/ben/code/claimcheck/docs/RULES.md :: 95% confidence interval standard	1
+c:MAX_CI_WIDTH_DEFAULT	c	MAX_CI_WIDTH_DEFAULT	1.0	/home/ben/code/claimcheck/claimcheck/relate.py :: MAX_INFORMATIVE_WIDTH = 1.0	1
+c:MIN_UNITS_BOOT	c	MIN_UNITS_BOOT	3	/home/ben/code/claimcheck/claimcheck/relate.py :: len(by_cluster) < 3 guard	1
+c:CHI2_GROUP_CUTOFF	c	CHI2_GROUP_CUTOFF	35	/home/ben/code/claimcheck/docs/RULES.md :: chi2 below 35 groups, bootstrap at 35 or more	1
+c:MATH_HALF	c	MATH_HALF	0.5	/home/ben/code/claimcheck/claimcheck/relate.py :: binary indicator cutoff 0.5 and chance AUROC 0.5	1
+c:MATH_TWO	c	MATH_TWO	2	/home/ben/code/claimcheck/claimcheck/relate.py :: F1 harmonic factor 2	1
+c:MATH_TWO	c	MATH_TWO	2	/home/ben/code/claimcheck/claimcheck/relate.py :: F1 harmonic factor 2	1
+c:N_BOOT_DEFAULT	c	N_BOOT_DEFAULT	2,000	/home/ben/code/claimcheck/claimcheck/relate.py :: N_BOOT = 2000	1
+c:PERM_TIE_TOL	c	PERM_TIE_TOL	1e-12	/home/ben/code/claimcheck/claimcheck/relate.py :: PERMUTATION_TIE_TOL = 1e-12	1
+c:MATH_ONE	c	MATH_ONE	1	/home/ben/code/claimcheck/claimcheck/relate.py :: unit probability bound 1	1
+c:MATH_ONE	c	MATH_ONE	1	/home/ben/code/claimcheck/claimcheck/relate.py :: unit probability bound 1	1
+c:VOCAB_STATUSES	c	VOCAB_STATUSES	7	/home/ben/code/claimcheck/claimcheck/vocabulary.py :: STATUSES	1
+c:VOCAB_PREDICATES	c	VOCAB_PREDICATES	13	/home/ben/code/claimcheck/claimcheck/vocabulary.py :: PREDICATES	1
+c:VOCAB_NODE_KINDS	c	VOCAB_NODE_KINDS	7	/home/ben/code/claimcheck/claimcheck/vocabulary.py :: NODE_KINDS	1
+c:CROISSANT_VER	c	CROISSANT_VER	1.1	/home/ben/code/claimcheck/claimcheck/croissant.py :: Croissant 1.1 specification	1
+c:ROCRATE_VER	c	ROCRATE_VER	1.1	/home/ben/code/claimcheck/claimcheck/rocrate.py :: RO_CRATE_VERSION = 1.1	1
+c:CC_VERSION	c	CC_VERSION	0.1.0	/home/ben/code/claimcheck/pyproject.toml :: [project] version	1
+c:CC_LICENSE	c	CC_LICENSE	MIT	/home/ben/code/claimcheck/pyproject.toml :: [project] license	1
+c:MATH_ZERO	c	MATH_ZERO	0	/home/ben/code/claimcheck/claimcheck/relate.py :: null origin 0	1
+c:GRADE_RUNGS	c	GRADE_RUNGS	5	/home/ben/code/claimcheck/claimcheck/grading.py :: GRADES tuple	1
+c:CI_PCT	c	CI_PCT	95%	/home/ben/code/claimcheck/docs/RULES.md :: 95% confidence interval standard	1
+n:BM_STDLIB	n	BM_STDLIB	14 cases	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+cell:BM_STDLIB	cell	BM_STDLIB	14 of 14 [0.768, 1, p = 0.000122] agrees	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+reg:BM_STDLIB	reg	BM_STDLIB	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+n:BM_CAL	n	BM_CAL	12 cases	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+cell:BM_CAL	cell	BM_CAL	12 of 12 [0.735, 1, p = 0.000488] agrees	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+reg:BM_CAL	reg	BM_CAL	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+n:BM_CAL_RC1	n	BM_CAL_RC1	12 cases	../claimcheck_benchmark/results/claims.json#BM_CAL_RC1_permuted_verdict_labels_CONTROL	1
+cell:BM_CAL_RC1	cell	BM_CAL_RC1	2 of 12 [0.0209, 0.484, p = 0.0386] unverifiable	../claimcheck_benchmark/results/claims.json#BM_CAL_RC1_permuted_verdict_labels_CONTROL	1
+reg:BM_CAL_RC1	reg	BM_CAL_RC1	0.05 to 0.8	../claimcheck_benchmark/results/claims.json#BM_CAL_RC1_permuted_verdict_labels_CONTROL	1
+n:BM_MULT_N1	n	BM_MULT_N1	40 clusters	../claimcheck_benchmark/results/claims.json#BM_MULT_N1_null_family_feature_1	1
+cell:BM_MULT_N1	cell	BM_MULT_N1	0.205 [-0.146, 0.498, p = 0.2] agrees	../claimcheck_benchmark/results/claims.json#BM_MULT_N1_null_family_feature_1	1
+reg:BM_MULT_N1	reg	BM_MULT_N1	0	../claimcheck_benchmark/results/claims.json#BM_MULT_N1_null_family_feature_1	1
+n:BM_MULT_N2	n	BM_MULT_N2	40 clusters	../claimcheck_benchmark/results/claims.json#BM_MULT_N2_null_family_feature_2	1
+cell:BM_MULT_N2	cell	BM_MULT_N2	0.228 [-0.124, 0.524, p = 0.149] agrees	../claimcheck_benchmark/results/claims.json#BM_MULT_N2_null_family_feature_2	1
+reg:BM_MULT_N2	reg	BM_MULT_N2	0	../claimcheck_benchmark/results/claims.json#BM_MULT_N2_null_family_feature_2	1
+n:BM_MULT_N3	n	BM_MULT_N3	40 clusters	../claimcheck_benchmark/results/claims.json#BM_MULT_N3_null_family_feature_3	1
+cell:BM_MULT_N3	cell	BM_MULT_N3	-0.0274 [-0.335, 0.318, p = 0.878] agrees	../claimcheck_benchmark/results/claims.json#BM_MULT_N3_null_family_feature_3	1
+reg:BM_MULT_N3	reg	BM_MULT_N3	0	../claimcheck_benchmark/results/claims.json#BM_MULT_N3_null_family_feature_3	1
+n:BM_MULT_N4	n	BM_MULT_N4	40 clusters	../claimcheck_benchmark/results/claims.json#BM_MULT_N4_null_family_feature_4	1
+cell:BM_MULT_N4	cell	BM_MULT_N4	-0.138 [-0.418, 0.173, p = 0.399] agrees	../claimcheck_benchmark/results/claims.json#BM_MULT_N4_null_family_feature_4	1
+reg:BM_MULT_N4	reg	BM_MULT_N4	0	../claimcheck_benchmark/results/claims.json#BM_MULT_N4_null_family_feature_4	1
+n:BM_MULT_SIG	n	BM_MULT_SIG	40 clusters	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+cell:BM_MULT_SIG	cell	BM_MULT_SIG	0.936 [0.865, 0.966, p = 0.0005] agrees	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+reg:BM_MULT_SIG	reg	BM_MULT_SIG	0.55 to 0.99	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+n:BM_RET_F1	n	BM_RET_F1	60 compounds	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+cell:BM_RET_F1	cell	BM_RET_F1	0.774 [0.583, 0.923] agrees	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+reg:BM_RET_F1	reg	BM_RET_F1	0.5 to 0.98	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+n:BM_RET_PREC	n	BM_RET_PREC	60 compounds	../claimcheck_benchmark/results/claims.json#BM_RET_PREC_P2_shortlist_precision	1
+cell:BM_RET_PREC	cell	BM_RET_PREC	0.8 [0.579, 1] unverifiable	../claimcheck_benchmark/results/claims.json#BM_RET_PREC_P2_shortlist_precision	1
+reg:BM_RET_PREC	reg	BM_RET_PREC	0.5 to 0.99	../claimcheck_benchmark/results/claims.json#BM_RET_PREC_P2_shortlist_precision	1
+n:BM_RET_REC	n	BM_RET_REC	60 compounds	../claimcheck_benchmark/results/claims.json#BM_RET_REC_P3_shortlist_recall	1
+cell:BM_RET_REC	cell	BM_RET_REC	0.75 [0.5, 0.941] agrees	../claimcheck_benchmark/results/claims.json#BM_RET_REC_P3_shortlist_recall	1
+reg:BM_RET_REC	reg	BM_RET_REC	0.45 to 0.98	../claimcheck_benchmark/results/claims.json#BM_RET_REC_P3_shortlist_recall	1
+n:BM_RET_KA1	n	BM_RET_KA1	60 compounds	../claimcheck_benchmark/results/claims.json#BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER	1
+cell:BM_RET_KA1	cell	BM_RET_KA1	1 [1, 1] agrees	../claimcheck_benchmark/results/claims.json#BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER	1
+reg:BM_RET_KA1	reg	BM_RET_KA1	0.99 to 1	../claimcheck_benchmark/results/claims.json#BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER	1
+n:BM_RET_RC1	n	BM_RET_RC1	60 compounds	../claimcheck_benchmark/results/claims.json#BM_RET_RC1_random_shortlist_f1_CONTROL	1
+cell:BM_RET_RC1	cell	BM_RET_RC1	0.194 [0, 0.387] agrees	../claimcheck_benchmark/results/claims.json#BM_RET_RC1_random_shortlist_f1_CONTROL	1
+reg:BM_RET_RC1	reg	BM_RET_RC1	0 to 0.55	../claimcheck_benchmark/results/claims.json#BM_RET_RC1_random_shortlist_f1_CONTROL	1
+c:CI_PCT	c	CI_PCT	95%	/home/ben/code/claimcheck/docs/RULES.md :: 95% confidence interval standard	1
+n:BM_PSDI	n	BM_PSDI	23 records	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+cell:BM_PSDI	cell	BM_PSDI	23 of 23 [0.852, 1, p = 2.38e-07] agrees	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+reg:BM_PSDI	reg	BM_PSDI	0.75 to 1	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+n:BM_CONF	n	BM_CONF	8 records	../claimcheck_benchmark/results/claims.json#BM_CONF_P1_published_formats_validate_and_read_back	1
+cell:BM_CONF	cell	BM_CONF	7 of 8 [0.473, 0.997, p = 0.0703] unverifiable	../claimcheck_benchmark/results/claims.json#BM_CONF_P1_published_formats_validate_and_read_back	1
+reg:BM_CONF	reg	BM_CONF	0.5 to 1	../claimcheck_benchmark/results/claims.json#BM_CONF_P1_published_formats_validate_and_read_back	1
+n:BM_CONF_K1	n	BM_CONF_K1	8 records	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+cell:BM_CONF_K1	cell	BM_CONF_K1	0 of 8 [0, 0.369, p = 0.00781] agrees	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+reg:BM_CONF_K1	reg	BM_CONF_K1	0 to 0.5	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+n:BM_PROV_K1	n	BM_PROV_K1	10 fixtures	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+cell:BM_PROV_K1	cell	BM_PROV_K1	10 of 10 [0.692, 1, p = 0.00195] agrees	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+reg:BM_PROV_K1	reg	BM_PROV_K1	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+n:BM_PROV_R1	n	BM_PROV_R1	8 fixtures	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+cell:BM_PROV_R1	cell	BM_PROV_R1	0 of 8 [0, 0.369, p = 0.00781] agrees	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+reg:BM_PROV_R1	reg	BM_PROV_R1	0 to 0.5	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+c:CI_PCT	c	CI_PCT	95%	/home/ben/code/claimcheck/docs/RULES.md :: 95% confidence interval standard	1
+n:BM_CRY_S1	n	BM_CRY_S1	25 sites	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+cell:BM_CRY_S1	cell	BM_CRY_S1	1.77 Å [1.16, 2.31] refuted	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+reg:BM_CRY_S1	reg	BM_CRY_S1	0 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+n:BM_CRY_S2	n	BM_CRY_S2	25 sites	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+cell:BM_CRY_S2	cell	BM_CRY_S2	3.72 Å [1.85, 5.8] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+reg:BM_CRY_S2	reg	BM_CRY_S2	1.5 to 10 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+n:BM_CRY_S4	n	BM_CRY_S4	9 PDB structures	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+cell:BM_CRY_S4	cell	BM_CRY_S4	9 of 9 [0.664, 1, p = 0.00391] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+reg:BM_CRY_S4	reg	BM_CRY_S4	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+c:CRY_TRANS_SHIFT	c	CRY_TRANS_SHIFT	+2.0 Å	/home/ben/code/claimcheck/papers/claimcheck_benchmark/context.toml :: +2.0 A translation offset	1
+n:BM_CRY_KA1	n	BM_CRY_KA1	25 sites	../claimcheck_benchmark/results/claims.json#BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER	1
+cell:BM_CRY_KA1	cell	BM_CRY_KA1	3.34 Å [2.98, 3.72] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER	1
+reg:BM_CRY_KA1	reg	BM_CRY_KA1	2.5 to 4.5 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER	1
+n:BM_CRY_C1	n	BM_CRY_C1	38 clusters	../claimcheck_benchmark/results/claims.json#BM_CRY_C1_difluorocarbazole_potency_null	1
+cell:BM_CRY_C1	cell	BM_CRY_C1	-0.0306 pEC50 [-0.27, 0.178] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_C1_difluorocarbazole_potency_null	1
+reg:BM_CRY_C1	reg	BM_CRY_C1	0 pEC50	../claimcheck_benchmark/results/claims.json#BM_CRY_C1_difluorocarbazole_potency_null	1
+n:BM_CRY_C4	n	BM_CRY_C4	38 clusters	../claimcheck_benchmark/results/claims.json#BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff	1
+cell:BM_CRY_C4	cell	BM_CRY_C4	0.15 [0.0678, 0.247, p = 0.0005] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff	1
+reg:BM_CRY_C4	reg	BM_CRY_C4	-0.35 to 0.35	../claimcheck_benchmark/results/claims.json#BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff	1
+n:BM_CRY_E1	n	BM_CRY_E1	13 blocks	../claimcheck_benchmark/results/claims.json#BM_CRY_E1_cyclic_headgroup_epimer_sign_test	1
+cell:BM_CRY_E1	cell	BM_CRY_E1	13 of 13 [1, 1, p = 0.000244] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_E1_cyclic_headgroup_epimer_sign_test	1
+reg:BM_CRY_E1	reg	BM_CRY_E1	0.65 to 1	../claimcheck_benchmark/results/claims.json#BM_CRY_E1_cyclic_headgroup_epimer_sign_test	1
+n:BM_CRY_A1	n	BM_CRY_A1	9 compounds	../claimcheck_benchmark/results/claims.json#BM_CRY_A1_per2_period_exceeds_flag3_stabilization	1
+cell:BM_CRY_A1	cell	BM_CRY_A1	1.73 pEC50 [1.14, 2.3] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_A1_per2_period_exceeds_flag3_stabilization	1
+reg:BM_CRY_A1	reg	BM_CRY_A1	0.8 to 3 pEC50	../claimcheck_benchmark/results/claims.json#BM_CRY_A1_per2_period_exceeds_flag3_stabilization	1
+n:BM_CRY_KA2	n	BM_CRY_KA2	38 clusters	../claimcheck_benchmark/results/claims.json#BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER	1
+cell:BM_CRY_KA2	cell	BM_CRY_KA2	1 [1, 1, p = 0.0005] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER	1
+reg:BM_CRY_KA2	reg	BM_CRY_KA2	1	../claimcheck_benchmark/results/claims.json#BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER	1
+n:BM_CRY_KA3	n	BM_CRY_KA3	38 clusters	../claimcheck_benchmark/results/claims.json#BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER	1
+cell:BM_CRY_KA3	cell	BM_CRY_KA3	0 [0, 0, p = 1] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER	1
+reg:BM_CRY_KA3	reg	BM_CRY_KA3	0	../claimcheck_benchmark/results/claims.json#BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER	1
+n:BM_CRY_RC1	n	BM_CRY_RC1	38 clusters	../claimcheck_benchmark/results/claims.json#BM_CRY_RC1_shuffled_pec50_spearman_CONTROL	1
+cell:BM_CRY_RC1	cell	BM_CRY_RC1	0.0148 [-0.14, 0.137, p = 0.893] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_RC1_shuffled_pec50_spearman_CONTROL	1
+reg:BM_CRY_RC1	reg	BM_CRY_RC1	0	../claimcheck_benchmark/results/claims.json#BM_CRY_RC1_shuffled_pec50_spearman_CONTROL	1
+n:BM_CRY_RC2	n	BM_CRY_RC2	38 clusters	../claimcheck_benchmark/results/claims.json#BM_CRY_RC2_random_score_roc_auc_CONTROL	1
+cell:BM_CRY_RC2	cell	BM_CRY_RC2	0.512 [0.45, 0.575, p = 0.864] agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_RC2_random_score_roc_auc_CONTROL	1
+reg:BM_CRY_RC2	reg	BM_CRY_RC2	0.5	../claimcheck_benchmark/results/claims.json#BM_CRY_RC2_random_score_roc_auc_CONTROL	1
+c:CC_LICENSE	c	CC_LICENSE	MIT	/home/ben/code/claimcheck/pyproject.toml :: [project] license	1
+c:CC_REPO_URL	c	CC_REPO_URL	https://github.com/BenCree/claimcheck	/home/ben/code/claimcheck/.git/config :: remote origin	1
+n:BM_MULT_SIG	n	BM_MULT_SIG	40 clusters	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+c:N_BOOT_DEFAULT	c	N_BOOT_DEFAULT	2,000	/home/ben/code/claimcheck/claimcheck/relate.py :: N_BOOT = 2000	1
+c:FAMILY_SIZE_NULL	c	FAMILY_SIZE_NULL	4	/home/ben/code/claimcheck/papers/claimcheck_benchmark/context.toml :: BM_MULT_N1..N4	1
+v:BM_MULT_N1	v	BM_MULT_N1	agrees	../claimcheck_benchmark/results/claims.json#BM_MULT_N1_null_family_feature_1	1
+reg:BM_MULT_N1	reg	BM_MULT_N1	0	../claimcheck_benchmark/results/claims.json#BM_MULT_N1_null_family_feature_1	1
+est:BM_MULT_SIG	est	BM_MULT_SIG	0.936	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+reg:BM_MULT_SIG	reg	BM_MULT_SIG	0.55 to 0.99	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+v:BM_MULT_SIG	v	BM_MULT_SIG	agrees	../claimcheck_benchmark/results/claims.json#BM_MULT_SIG_P1_planted_signal_rank_recovery	1
+c:CI_PCT	c	CI_PCT	95%	/home/ben/code/claimcheck/docs/RULES.md :: 95% confidence interval standard	1
+n:BM_RET_F1	n	BM_RET_F1	60 compounds	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+tp:BM_RET_F1	tp	BM_RET_F1	12	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+fp:BM_RET_F1	fp	BM_RET_F1	3	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+fn:BM_RET_F1	fn	BM_RET_F1	4	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+tn:BM_RET_F1	tn	BM_RET_F1	41	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+est:BM_RET_F1	est	BM_RET_F1	0.774	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+reg:BM_RET_F1	reg	BM_RET_F1	0.5 to 0.98	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+v:BM_RET_F1	v	BM_RET_F1	agrees	../claimcheck_benchmark/results/claims.json#BM_RET_F1_P1_shortlist_f1_with_confusion_counts	1
+est:BM_RET_REC	est	BM_RET_REC	0.75	../claimcheck_benchmark/results/claims.json#BM_RET_REC_P3_shortlist_recall	1
+reg:BM_RET_REC	reg	BM_RET_REC	0.45 to 0.98	../claimcheck_benchmark/results/claims.json#BM_RET_REC_P3_shortlist_recall	1
+v:BM_RET_REC	v	BM_RET_REC	agrees	../claimcheck_benchmark/results/claims.json#BM_RET_REC_P3_shortlist_recall	1
+est:BM_RET_KA1	est	BM_RET_KA1	1	../claimcheck_benchmark/results/claims.json#BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER	1
+reg:BM_RET_KA1	reg	BM_RET_KA1	0.99 to 1	../claimcheck_benchmark/results/claims.json#BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER	1
+v:BM_RET_KA1	v	BM_RET_KA1	agrees	../claimcheck_benchmark/results/claims.json#BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER	1
+est:BM_RET_RC1	est	BM_RET_RC1	0.194	../claimcheck_benchmark/results/claims.json#BM_RET_RC1_random_shortlist_f1_CONTROL	1
+reg:BM_RET_RC1	reg	BM_RET_RC1	0 to 0.55	../claimcheck_benchmark/results/claims.json#BM_RET_RC1_random_shortlist_f1_CONTROL	1
+v:BM_RET_RC1	v	BM_RET_RC1	agrees	../claimcheck_benchmark/results/claims.json#BM_RET_RC1_random_shortlist_f1_CONTROL	1
+c:CI_PCT	c	CI_PCT	95%	/home/ben/code/claimcheck/docs/RULES.md :: 95% confidence interval standard	1
+kn:BM_STDLIB	kn	BM_STDLIB	14 of 14 cases	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+reg:BM_STDLIB	reg	BM_STDLIB	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+v:BM_STDLIB	v	BM_STDLIB	agrees	../claimcheck_benchmark/results/claims.json#BM_STDLIB_P1_core_modules_run_without_third_party_imports	1
+kn:BM_CAL	kn	BM_CAL	12 of 12 cases	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+reg:BM_CAL	reg	BM_CAL	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+v:BM_CAL	v	BM_CAL	agrees	../claimcheck_benchmark/results/claims.json#BM_CAL_P1_three_valued_interval_calibration_accuracy	1
+kn:BM_PSDI	kn	BM_PSDI	23 of 23 records	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+reg:BM_PSDI	reg	BM_PSDI	0.75 to 1	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+v:BM_PSDI	v	BM_PSDI	agrees	../claimcheck_benchmark/results/claims.json#BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved	1
+kn:BM_CONF	kn	BM_CONF	7 of 8 records	../claimcheck_benchmark/results/claims.json#BM_CONF_P1_published_formats_validate_and_read_back	1
+reg:BM_CONF	reg	BM_CONF	0.5 to 1	../claimcheck_benchmark/results/claims.json#BM_CONF_P1_published_formats_validate_and_read_back	1
+v:BM_CONF	v	BM_CONF	unverifiable	../claimcheck_benchmark/results/claims.json#BM_CONF_P1_published_formats_validate_and_read_back	1
+kn:BM_CONF_K1	kn	BM_CONF_K1	0 of 8 records	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+reg:BM_CONF_K1	reg	BM_CONF_K1	0 to 0.5	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+v:BM_CONF_K1	v	BM_CONF_K1	agrees	../claimcheck_benchmark/results/claims.json#BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER	1
+kn:BM_PROV_K1	kn	BM_PROV_K1	10 of 10 fixtures	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+reg:BM_PROV_K1	reg	BM_PROV_K1	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+v:BM_PROV_K1	v	BM_PROV_K1	agrees	../claimcheck_benchmark/results/claims.json#BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER	1
+kn:BM_PROV_R1	kn	BM_PROV_R1	0 of 8 fixtures	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+reg:BM_PROV_R1	reg	BM_PROV_R1	0 to 0.5	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+v:BM_PROV_R1	v	BM_PROV_R1	agrees	../claimcheck_benchmark/results/claims.json#BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL	1
+n:BM_CRY_S1	n	BM_CRY_S1	25 sites	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+c:CRY_POCKET_SITES	c	CRY_POCKET_SITES	17	/home/ben/code/claimcheck/tutorials/data/cryptochrome_pocket_vs_lid_7d0m_7d0n.csv :: fad_pocket count	1
+c:CRY_LID_SITES	c	CRY_LID_SITES	8	/home/ben/code/claimcheck/tutorials/data/cryptochrome_pocket_vs_lid_7d0m_7d0n.csv :: lid_loop count	1
+est:BM_CRY_S1	est	BM_CRY_S1	1.77 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+reg:BM_CRY_S1	reg	BM_CRY_S1	0 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+v:BM_CRY_S1	v	BM_CRY_S1	refuted	../claimcheck_benchmark/results/claims.json#BM_CRY_S1_naive_lid_equals_pocket_ca_shift	1
+est:BM_CRY_S2	est	BM_CRY_S2	3.72 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+reg:BM_CRY_S2	reg	BM_CRY_S2	1.5 to 10 Å	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+v:BM_CRY_S2	v	BM_CRY_S2	agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1
+n:BM_CRY_S4	n	BM_CRY_S4	9 PDB structures	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+c:MATH_ZERO	c	MATH_ZERO	0	/home/ben/code/claimcheck/claimcheck/relate.py :: null origin 0	1
+c:MATH_ZERO	c	MATH_ZERO	0	/home/ben/code/claimcheck/claimcheck/relate.py :: null origin 0	1
+kn:BM_CRY_S4	kn	BM_CRY_S4	9 of 9 PDB structures	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+reg:BM_CRY_S4	reg	BM_CRY_S4	0.6 to 1	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+v:BM_CRY_S4	v	BM_CRY_S4	agrees	../claimcheck_benchmark/results/claims.json#BM_CRY_S4_selective_complexes_trp_rotamer	1
+c:TOP_N_STRUCTS	c	TOP_N_STRUCTS	10	/home/ben/code/shared/lib/publishing/PUBLISHING_RULES.md :: PUB-VIS-7 top 10 structures	1
+c:TOP_N_STRUCTS	c	TOP_N_STRUCTS	10	/home/ben/code/shared/lib/publishing/PUBLISHING_RULES.md :: PUB-VIS-7 top 10 structures	1
+c:CRY_SAR_ROWS	c	CRY_SAR_ROWS	247	/home/ben/code/claimcheck/tutorials/data/cryptochrome_chembl4257306_sar.csv :: uncensored '=' rows	1
+n:BM_CRY_C4	n	BM_CRY_C4	38 clusters	../claimcheck_benchmark/results/claims.json#BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff	1
+n:BM_CRY_S2	n	BM_CRY_S2	25 sites	../claimcheck_benchmark/results/claims.json#BM_CRY_S2_lid_loop_sidechain_rearrangement	1

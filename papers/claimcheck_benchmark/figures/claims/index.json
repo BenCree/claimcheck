@@ -1,0 +1,212 @@
+[
+ {
+  "id": "BM_STDLIB_P1_core_modules_run_without_third_party_imports",
+  "verdict": "agrees",
+  "n_points": 14,
+  "figure": "figures/claims/BM_STDLIB_P1_core_modules_run_without_third_party_imports.png",
+  "commentary": "figures/claims/BM_STDLIB_P1_core_modules_run_without_third_party_imports.commentary.md"
+ },
+ {
+  "id": "BM_CAL_P1_three_valued_interval_calibration_accuracy",
+  "verdict": "agrees",
+  "n_points": 12,
+  "figure": "figures/claims/BM_CAL_P1_three_valued_interval_calibration_accuracy.png",
+  "commentary": "figures/claims/BM_CAL_P1_three_valued_interval_calibration_accuracy.commentary.md"
+ },
+ {
+  "id": "BM_CAL_RC1_permuted_verdict_labels_CONTROL",
+  "verdict": "unverifiable",
+  "n_points": 12,
+  "figure": "figures/claims/BM_CAL_RC1_permuted_verdict_labels_CONTROL.png",
+  "commentary": "figures/claims/BM_CAL_RC1_permuted_verdict_labels_CONTROL.commentary.md"
+ },
+ {
+  "id": "BM_MULT_N1_null_family_feature_1",
+  "verdict": "agrees",
+  "n_points": 40,
+  "figure": "figures/claims/BM_MULT_N1_null_family_feature_1.png",
+  "commentary": "figures/claims/BM_MULT_N1_null_family_feature_1.commentary.md"
+ },
+ {
+  "id": "BM_MULT_N2_null_family_feature_2",
+  "verdict": "agrees",
+  "n_points": 40,
+  "figure": "figures/claims/BM_MULT_N2_null_family_feature_2.png",
+  "commentary": "figures/claims/BM_MULT_N2_null_family_feature_2.commentary.md"
+ },
+ {
+  "id": "BM_MULT_N3_null_family_feature_3",
+  "verdict": "agrees",
+  "n_points": 40,
+  "figure": "figures/claims/BM_MULT_N3_null_family_feature_3.png",
+  "commentary": "figures/claims/BM_MULT_N3_null_family_feature_3.commentary.md"
+ },
+ {
+  "id": "BM_MULT_N4_null_family_feature_4",
+  "verdict": "agrees",
+  "n_points": 40,
+  "figure": "figures/claims/BM_MULT_N4_null_family_feature_4.png",
+  "commentary": "figures/claims/BM_MULT_N4_null_family_feature_4.commentary.md"
+ },
+ {
+  "id": "BM_MULT_SIG_P1_planted_signal_rank_recovery",
+  "verdict": "agrees",
+  "n_points": 40,
+  "figure": "figures/claims/BM_MULT_SIG_P1_planted_signal_rank_recovery.png",
+  "commentary": "figures/claims/BM_MULT_SIG_P1_planted_signal_rank_recovery.commentary.md"
+ },
+ {
+  "id": "BM_RET_F1_P1_shortlist_f1_with_confusion_counts",
+  "verdict": "agrees",
+  "n_points": 60,
+  "figure": "figures/claims/BM_RET_F1_P1_shortlist_f1_with_confusion_counts.png",
+  "commentary": "figures/claims/BM_RET_F1_P1_shortlist_f1_with_confusion_counts.commentary.md"
+ },
+ {
+  "id": "BM_RET_PREC_P2_shortlist_precision",
+  "verdict": "unverifiable",
+  "n_points": 60,
+  "figure": "figures/claims/BM_RET_PREC_P2_shortlist_precision.png",
+  "commentary": "figures/claims/BM_RET_PREC_P2_shortlist_precision.commentary.md"
+ },
+ {
+  "id": "BM_RET_REC_P3_shortlist_recall",
+  "verdict": "agrees",
+  "n_points": 60,
+  "figure": "figures/claims/BM_RET_REC_P3_shortlist_recall.png",
+  "commentary": "figures/claims/BM_RET_REC_P3_shortlist_recall.commentary.md"
+ },
+ {
+  "id": "BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER",
+  "verdict": "agrees",
+  "n_points": 60,
+  "figure": "figures/claims/BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER.png",
+  "commentary": "figures/claims/BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER.commentary.md"
+ },
+ {
+  "id": "BM_RET_RC1_random_shortlist_f1_CONTROL",
+  "verdict": "agrees",
+  "n_points": 60,
+  "figure": "figures/claims/BM_RET_RC1_random_shortlist_f1_CONTROL.png",
+  "commentary": "figures/claims/BM_RET_RC1_random_shortlist_f1_CONTROL.commentary.md"
+ },
+ {
+  "id": "BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved",
+  "verdict": "agrees",
+  "n_points": 23,
+  "figure": "figures/claims/BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved.png",
+  "commentary": "figures/claims/BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved.commentary.md"
+ },
+ {
+  "id": "BM_CONF_P1_published_formats_validate_and_read_back",
+  "verdict": "unverifiable",
+  "n_points": 8,
+  "figure": "figures/claims/BM_CONF_P1_published_formats_validate_and_read_back.png",
+  "commentary": "figures/claims/BM_CONF_P1_published_formats_validate_and_read_back.commentary.md"
+ },
+ {
+  "id": "BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER",
+  "verdict": "agrees",
+  "n_points": 8,
+  "figure": "figures/claims/BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER.png",
+  "commentary": "figures/claims/BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER.commentary.md"
+ },
+ {
+  "id": "BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER",
+  "verdict": "agrees",
+  "n_points": 10,
+  "figure": "figures/claims/BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER.png",
+  "commentary": "figures/claims/BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER.commentary.md"
+ },
+ {
+  "id": "BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL",
+  "verdict": "agrees",
+  "n_points": 8,
+  "figure": "figures/claims/BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL.png",
+  "commentary": "figures/claims/BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL.commentary.md"
+ },
+ {
+  "id": "BM_CRY_S1_naive_lid_equals_pocket_ca_shift",
+  "verdict": "refuted",
+  "n_points": 25,
+  "figure": "figures/claims/BM_CRY_S1_naive_lid_equals_pocket_ca_shift.png",
+  "commentary": "figures/claims/BM_CRY_S1_naive_lid_equals_pocket_ca_shift.commentary.md"
+ },
+ {
+  "id": "BM_CRY_S2_lid_loop_sidechain_rearrangement",
+  "verdict": "agrees",
+  "n_points": 25,
+  "figure": "figures/claims/BM_CRY_S2_lid_loop_sidechain_rearrangement.png",
+  "commentary": "figures/claims/BM_CRY_S2_lid_loop_sidechain_rearrangement.commentary.md"
+ },
+ {
+  "id": "BM_CRY_S4_selective_complexes_trp_rotamer",
+  "verdict": "agrees",
+  "n_points": 9,
+  "figure": "figures/claims/BM_CRY_S4_selective_complexes_trp_rotamer.png",
+  "commentary": "figures/claims/BM_CRY_S4_selective_complexes_trp_rotamer.commentary.md"
+ },
+ {
+  "id": "BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER",
+  "verdict": "agrees",
+  "n_points": 25,
+  "figure": "figures/claims/BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER.png",
+  "commentary": "figures/claims/BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER.commentary.md"
+ },
+ {
+  "id": "BM_CRY_C1_difluorocarbazole_potency_null",
+  "verdict": "agrees",
+  "n_points": 247,
+  "figure": "figures/claims/BM_CRY_C1_difluorocarbazole_potency_null.png",
+  "commentary": "figures/claims/BM_CRY_C1_difluorocarbazole_potency_null.commentary.md"
+ },
+ {
+  "id": "BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff",
+  "verdict": "agrees",
+  "n_points": 247,
+  "figure": "figures/claims/BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff.png",
+  "commentary": "figures/claims/BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff.commentary.md"
+ },
+ {
+  "id": "BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER",
+  "verdict": "agrees",
+  "n_points": 247,
+  "figure": "figures/claims/BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER.png",
+  "commentary": "figures/claims/BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER.commentary.md"
+ },
+ {
+  "id": "BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER",
+  "verdict": "agrees",
+  "n_points": 247,
+  "figure": "figures/claims/BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER.png",
+  "commentary": "figures/claims/BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER.commentary.md"
+ },
+ {
+  "id": "BM_CRY_RC1_shuffled_pec50_spearman_CONTROL",
+  "verdict": "agrees",
+  "n_points": 247,
+  "figure": "figures/claims/BM_CRY_RC1_shuffled_pec50_spearman_CONTROL.png",
+  "commentary": "figures/claims/BM_CRY_RC1_shuffled_pec50_spearman_CONTROL.commentary.md"
+ },
+ {
+  "id": "BM_CRY_RC2_random_score_roc_auc_CONTROL",
+  "verdict": "agrees",
+  "n_points": 247,
+  "figure": "figures/claims/BM_CRY_RC2_random_score_roc_auc_CONTROL.png",
+  "commentary": "figures/claims/BM_CRY_RC2_random_score_roc_auc_CONTROL.commentary.md"
+ },
+ {
+  "id": "BM_CRY_E1_cyclic_headgroup_epimer_sign_test",
+  "verdict": "agrees",
+  "n_points": 15,
+  "figure": "figures/claims/BM_CRY_E1_cyclic_headgroup_epimer_sign_test.png",
+  "commentary": "figures/claims/BM_CRY_E1_cyclic_headgroup_epimer_sign_test.commentary.md"
+ },
+ {
+  "id": "BM_CRY_A1_per2_period_exceeds_flag3_stabilization",
+  "verdict": "agrees",
+  "n_points": 9,
+  "figure": "figures/claims/BM_CRY_A1_per2_period_exceeds_flag3_stabilization.png",
+  "commentary": "figures/claims/BM_CRY_A1_per2_period_exceeds_flag3_stabilization.commentary.md"
+ }
+]

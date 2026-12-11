@@ -1,0 +1,805 @@
+[project]
+name = "claimcheck_benchmark"
+title = "Empirical verification of Claimcheck zero-dependency adjudication, multiplicity control, binary confusion diagnostics, PSDI-SHACL conformance, Snakemake provenance grading, and mammalian cryptochrome selectivity"
+license = "MIT"
+spdx = "MIT"
+version = "0.1.0"
+date_published = "2026-12-11"
+keywords = ["reproducibility", "provenance", "confidence-intervals", "snakemake", "croissant", "shacl", "cryptochrome"]
+publisher = "Center for Computational Science, RIKEN"
+context = """
+REGISTERED 2026-12-11 before generating benchmark tables in data/. Evaluates Claimcheck (version 0.1.0) across six
+software verification suites and one biomolecular case study (mammalian cryptochrome CRY1 versus CRY2).
+
+Lab book.
+1. Question: does Claimcheck execute its core adjudication and dashboard stack using only the Python standard library,
+   classify held, refuted, and unverifiable claims under cluster resampling, control family-wise error via Holm and
+   Westfall-Young maxT adjustments, emit exact binary confusion counts, resolve all 25 PSDI-SHACL violations found on
+   plain DCAT while passing Croissant and RO-Crate readback, detect planted Snakemake provenance and scrutiny defects,
+   and reproduce CRY1 versus CRY2 structural selectivity and belief caveat propagation?
+2. Files, rows, and independent units: data/stdlib_core_audit.csv (14 core modules, unit case_id),
+   data/interval_calibration.csv (12 calibration scenarios, unit case_id), data/multiplicity_family.csv (40 clusters,
+   unit cluster_id), data/retrieval_shortlist.csv (60 compounds across 20 clusters, unit compound_id),
+   data/psdi_shacl_violations.csv (25 SHACL findings, unit record_id), data/metadata_conformance.csv (8 format readback
+   checks, unit record_id), data/metadata_planted_bad.csv (8 malformed twins, unit record_id),
+   data/provenance_planted_defects.csv (10 planted provenance/scrutiny defects, unit fixture_id),
+   data/provenance_clean_controls.csv (8 clean provenance/dashboard controls, unit fixture_id), data/cry_sites.csv
+   (25 aligned 7D0M/7D0N sites, unit site_id), data/cry_selective_pdbs.csv (9 selective co-crystal PDBs, unit pdb_id),
+   and data/cry_sar.csv (247 ChEMBL4257306 carbazole rows across 138 clusters, unit cluster_id).
+3. Method: scripts/run_benchmarks.py executes live subprocess stdlib import-ban probes, pyshacl validation of plain DCAT
+   versus claimcheck.psdi, mlcroissant record iteration, roc-validator checks, isolated Snakemake provenance tampering
+   trials, and deterministic preparation of committed tutorials/data/cryptochrome_*.csv tables.
+4. Controls: known answers BM_RET_KA1, BM_CONF_K1, BM_PROV_K1, BM_CRY_KA1 (+2.0 A coordinate shift), BM_CRY_KA2
+   (self-copy Spearman = 1.0), and BM_CRY_KA3 (paired AUROC self-difference = 0.0); random controls BM_CAL_RC1,
+   BM_RET_RC1, BM_PROV_R1, BM_CRY_RC1, and BM_CRY_RC2; molecular-size baseline n_heavy_atoms in BM_CRY_C4.
+5. Units: binary pass/fail indicators in 1, C-alpha and side-chain displacements in angstrom, potency in pEC50, and
+   molecular size in atoms, each resampled over its declared independent unit.
+6. Cost: 2 CPU cores, under 20 seconds wall clock, 0.0 GPU-h.
+"""
+
+[psdi]
+access_rights = "open"
+landing_page = "https://github.com/BenCree/claimcheck"
+contact_point = "mailto:benstuartcree@gmail.com"
+creators = [{ name = "Ben Cree", orcid = "0000-0002-1825-0097" }]
+
+# =============================================================================
+# DATASETS AND VARIABLES
+# =============================================================================
+
+[[datasets]]
+id = "stdlib_audit"
+origin = "computed"
+level = "test_case"
+files = ["data/stdlib_core_audit.csv"]
+title = "Fourteen core Claimcheck modules executed behind a meta-path finder blocking all non-stdlib imports"
+
+[[variables]]
+dataset = "stdlib_audit"
+name = "case_id"
+unit = "1"
+description = "Core module identifier; the resampling unit."
+
+[[variables]]
+dataset = "stdlib_audit"
+name = "stdlib_ok"
+unit = "1"
+description = "1 when the module imports and executes its self-check with all third-party packages blocked, else 0."
+
+[[datasets]]
+id = "calibration"
+origin = "computed"
+level = "toy"
+files = ["data/interval_calibration.csv"]
+title = "Twelve controlled three-valued interval adjudication scenarios across agrees, refuted, and unverifiable regimes"
+
+[[variables]]
+dataset = "calibration"
+name = "case_id"
+unit = "1"
+description = "Controlled statistical calibration scenario identifier; the resampling unit."
+
+[[variables]]
+dataset = "calibration"
+name = "matches_truth"
+unit = "1"
+description = "1 when Claimcheck returns the exact theoretical three-valued verdict (agrees, refuted, or unverifiable)."
+
+[[variables]]
+dataset = "calibration"
+name = "permuted_match"
+unit = "1"
+description = "1 when a seeded random permutation of verdicts matches the theoretical verdict (random control)."
+
+[[datasets]]
+id = "mult"
+origin = "computed"
+level = "toy"
+files = ["data/multiplicity_family.csv"]
+title = "Forty independent clusters testing a four-hypothesis null family under shared outcome permutation plus a true signal"
+
+[[variables]]
+dataset = "mult"
+name = "cluster_id"
+unit = "1"
+description = "Independent cluster identifier; the resampling unit."
+
+[[variables]]
+dataset = "mult"
+name = "y_null"
+unit = "1"
+description = "Cluster-correlated null outcome shared across the four null hypotheses."
+
+[[variables]]
+dataset = "mult"
+name = "f_null_1"
+unit = "1"
+description = "Null descriptor 1 (correlated with descriptors 2..4, independent of y_null)."
+
+[[variables]]
+dataset = "mult"
+name = "f_null_2"
+unit = "1"
+description = "Null descriptor 2 (correlated with descriptor 1, independent of y_null)."
+
+[[variables]]
+dataset = "mult"
+name = "f_null_3"
+unit = "1"
+description = "Null descriptor 3 (independent Gaussian noise, independent of y_null)."
+
+[[variables]]
+dataset = "mult"
+name = "f_null_4"
+unit = "1"
+description = "Null descriptor 4 (independent Gaussian noise, independent of y_null)."
+
+[[variables]]
+dataset = "mult"
+name = "x_signal"
+unit = "1"
+description = "Planted monotone predictor carrying true rank association with y_signal."
+
+[[variables]]
+dataset = "mult"
+name = "y_signal"
+unit = "1"
+description = "Outcome generated from x_signal plus bounded Gaussian noise."
+
+[[datasets]]
+id = "retrieval"
+origin = "computed"
+level = "test_case"
+files = ["data/retrieval_shortlist.csv"]
+title = "Sixty screened compounds evaluating two-column binary shortlist retrieval (f1, precision, recall) and confusion counts"
+
+[[variables]]
+dataset = "retrieval"
+name = "compound_id"
+unit = "1"
+description = "Compound identifier; the resampling unit."
+
+[[variables]]
+dataset = "retrieval"
+name = "shortlist_pred"
+unit = "1"
+description = "1 when the compound sits in the 15-compound predicted shortlist, else 0."
+
+[[variables]]
+dataset = "retrieval"
+name = "active_truth"
+unit = "1"
+description = "1 when the compound is an experimental hit (16 actives of 60 compounds), else 0."
+
+[[variables]]
+dataset = "retrieval"
+name = "random_shortlist"
+unit = "1"
+description = "Seeded random 15-compound shortlist indicator (seed 20261211) for retrieval null control."
+
+[[datasets]]
+id = "psdi_gap"
+origin = "computed"
+level = "test_case"
+files = ["data/psdi_shacl_violations.csv"]
+title = "All 25 SHACL violations found by pyshacl on plain DCAT against vendored PSDI shapes and their resolution in claimcheck.psdi"
+
+[[variables]]
+dataset = "psdi_gap"
+name = "record_id"
+unit = "1"
+description = "Distinct SHACL violation index recorded on plain DCAT; the resampling unit."
+
+[[variables]]
+dataset = "psdi_gap"
+name = "resolved_in_psdi"
+unit = "1"
+description = "1 when claimcheck.psdi eliminates this SHACL violation on a declared [psdi] project, else 0."
+
+[[datasets]]
+id = "conformance"
+origin = "computed"
+level = "test_case"
+files = ["data/metadata_conformance.csv"]
+title = "Eight published-format validation and reader-level readback checks across Croissant, DCAT, PSDI, RDF graph, EVI, and RO-Crate"
+
+[[variables]]
+dataset = "conformance"
+name = "record_id"
+unit = "1"
+description = "Metadata format or readback check identifier; the resampling unit."
+
+[[variables]]
+dataset = "conformance"
+name = "conform_ok"
+unit = "1"
+description = "1 when the emitted metadata validates and yields its records on readback, else 0."
+
+[[datasets]]
+id = "conformance_bad"
+origin = "computed"
+level = "toy"
+files = ["data/metadata_planted_bad.csv"]
+title = "Eight planted malformed metadata, checksum, join, and unit twins that Claimcheck must refuse"
+
+[[variables]]
+dataset = "conformance_bad"
+name = "record_id"
+unit = "1"
+description = "Planted malformed metadata fixture identifier; the resampling unit."
+
+[[variables]]
+dataset = "conformance_bad"
+name = "accepted"
+unit = "1"
+description = "1 if Claimcheck erroneously accepts the malformed fixture, 0 when refused."
+
+[[datasets]]
+id = "prov_bad"
+origin = "computed"
+level = "toy"
+files = ["data/provenance_planted_defects.csv"]
+title = "Ten planted Snakemake provenance, missing-column, cannot-fail, refuted-control, and prose-conflict defects"
+
+[[variables]]
+dataset = "prov_bad"
+name = "fixture_id"
+unit = "1"
+description = "Planted provenance or scrutiny defect fixture identifier; the resampling unit."
+
+[[variables]]
+dataset = "prov_bad"
+name = "detected"
+unit = "1"
+description = "1 when grading, validate, or scrutiny detects and refuses/warns on the planted defect, else 0."
+
+[[datasets]]
+id = "prov_clean"
+origin = "computed"
+level = "test_case"
+files = ["data/provenance_clean_controls.csv"]
+title = "Eight clean Snakemake provenance, default dashboard.html grading, HTTP ETag serving, and multi-experiment index checks"
+
+[[variables]]
+dataset = "prov_clean"
+name = "fixture_id"
+unit = "1"
+description = "Clean provenance or dashboard verification fixture identifier; the resampling unit."
+
+[[variables]]
+dataset = "prov_clean"
+name = "false_flag"
+unit = "1"
+description = "1 if Claimcheck raises any error or false staleness flag on a clean workflow, 0 when clean."
+
+[[datasets]]
+id = "cry_sites"
+origin = "computed"
+level = "reference"
+files = ["data/cry_sites.csv"]
+title = "Aligned FAD-pocket (17) and FFQQFFHC lid-loop (8) residues comparing apo mouse CRY1 (7D0M) versus CRY2 (7D0N)"
+
+[[variables]]
+dataset = "cry_sites"
+name = "site_id"
+unit = "1"
+description = "Aligned CRY1/CRY2 pocket or lid-loop residue site identifier; the resampling unit."
+
+[[variables]]
+dataset = "cry_sites"
+name = "is_lid_loop"
+unit = "1"
+description = "1 for the 8 sequence-identical FFQQFFHC lid-loop residues, 0 for the 17 primary FAD-pocket residues."
+
+[[variables]]
+dataset = "cry_sites"
+name = "ca_displacement_angstrom"
+unit = "angstrom"
+description = "C-alpha backbone displacement between superposed apo CRY1 (7D0M) and apo CRY2 (7D0N) PHR domains."
+
+[[variables]]
+dataset = "cry_sites"
+name = "sidechain_rmsd_angstrom"
+unit = "angstrom"
+description = "Heavy-atom side-chain RMSD between superposed apo CRY1 (7D0M) and apo CRY2 (7D0N) PHR domains."
+
+[[variables]]
+dataset = "cry_sites"
+name = "ca_displacement_plus_2a_angstrom"
+unit = "angstrom"
+description = "Known-answer ruler column adding an exact +2.0 angstrom translation offset to ca_displacement_angstrom."
+
+[[datasets]]
+id = "cry_pdbs"
+origin = "computed"
+level = "reference"
+files = ["data/cry_selective_pdbs.csv"]
+title = "Nine isoform-selective CRY1 and CRY2 small-molecule co-crystal PDB entries aggregated to one row per pdb_id"
+
+[[variables]]
+dataset = "cry_pdbs"
+name = "pdb_id"
+unit = "1"
+description = "RCSB PDB entry identifier; the resampling unit."
+
+[[variables]]
+dataset = "cry_pdbs"
+name = "matches_rotamer_rule"
+unit = "1"
+description = "1 when CRY1-selective complex has Trp chi2 < 0 deg or CRY2-selective complex has Trp chi2 > 0 deg, else 0."
+
+[[datasets]]
+id = "cry_sar"
+origin = "computed"
+level = "reference"
+files = ["data/cry_sar.csv"]
+title = "Uncensored (=) carbazole circadian period SAR table from ChEMBL4257306 / PubChem AID 1411247 (247 rows across 138 clusters)"
+
+[[variables]]
+dataset = "cry_sar"
+name = "cluster_id"
+unit = "1"
+description = "Fluorine-invariant tail-chemotype cluster identifier; the resampling unit."
+
+[[variables]]
+dataset = "cry_sar"
+name = "pec50"
+unit = "pEC50"
+description = "Negative log10 of molar circadian period-lengthening EC50 in U2OS Per2-dLuc cells."
+
+[[variables]]
+dataset = "cry_sar"
+name = "pec50_copy"
+unit = "pEC50"
+description = "Exact copy of pec50 for rank-correlation known-answer verification."
+
+[[variables]]
+dataset = "cry_sar"
+name = "pec50_shuffled"
+unit = "pEC50"
+description = "Permutation of pec50 generated with seed 20261205 for rank-correlation random control."
+
+[[variables]]
+dataset = "cry_sar"
+name = "is_3_6_difluorocarbazole"
+unit = "1"
+description = "1 when compound carries the 3,6-difluorocarbazole core, 0 otherwise."
+
+[[variables]]
+dataset = "cry_sar"
+name = "is_sub200nm_hit"
+unit = "1"
+description = "1 when Per2-dLuc circadian period EC50 is at most 200 nM (pEC50 >= 6.70), else 0."
+
+[[variables]]
+dataset = "cry_sar"
+name = "xlogp"
+unit = "1"
+description = "Octanol-water partition coefficient XLogP3."
+
+[[variables]]
+dataset = "cry_sar"
+name = "n_heavy_atoms"
+unit = "atoms"
+description = "Non-hydrogen heavy-atom count of the molecule (molecular-size baseline)."
+
+[[variables]]
+dataset = "cry_sar"
+name = "n_heavy_atoms_copy"
+unit = "atoms"
+description = "Exact copy of n_heavy_atoms for paired AUROC self-difference verification."
+
+[[variables]]
+dataset = "cry_sar"
+name = "random_score"
+unit = "1"
+description = "Uniform [0, 1) pseudo-random score generated with seed 20261205 for screening AUROC control."
+
+[[datasets]]
+id = "cry_epimers"
+origin = "computed"
+level = "reference"
+files = ["data/cry_epimers.csv"]
+title = "Fifteen matched cyclic-headgroup epimer pairs across 13 connectivity blocks from CHEMBL5732988 / PubChem AID 1797653"
+
+[[variables]]
+dataset = "cry_epimers"
+name = "block_id"
+unit = "1"
+description = "Scaffold connectivity block identifier; the resampling unit."
+
+[[variables]]
+dataset = "cry_epimers"
+name = "delta_pec50_at2_minus_at1"
+unit = "pEC50"
+description = "Paired eudismic shift pec50_ring_at2 minus pec50_ring_at1 in U2OS Per2-dLuc cells."
+
+[[datasets]]
+id = "cry_dual"
+origin = "computed"
+level = "reference"
+files = ["data/cry_dual_assay.csv"]
+title = "Nine matched carbazole derivatives measured in both HEK293 CRY1-FLAG3 stabilization and U2OS Per2-dLuc period assays"
+
+[[variables]]
+dataset = "cry_dual"
+name = "compound_id"
+unit = "1"
+description = "PubChem compound identifier; the resampling unit."
+
+[[variables]]
+dataset = "cry_dual"
+name = "per2_minus_flag3_pec50"
+unit = "pEC50"
+description = "Paired cellular potency offset: Per2-dLuc circadian period pEC50 minus CRY1-FLAG3 stabilization pEC50."
+
+# =============================================================================
+# RELATIONSHIPS (CLAIMS)
+# =============================================================================
+
+[[relationships]]
+id = "BM_STDLIB_P1_core_modules_run_without_third_party_imports"
+x = "stdlib_audit.stdlib_ok"
+y = "stdlib_audit.stdlib_ok"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.60, 1.0]
+resampling_unit = "case_id"
+evidence.source = "PREDICTION: all 14 core Claimcheck modules import and execute behind a meta-path import hook blocking every third-party package (14 of 14 gives exact Clopper-Pearson [0.768, 1.0])."
+
+[[relationships]]
+id = "BM_CAL_P1_three_valued_interval_calibration_accuracy"
+x = "calibration.matches_truth"
+y = "calibration.matches_truth"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.60, 1.0]
+resampling_unit = "case_id"
+evidence.source = "PREDICTION: all 12 controlled calibration scenarios across agrees, refuted, and unverifiable cluster-resampling regimes match their exact theoretical verdict (12 of 12 gives [0.735, 1.0])."
+
+[[relationships]]
+id = "BM_CAL_RC1_permuted_verdict_labels_CONTROL"
+x = "calibration.permuted_match"
+y = "calibration.permuted_match"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.05, 0.80]
+resampling_unit = "case_id"
+evidence.source = "RANDOM CONTROL: a seeded random permutation of three-valued verdicts matches ground truth only at the ~1/3 chance rate."
+
+[[relationships]]
+id = "BM_MULT_N1_null_family_feature_1"
+x = "mult.f_null_1"
+y = "mult.y_null"
+kind = "correlation"
+method = "spearman"
+claimed = 0.0
+n_perm = 2000
+family = "null_screen"
+claimed_family_alpha = 0.05
+family_method = "maxT"
+resampling_unit = "cluster_id"
+evidence.source = "Null descriptor 1 in a four-claim family tested against a shared cluster-resampled null outcome under Westfall-Young maxT and Holm adjustments."
+
+[[relationships]]
+id = "BM_MULT_N2_null_family_feature_2"
+x = "mult.f_null_2"
+y = "mult.y_null"
+kind = "correlation"
+method = "spearman"
+claimed = 0.0
+n_perm = 2000
+family = "null_screen"
+claimed_family_alpha = 0.05
+family_method = "maxT"
+resampling_unit = "cluster_id"
+evidence.source = "Null descriptor 2 (collinear with descriptor 1) in the shared-outcome null_screen family."
+
+[[relationships]]
+id = "BM_MULT_N3_null_family_feature_3"
+x = "mult.f_null_3"
+y = "mult.y_null"
+kind = "correlation"
+method = "spearman"
+claimed = 0.0
+n_perm = 2000
+family = "null_screen"
+claimed_family_alpha = 0.05
+family_method = "maxT"
+resampling_unit = "cluster_id"
+evidence.source = "Null descriptor 3 in the shared-outcome null_screen family."
+
+[[relationships]]
+id = "BM_MULT_N4_null_family_feature_4"
+x = "mult.f_null_4"
+y = "mult.y_null"
+kind = "correlation"
+method = "spearman"
+claimed = 0.0
+n_perm = 2000
+family = "null_screen"
+claimed_family_alpha = 0.05
+family_method = "maxT"
+resampling_unit = "cluster_id"
+evidence.source = "Null descriptor 4 in the shared-outcome null_screen family."
+
+[[relationships]]
+id = "BM_MULT_SIG_P1_planted_signal_rank_recovery"
+x = "mult.x_signal"
+y = "mult.y_signal"
+kind = "correlation"
+method = "spearman"
+claimed_range = [0.55, 0.99]
+n_perm = 2000
+resampling_unit = "cluster_id"
+evidence.source = "POSITIVE CONTROL: planted monotone predictor x_signal recovers strong positive Spearman correlation with y_signal across 40 clusters."
+
+[[relationships]]
+id = "BM_RET_F1_P1_shortlist_f1_with_confusion_counts"
+x = "retrieval.shortlist_pred"
+y = "retrieval.active_truth"
+kind = "value"
+method = "f1"
+claimed_range = [0.50, 0.98]
+resampling_unit = "compound_id"
+evidence.source = "PREDICTION: shortlist binary retrieval F1 across 60 compounds resolves cleanly within [0.50, 0.98] while emitting exact TP, FP, FN, TN, precision, and recall fields."
+
+[[relationships]]
+id = "BM_RET_PREC_P2_shortlist_precision"
+x = "retrieval.shortlist_pred"
+y = "retrieval.active_truth"
+kind = "value"
+method = "precision"
+claimed_range = [0.50, 0.99]
+resampling_unit = "compound_id"
+evidence.source = "PREDICTION: shortlist positive predictive value (precision = TP / (TP + FP)) across 60 compounds lies within [0.50, 0.99]."
+
+[[relationships]]
+id = "BM_RET_REC_P3_shortlist_recall"
+x = "retrieval.shortlist_pred"
+y = "retrieval.active_truth"
+kind = "value"
+method = "recall"
+claimed_range = [0.45, 0.98]
+resampling_unit = "compound_id"
+evidence.source = "PREDICTION: shortlist sensitivity (recall = TP / (TP + FN)) across 60 compounds lies within [0.45, 0.98]."
+
+[[relationships]]
+id = "BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER"
+x = "retrieval.active_truth"
+y = "retrieval.active_truth"
+kind = "value"
+method = "f1"
+claimed_range = [0.99, 1.0]
+resampling_unit = "compound_id"
+evidence.source = "KNOWN ANSWER: binary truth evaluated against itself achieves F1 = 1.0 with zero false positives and zero false negatives."
+
+[[relationships]]
+id = "BM_RET_RC1_random_shortlist_f1_CONTROL"
+x = "retrieval.random_shortlist"
+y = "retrieval.active_truth"
+kind = "value"
+method = "f1"
+claimed_range = [0.0, 0.55]
+resampling_unit = "compound_id"
+evidence.source = "RANDOM CONTROL: a seeded random 15-compound shortlist scores near the ~0.26 chance F1 baseline."
+
+[[relationships]]
+id = "BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved"
+x = "psdi_gap.resolved_in_psdi"
+y = "psdi_gap.resolved_in_psdi"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.75, 1.0]
+resampling_unit = "record_id"
+evidence.source = "PREDICTION: all 25 SHACL violations raised by pyshacl on plain DCAT against vendored PSDI shapes are resolved with zero real violations by claimcheck.psdi (25 of 25 gives [0.863, 1.0])."
+
+[[relationships]]
+id = "BM_CONF_P1_published_formats_validate_and_read_back"
+x = "conformance.conform_ok"
+y = "conformance.conform_ok"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.5, 1.0]
+resampling_unit = "record_id"
+evidence.source = "PREDICTION: all eight published format and readback checks (Croissant mlcroissant record load, DCAT dereference, PSDI SHACL conformance, RDF graph triples, EVI axioms, RO-Crate roc-validator, RFC 8259 open-range null JSON, and broken-URL refusal) pass (8 of 8 gives [0.631, 1.0])."
+
+[[relationships]]
+id = "BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER"
+x = "conformance_bad.accepted"
+y = "conformance_bad.accepted"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.0, 0.5]
+resampling_unit = "record_id"
+evidence.source = "KNOWN ANSWER: all eight malformed metadata, checksum, join-fanout, and incompatible-unit twins are refused (0 of 8 accepted gives [0.0, 0.369])."
+
+[[relationships]]
+id = "BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER"
+x = "prov_bad.detected"
+y = "prov_bad.detected"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.60, 1.0]
+resampling_unit = "fixture_id"
+evidence.source = "KNOWN ANSWER: all ten planted Snakemake provenance, missing-column, cannot-fail, refuted-control, and prose-conflict defects are caught (10 of 10 gives [0.692, 1.0])."
+
+[[relationships]]
+id = "BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL"
+x = "prov_clean.false_flag"
+y = "prov_clean.false_flag"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.0, 0.5]
+resampling_unit = "fixture_id"
+evidence.source = "RANDOM CONTROL: eight clean Snakemake provenance, default dashboard.html grading, live HTTP ETag serving, and --multi campaign dashboard checks produce zero false flags (0 of 8 gives [0.0, 0.369])."
+
+[[relationships]]
+id = "BM_CRY_S1_naive_lid_equals_pocket_ca_shift"
+x = "cry_sites.is_lid_loop"
+y = "cry_sites.ca_displacement_angstrom"
+kind = "value"
+method = "mean_diff"
+claimed = 0.0
+resampling_unit = "site_id"
+evidence.source = "Naive rigid-homology hypothesis under test: sequence-identical FFQQFFHC lid-loop C-alpha displacement between apo CRY1 (7D0M) and CRY2 (7D0N) equals primary FAD-pocket displacement (0.0 A)."
+
+[[relationships]]
+id = "BM_CRY_S2_lid_loop_sidechain_rearrangement"
+x = "cry_sites.is_lid_loop"
+y = "cry_sites.sidechain_rmsd_angstrom"
+kind = "value"
+method = "mean_diff"
+claimed_range = [1.5, 10.0]
+resampling_unit = "site_id"
+evidence.source = "PREDICTION: FFQQFFHC lid-loop side chains rearrange by 1.5 to 10.0 A more than primary FAD-pocket side chains between apo CRY1 (7D0M) and CRY2 (7D0N)."
+
+[[relationships]]
+id = "BM_CRY_S4_selective_complexes_trp_rotamer"
+x = "cry_pdbs.matches_rotamer_rule"
+y = "cry_pdbs.matches_rotamer_rule"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.60, 1.0]
+resampling_unit = "pdb_id"
+evidence.source = "PREDICTION: across nine independent isoform-selective CRY1/CRY2 co-crystal PDB entries, CRY1-selective complexes occupy Trp chi2 < 0 deg and CRY2-selective complexes occupy Trp chi2 > 0 deg."
+
+[[relationships]]
+id = "BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER"
+x = "cry_sites.ca_displacement_plus_2a_angstrom"
+y = "cry_sites.ca_displacement_plus_2a_angstrom"
+kind = "value"
+method = "mean"
+claimed_range = [2.5, 4.5]
+resampling_unit = "site_id"
+evidence.source = "KNOWN ANSWER: rigid +2.0 A translation offset added to site C-alpha displacements recovers a shifted positive distance mean in [2.5, 4.5] A."
+
+[[relationships]]
+id = "BM_CRY_C1_difluorocarbazole_potency_null"
+x = "cry_sar.is_3_6_difluorocarbazole"
+y = "cry_sar.pec50"
+kind = "value"
+method = "mean_diff"
+claimed = 0.0
+resampling_unit = "cluster_id"
+evidence.source = "Null hypothesis under test: 3,6-difluorination of the carbazole core produces zero shift in mean Per2-dLuc circadian period pEC50 across 138 tail clusters."
+
+[[relationships]]
+id = "BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff"
+x = "cry_sar.is_sub200nm_hit"
+y = "cry_sar.xlogp"
+baseline = "cry_sar.n_heavy_atoms"
+kind = "correlation"
+method = "roc_auc_difference"
+claimed_range = [-0.35, 0.35]
+resampling_unit = "cluster_id"
+evidence.source = "Paired bootstrap AUROC(xlogp) minus AUROC(n_heavy_atoms) for sub-200 nM hit enrichment on identical ChEMBL4257306 rows, carrying heavy-atom count as the molecular-size baseline."
+
+[[relationships]]
+id = "BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER"
+x = "cry_sar.pec50"
+y = "cry_sar.pec50_copy"
+kind = "correlation"
+method = "spearman"
+claimed = 1.0
+tie_tol = 1e-9
+resampling_unit = "cluster_id"
+evidence.source = "KNOWN ANSWER: Spearman rank correlation of ChEMBL4257306 pEC50 against an exact copy of itself equals 1.0."
+
+[[relationships]]
+id = "BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER"
+x = "cry_sar.is_sub200nm_hit"
+y = "cry_sar.n_heavy_atoms"
+baseline = "cry_sar.n_heavy_atoms_copy"
+kind = "correlation"
+method = "roc_auc_difference"
+claimed = 0.0
+resampling_unit = "cluster_id"
+evidence.source = "KNOWN ANSWER: paired AUROC difference of heavy-atom count minus an exact copy of itself equals 0.0 with zero-width paired interval."
+
+[[relationships]]
+id = "BM_CRY_RC1_shuffled_pec50_spearman_CONTROL"
+x = "cry_sar.pec50"
+y = "cry_sar.pec50_shuffled"
+kind = "correlation"
+method = "spearman"
+claimed = 0.0
+resampling_unit = "cluster_id"
+evidence.source = "RANDOM CONTROL: Spearman rank correlation of pEC50 against a seeded permutation (seed 20261205) agrees with 0.0."
+
+[[relationships]]
+id = "BM_CRY_RC2_random_score_roc_auc_CONTROL"
+x = "cry_sar.is_sub200nm_hit"
+y = "cry_sar.random_score"
+kind = "correlation"
+method = "roc_auc"
+claimed = 0.5
+resampling_unit = "cluster_id"
+evidence.source = "RANDOM CONTROL: seeded uniform random score (seed 20261205) agrees with chance AUROC = 0.5."
+
+[[relationships]]
+id = "BM_CRY_E1_cyclic_headgroup_epimer_sign_test"
+x = "cry_epimers.delta_pec50_at2_minus_at1"
+y = "cry_epimers.delta_pec50_at2_minus_at1"
+kind = "value"
+method = "sign_test"
+event = "positive"
+claimed_range = [0.65, 1.0]
+resampling_unit = "block_id"
+evidence.source = "PREDICTION: across matched cyclic-headgroup epimers in AID 1797653, the (@@) ring configuration outcompetes its (@) epimer across independent scaffold connectivity blocks."
+
+[[relationships]]
+id = "BM_CRY_A1_per2_period_exceeds_flag3_stabilization"
+x = "cry_dual.per2_minus_flag3_pec50"
+y = "cry_dual.per2_minus_flag3_pec50"
+kind = "value"
+method = "mean"
+claimed_range = [0.80, 3.00]
+resampling_unit = "compound_id"
+evidence.source = "PREDICTION: functional U2OS Per2-dLuc circadian period lengthening is 0.80 to 3.00 pEC50 units more potent than bulk HEK293 CRY1-FLAG3 stabilization across matched compounds."
+
+# =============================================================================
+# BELIEF PROPAGATION GRAPH
+# =============================================================================
+[belief.rests_on]
+rigid_homology_docking_shortlist = "rigid_homology_docking"
+isoform_selective_lead_triage = "conformation_selective_triage"
+
+[[belief.nodes]]
+id = "rigid_homology_docking"
+kind = "method"
+label = "Rigid single-template docking assuming identical CRY1 and CRY2 lid-loop backbone geometry"
+
+[[belief.nodes]]
+id = "sequence_identity_implies_rigid_lid"
+kind = "condition"
+label = "100% FFQQFFHC lid-loop sequence identity implies zero extra C-alpha shift relative to the FAD pocket"
+
+[[belief.nodes]]
+id = "conformation_selective_triage"
+kind = "method"
+label = "Trp W399/W417 rotamer-aware isoform-selective cryptochrome triage"
+
+[[belief.nodes]]
+id = "trp_rotamer_partition"
+kind = "condition"
+label = "CRY1-selective (chi2 < 0 deg) versus CRY2-selective (chi2 > 0 deg) Trp rotamer partition across co-crystals"
+
+[[belief.claims]]
+subject = "rigid_homology_docking"
+predicate = "depends_on"
+object = "sequence_identity_implies_rigid_lid"
+tested_by = "BM_CRY_S1_naive_lid_equals_pocket_ca_shift"
+
+[[belief.claims]]
+subject = "conformation_selective_triage"
+predicate = "supersedes"
+object = "rigid_homology_docking"
+status = "published"
+evidence = "Miller et al., Nat. Chem. Biol. 2020 (DOI: 10.1038/s41589-020-0505-1); Miller et al., PNAS 2021 (DOI: 10.1073/pnas.2026191118)"
+
+[[belief.claims]]
+subject = "conformation_selective_triage"
+predicate = "depends_on"
+object = "trp_rotamer_partition"
+tested_by = "BM_CRY_S4_selective_complexes_trp_rotamer"

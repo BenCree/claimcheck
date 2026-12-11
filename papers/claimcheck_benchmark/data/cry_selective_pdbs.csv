@@ -1,0 +1,10 @@
+pdb_id,isoform,ligand_name,selectivity_class,mean_chi2_deg,matches_rotamer_rule
+6KX6,1,KL101,CRY1-selective,-59.345,1
+6KX7,1,TH301,CRY2-selective,81.6,1
+6KX8,2,TH301,CRY2-selective,91.84,1
+6LUE,1,KL201,CRY1-selective,-65.885,1
+7D19,1,TH129,CRY1-selective,-115.34,1
+7D1C,1,TH303,CRY1-selective,-116.38,1
+7EJ9,2,TH301,CRY2-selective,88.185,1
+7V8Y,2,SHP1703,CRY2-selective,76.53,1
+7V8Z,2,SHP656,CRY2-selective,76.0,1

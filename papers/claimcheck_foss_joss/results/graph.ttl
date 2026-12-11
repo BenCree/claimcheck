@@ -1,0 +1,477 @@
+@prefix cr: <http://mlcommons.org/croissant/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sc: <https://schema.org/> .
+@prefix tl: <https://w3id.org/claimcheck/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_closing.atom> a cr:Field ;
+    rdfs:comment "Closing-candidate atom identifier; the resampling unit." ;
+    sc:name "atom" ;
+    tl:inDataset "atom_closing" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_closing_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_refs.atom> a cr:Field ;
+    rdfs:comment "Atom identifier in config/atoms.toml; the resampling unit." ;
+    sc:name "atom" ;
+    tl:inDataset "atom_refs" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_claim_refs_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_sections.section> a cr:Field ;
+    rdfs:comment "Section name in config/budget.toml; the resampling unit." ;
+    sc:name "section" ;
+    tl:inDataset "atom_sections" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_sections_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/bundle_checks.record_id> a cr:Field ;
+    rdfs:comment "Independent artifact verification check identifier; the resampling unit." ;
+    sc:name "record_id" ;
+    tl:inDataset "bundle_checks" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_bundle_checks_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/bundle_planted_bad.record_id> a cr:Field ;
+    rdfs:comment "Planted defective bundle fixture identifier; the resampling unit." ;
+    sc:name "record_id" ;
+    tl:inDataset "bundle_planted_bad" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_bundle_planted_bad_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/keys.key> a cr:Field ;
+    rdfs:comment "Claim key in config/claims.toml; the resampling unit." ;
+    sc:name "key" ;
+    tl:inDataset "keys" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_keys_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/numbers.section> a cr:Field ;
+    rdfs:comment "Manuscript section name; the resampling unit." ;
+    sc:name "section" ;
+    tl:inDataset "numbers" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_numbers_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_atoms_bad.atom> a cr:Field ;
+    rdfs:comment "Planted defective atom reference identifier; the resampling unit." ;
+    sc:name "atom" ;
+    tl:inDataset "planted_atoms_bad" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_atoms_bad_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_atoms_clean.atom> a cr:Field ;
+    rdfs:comment "Planted clean atom reference identifier; the resampling unit." ;
+    sc:name "atom" ;
+    tl:inDataset "planted_atoms_clean" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_atoms_clean_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_bad.fixture> a cr:Field ;
+    rdfs:comment "Planted bad prose fixture identifier; the resampling unit." ;
+    sc:name "fixture" ;
+    tl:inDataset "planted_bad" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_bad_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_clean.fixture> a cr:Field ;
+    rdfs:comment "Planted clean prose fixture identifier; the resampling unit." ;
+    sc:name "fixture" ;
+    tl:inDataset "planted_clean" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_clean_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/sections.section> a cr:Field ;
+    rdfs:comment "Manuscript section name; the resampling unit." ;
+    sc:name "section" ;
+    tl:inDataset "sections" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_sections_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_AT_B1_every_atom_section_within_budget> a tl:Relationship ;
+    rdfs:comment "the 95% CI [1, 1] for fraction = 1, resampling 10 section(s) lies within the claimed range [1, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 1e+00 ;
+    tl:claimId "CC_AT_B1_every_atom_section_within_budget" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 1e+00 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "fraction" ;
+    tl:resamplingUnit "section" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_sections.within> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_sections.within> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_AT_C1_closing_candidates_rest_on_agreeing_claims> a tl:Relationship ;
+    rdfs:comment "the 95% CI [1, 1] for fraction = 1, resampling 5 atom(s) lies within the claimed range [1, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 1e+00 ;
+    tl:claimId "CC_AT_C1_closing_candidates_rest_on_agreeing_claims" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 1e+00 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "fraction" ;
+    tl:resamplingUnit "atom" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_closing.agrees> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_closing.agrees> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_AT_K1_planted_bad_atom_refs_refused_KNOWN_ANSWER> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 atom(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent atom(s), nothing resampled lies within the claimed range [0.5, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 6.30583e-01 ;
+    tl:claimId "CC_AT_K1_planted_bad_atom_refs_refused_KNOWN_ANSWER" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 5e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "atom" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_atoms_bad.status_as_expected> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_atoms_bad.status_as_expected> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_AT_P1_every_atom_claim_resolves_once> a tl:Relationship ;
+    rdfs:comment "the 95% CI [1, 1] for fraction = 1, resampling 5 atom(s) lies within the claimed range [1, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 1e+00 ;
+    tl:claimId "CC_AT_P1_every_atom_claim_resolves_once" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 1e+00 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "fraction" ;
+    tl:resamplingUnit "atom" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_refs.resolves> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_refs.resolves> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_AT_R1_clean_atom_refs_resolve_CONTROL> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 atom(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent atom(s), nothing resampled lies within the claimed range [0.5, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 6.30583e-01 ;
+    tl:claimId "CC_AT_R1_clean_atom_refs_resolve_CONTROL" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 5e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "atom" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_atoms_clean.resolves> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_atoms_clean.resolves> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_BUNDLE_K1_corrupted_bundle_artifacts_refused_KNOWN_ANSWER> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0, 0.3694] for the share = 0 (0 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent record_id(s), nothing resampled lies within the claimed range [0, 0.5]" ;
+    tl:ciHigh 3.69417e-01 ;
+    tl:ciLow 0e+00 ;
+    tl:claimId "CC_BUNDLE_K1_corrupted_bundle_artifacts_refused_KNOWN_ANSWER" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 5e-01 ;
+    tl:claimedLow 0e+00 ;
+    tl:estimate 0e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "record_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/bundle_planted_bad.accepted> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/bundle_planted_bad.accepted> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_BUNDLE_P1_compiled_pdf_tar_and_joss_artifacts_verify> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent record_id(s), nothing resampled lies within the claimed range [0.5, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 6.30583e-01 ;
+    tl:claimId "CC_BUNDLE_P1_compiled_pdf_tar_and_joss_artifacts_verify" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 5e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "record_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/bundle_checks.bundle_ok> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/bundle_checks.bundle_ok> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_K1_planted_paper_defects_refused_KNOWN_ANSWER> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.6915, 1] for the share = 1 (10 of 10 fixture(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00195 against 0.5), 10 independent fixture(s), nothing resampled lies within the claimed range [0.6, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 6.91503e-01 ;
+    tl:claimId "CC_K1_planted_paper_defects_refused_KNOWN_ANSWER" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 6e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "fixture" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_bad.detected> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_bad.detected> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_PV_P1_every_printed_claim_key_resolves_once> a tl:Relationship ;
+    rdfs:comment "the 95% CI [1, 1] for fraction = 1, resampling 30 key(s) lies within the claimed range [1, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 1e+00 ;
+    tl:claimId "CC_PV_P1_every_printed_claim_key_resolves_once" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 1e+00 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "fraction" ;
+    tl:resamplingUnit "key" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/keys.resolves> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/keys.resolves> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_PV_P2_every_printed_number_comes_from_a_token> a tl:Relationship ;
+    rdfs:comment "the 95% CI [1, 1] for fraction = 1, resampling 10 section(s) lies within the claimed range [1, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 1e+00 ;
+    tl:claimId "CC_PV_P2_every_printed_number_comes_from_a_token" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 1e+00 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "fraction" ;
+    tl:resamplingUnit "section" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/numbers.from_token> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/numbers.from_token> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_PV_P3_manuscript_sections_fit_word_budget> a tl:Relationship ;
+    rdfs:comment "the 95% CI [1, 1] for fraction = 1, resampling 10 section(s) lies within the claimed range [0.8, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 1e+00 ;
+    tl:claimId "CC_PV_P3_manuscript_sections_fit_word_budget" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 8e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "fraction" ;
+    tl:resamplingUnit "section" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/sections.within> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/sections.within> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/relationship/CC_R1_clean_token_fixtures_pass_CONTROL> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0, 0.3694] for the share = 0 (0 of 8 fixture(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent fixture(s), nothing resampled lies within the claimed range [0, 0.5]" ;
+    tl:ciHigh 3.69417e-01 ;
+    tl:ciLow 0e+00 ;
+    tl:claimId "CC_R1_clean_token_fixtures_pass_CONTROL" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 5e-01 ;
+    tl:claimedLow 0e+00 ;
+    tl:estimate 0e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_foss_joss> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "fixture" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_clean.flagged> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_clean.flagged> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_closing.agrees> a cr:Field ;
+    rdfs:comment "1 when the primary claim has live verdict agrees." ;
+    sc:name "agrees" ;
+    tl:inDataset "atom_closing" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_closing_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_refs.resolves> a cr:Field ;
+    rdfs:comment "1 when the claim id resolves to one exact relationship in the named claims.json file, else 0." ;
+    sc:name "resolves" ;
+    tl:inDataset "atom_refs" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_claim_refs_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/atom_sections.within> a cr:Field ;
+    rdfs:comment "1 when atom words requested in the section do not exceed its budget." ;
+    sc:name "within" ;
+    tl:inDataset "atom_sections" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_sections_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/bundle_checks.bundle_ok> a cr:Field ;
+    rdfs:comment "1 when the compiled artifact and provenance verification check passes, else 0." ;
+    sc:name "bundle_ok" ;
+    tl:inDataset "bundle_checks" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_bundle_checks_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/bundle_planted_bad.accepted> a cr:Field ;
+    rdfs:comment "1 if the bundle verifier erroneously accepts the defective fixture, 0 when refused." ;
+    sc:name "accepted" ;
+    tl:inDataset "bundle_planted_bad" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_bundle_planted_bad_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/keys.resolves> a cr:Field ;
+    rdfs:comment "1 when the key resolves uniquely in atom_claims.tsv and its claims.json with matching pinned verdict." ;
+    sc:name "resolves" ;
+    tl:inDataset "keys" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_keys_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/numbers.from_token> a cr:Field ;
+    rdfs:comment "1 when the digit-bearing word comes from a resolved token or approved identifier, 0 when typed." ;
+    sc:name "from_token" ;
+    tl:inDataset "numbers" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_numbers_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_atoms_bad.status_as_expected> a cr:Field ;
+    rdfs:comment "1 when build_atoms.py refuses the planted reference with the expected failure code." ;
+    sc:name "status_as_expected" ;
+    tl:inDataset "planted_atoms_bad" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_atoms_bad_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_atoms_clean.resolves> a cr:Field ;
+    rdfs:comment "1 when the clean claim reference resolves uniquely in its live claims.json." ;
+    sc:name "resolves" ;
+    tl:inDataset "planted_atoms_clean" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_atoms_clean_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_bad.detected> a cr:Field ;
+    rdfs:comment "1 when paperlib detects the planted defect kind." ;
+    sc:name "detected" ;
+    tl:inDataset "planted_bad" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_bad_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/planted_clean.flagged> a cr:Field ;
+    rdfs:comment "1 when paperlib flags any error on a clean token-only fixture, 0 when accepted." ;
+    sc:name "flagged" ;
+    tl:inDataset "planted_clean" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_clean_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/records/sections.within> a cr:Field ;
+    rdfs:comment "1 when rendered words in the section are at most its declared budget." ;
+    sc:name "within" ;
+    tl:inDataset "sections" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_sections_csv> ;
+    tl:unit "dimensionless" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_bundle_checks_csv> a cr:FileObject ;
+    sc:name "data_bundle_checks_csv" ;
+    sc:sha256 "8f8bd9678141acac7defbb0c89488709e60a6cc5c167c0e0cdb1e2cb3094539c" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_bundle_planted_bad_csv> a cr:FileObject ;
+    sc:name "data_bundle_planted_bad_csv" ;
+    sc:sha256 "a26af5575a7577e1cef30d18d80fa52a638bfc307447c35eaee37a8536f77e86" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_keys_csv> a cr:FileObject ;
+    sc:name "data_keys_csv" ;
+    sc:sha256 "57cd7aa4e1f141eb9da0ae83110a988485c3e7fe5dc507c5b6bd8304f63220bc" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_numbers_csv> a cr:FileObject ;
+    sc:name "data_numbers_csv" ;
+    sc:sha256 "c7c05063e1dff3e35d39311a5115d0edcdd9ab8a35058166fec15da1d09b26dc" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_atoms_bad_csv> a cr:FileObject ;
+    sc:name "data_planted_atoms_bad_csv" ;
+    sc:sha256 "4065234450f274c7738cdb6deede87a3b3abef609e122f44747e2be29968fd58" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_atoms_clean_csv> a cr:FileObject ;
+    sc:name "data_planted_atoms_clean_csv" ;
+    sc:sha256 "d0207d1eafbf9b503d5781454e28993344eb2ce60e1efb826cca497f2e7fe57c" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_bad_csv> a cr:FileObject ;
+    sc:name "data_planted_bad_csv" ;
+    sc:sha256 "9cd85f759b2ec62f8f30abe433b5e03d5b28e0e92fb41db93d36b0b763636130" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_clean_csv> a cr:FileObject ;
+    sc:name "data_planted_clean_csv" ;
+    sc:sha256 "c0e9919de877ae371c79dfe89a9f29e9f15e5ef783f1920e855ed8da6cd03127" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_sections_csv> a cr:FileObject ;
+    sc:name "data_sections_csv" ;
+    sc:sha256 "6926a87c65d7768e01f43b434326bbb894ccf92d5244f52e9a52cae20ead142b" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_claim_refs_csv> a cr:FileObject ;
+    sc:name "stage1_atoms_data_claim_refs_csv" ;
+    sc:sha256 "1bf5a7675f99b673d87f7f542c07ff17cc7bf83c2e4b72ec9e6b03c033f685e3" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_closing_csv> a cr:FileObject ;
+    sc:name "stage1_atoms_data_closing_csv" ;
+    sc:sha256 "1dbc62315db375e5621f69121bef9739104d7a3fc2ef6beaeefd17dc73a2457b" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_sections_csv> a cr:FileObject ;
+    sc:name "stage1_atoms_data_sections_csv" ;
+    sc:sha256 "53f3b84087f111f20880c6264fa2dfa355ab0028334fc8784ab3d4403ad3e6aa" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/project/claimcheck_foss_joss> a sc:Dataset ;
+    sc:distribution <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_bundle_checks_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_bundle_planted_bad_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_keys_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_numbers_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_atoms_bad_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_atoms_clean_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_bad_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_planted_clean_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/data_sections_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_claim_refs_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_closing_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_foss_joss/file/stage1_atoms_data_sections_csv> ;
+    sc:name "claimcheck_foss_joss" .
+

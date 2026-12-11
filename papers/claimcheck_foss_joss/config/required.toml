@@ -1,0 +1,38 @@
+# Required keys and closing verification rules for claimcheck_foss_joss (build_paper.py).
+
+keys = [
+  "BM_STDLIB",
+  "BM_CAL",
+  "BM_MULT_SIG",
+  "BM_RET_F1",
+  "BM_PSDI",
+  "BM_CONF_K1",
+  "BM_PROV_K1",
+  "BM_PROV_R1",
+  "BM_CRY_S1",
+  "BM_CRY_S2",
+  "BM_CRY_S4",
+  "BM_CRY_C4",
+]
+
+closing_keys = [
+  "BM_STDLIB",
+  "BM_CAL",
+  "BM_MULT_SIG",
+  "BM_RET_F1",
+  "BM_PSDI",
+  "BM_PROV_K1",
+  "BM_CRY_S2",
+  "BM_CRY_S4",
+]
+
+closing_must_agree = [
+  "BM_STDLIB",
+  "BM_CAL",
+  "BM_MULT_SIG",
+  "BM_RET_F1",
+  "BM_PSDI",
+  "BM_PROV_K1",
+  "BM_CRY_S2",
+  "BM_CRY_S4",
+]

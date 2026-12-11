@@ -1,0 +1,7 @@
+claims_file	relate_sha256	relate_commit	context_sha256	keys_used
+/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json	65affe532b64310c	none	498fe1ab5aec622a	14
+/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/csbrt_workflow_adoption/results/claims.json	06a53c4bf7088d50	96b9697	0aa575bed4e4d07b	5
+/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_interactions_and_gci_story/results/claims.json	34b19117227b60b0	37339cc	63c2598903e0799b	3
+/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json	65affe532b64310c	none	739e53eb18bd6dea	17
+/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json	34b19117227b60b0	37339cc	93b001ddfcd682e7	17
+/home/ben/code/shared/data/cry1_cry2_verified_structures/results/claims.json	65affe532b64310c	none	cee08130c9bc9ab0	6

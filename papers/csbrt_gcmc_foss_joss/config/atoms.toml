@@ -1,0 +1,216 @@
+# Atomic claim ledger for csbrt_foss_article (PUB-ATOM-1..6).
+# Every statement and would_be contains zero typed digits and zero banned number words.
+
+[[atom]]
+id = "ATOM_INTRO_NEED"
+role = "question"
+section = "introduction"
+tier = 1
+order = 1
+words = 350
+status = "NOT_A_CLAIM"
+statement = "Occluded binding-site water networks shift protein-ligand binding free energies, yet conventional molecular dynamics traps buried waters behind steric barriers."
+would_be = "A research motivation and Statement of Need establishing the physical sampling bottleneck addressed by the software."
+claims = []
+
+[[atom]]
+id = "ATOM_INTRO_FIELD"
+role = "control or standard"
+section = "introduction"
+tier = 1
+order = 2
+words = 260
+status = "NOT_A_CLAIM"
+statement = "Existing open-source packages provide either standalone grand-canonical sampling or relative alchemical free-energy execution, whereas csbrt integrates coupled CUDA replica-exchange titration, calibrated active-mask confinement, dual free-energy estimators, and OpenFE hybrid-topology hydration handoff."
+would_be = "A feature comparison across published open-source and commercial molecular simulation packages documented in Table T1."
+claims = []
+
+[[atom]]
+id = "ATOM_ARCH_ADOPTION"
+role = "method"
+section = "results"
+tier = 1
+order = 3
+words = 520
+status = "CLAIM"
+closing_candidate = true
+n_primary = 2
+statement = "The modular csbrt package validates receptor water modes, ligand charge conservation, connected alchemical networks, and deterministic collision-free random seeds across every benchmark target."
+claims = [
+  { id = "P1_all_waterset_targets_pass_csbrt_validation", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/csbrt_workflow_adoption/results/claims.json" },
+  { id = "P2_seed_derivation_is_deterministic_and_collision_free", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/csbrt_workflow_adoption/results/claims.json" },
+  { id = "KA1_crystal_retained_preserves_deposited_water_count_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/csbrt_workflow_adoption/results/claims.json" },
+  { id = "KA2_unseeded_dry_retains_zero_receptor_waters_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/csbrt_workflow_adoption/results/claims.json" },
+  { id = "RC1_random_draw_does_not_track_edge_count_RANDOM_CONTROL", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/csbrt_workflow_adoption/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_PEDAGOGY_GCI_WALL"
+role = "known answer"
+section = "results"
+tier = 1
+order = 4
+words = 680
+status = "CLAIM"
+closing_candidate = true
+n_primary = 3
+statement = "Coupled adjacent-Adams replica exchange recovers exact analytical cooperative water-network free energies with dual-estimator parity while per-particle active-mask boundary confinement enforces identical dynamics and Monte Carlo Hamiltonians at zero ghost-water bias."
+claims = [
+  { id = "KA2c_2026-12-10_analytical_partition_gci_recovery_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "KA2d_2026-12-10_mbar_vs_grand_gci_dual_estimator_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "KA1_openmm_wall_mechanics_zero_gcmc_bias_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "KA0_all_12_campaign_cells_staged_and_verified_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "KA2_analytical_cooperative_network_gci_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "KA3_corrupted_rex_receipts_refused_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "FT1_clean_rex_receipts_accepted_CONTROL", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "RC0_gaussian_null_network_contrast_CONTROL", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_PERM_VS_REST_SLICE"
+role = "main result"
+section = "results"
+tier = 1
+order = 5
+words = 750
+status = "CLAIM"
+closing_candidate = false
+n_primary = 4
+statement = "Across GPU replica-exchange titrations, naturally enclosed protein-ligand cavities dehydrate cleanly without artificial walls and match active-mask confinement on Hsp90 3RLP, whereas open TAF1(2) 5I1Q grooves experience inward solvent diffusion unless restrained."
+claims = [
+  { id = "SLICE0_KA1_prereboot_15_tasks_pass_receipt_check_POSTHOC_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "SLICE0_P1b_2026_12_10_seed00_12cells_md_flux_separation_POSTHOC", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "SLICE0_H1_hsp90_cmpd7_adams_b_monotone_isotherm_POSTHOC", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "SLICE0_H2_hsp90_cmpd7_perm_vs_rest_window_mae_POSTHOC", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "SLICE0_T1_taf12_groove_perm_vs_rest_window_divergence_POSTHOC", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "SLICE0_COST1_prereboot_15_tasks_mean_gpu_hours_POSTHOC", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "SLICE0_P1_seed00_12cells_boundary_regime_separation_POSTHOC", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "SLICE0_KA2_seed00_12cells_gci_matches_mbar_POSTHOC_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+  { id = "SLICE0_HRC1_hsp90_shuffled_windows_null_POSTHOC_CONTROL", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_HSP90_STAGE1_AND_F08"
+role = "known answer"
+section = "results"
+tier = 2
+words = 580
+status = "CLAIM"
+n_primary = 4
+statement = "Calibrated Loch grand-canonical seeding and OpenFE hybrid-topology execution pass receipt verification on Hsp90 3RLP, and denser lambda spacing rescues adjacent state overlap on ring-breaking perturbations."
+claims = [
+  { id = "P1_all_13_edges_and_3_openfe_modes_staged_with_zero_charge_change", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "W10_openfe_s0_mean_accepted_moves_at_least_50", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "W11_all_8_s0_runs_exceed_50_accepted_moves", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "P1_f08_stage2_22win_rescues_cmpd9_to_cmpd7_overlap", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_interactions_and_gci_story/results/claims.json" },
+  { id = "S1_all_9_openfe_slice_tasks_accepted", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "O1_all_9_openfe_slice_tasks_exceed_0p03_adjacent_overlap", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "KA1_openfe_acceptance_check_refuses_corrupted_twin_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "KA2_openfe_acceptance_check_accepts_clean_twin_CONTROL", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "KA1_recomputed_joint_overlap_matches_min_leg_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_interactions_and_gci_story/results/claims.json" },
+  { id = "RC1_random_gaussian_vs_stage2_overlap_RANDOM_CONTROL", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_interactions_and_gci_story/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_HSP90_STAGE2_RBFE"
+role = "main result"
+section = "results"
+tier = 1
+order = 6
+words = 680
+status = "CLAIM"
+closing_candidate = true
+n_primary = 1
+statement = "In a single-engine OpenFE relative free-energy benchmark on Hsp90 3RLP, pre-perturbation grand-canonical seeding reduces prediction error on dewetting structural edges while trapped pre-seeded water on triad-expulsion perturbations motivates coupled titration."
+claims = [
+  { id = "H3_gcmc_seeded_mae_beats_unseeded_dry_on_dewet_structural", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "P_pool_se_gcmc_seeded_across_replicates", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "P_pool_check_gcmc_seeded_across_replicates", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "KA3_self_copy_mae_diff_zero_KNOWN_ANSWER", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "H1_gcmc_seeded_mae_beats_unseeded_dry_across_13_edges", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "H2_crystal_retained_mae_beats_unseeded_dry_across_13_edges", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "H4_gcmc_seeded_spearman_vs_openfe_2024_and_fepplus", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "H5_ligand_mae_vs_published_fepplus_21_4", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "STD_heavy_atoms_against_exp_ddg", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+  { id = "RC_full_permuted_exp_ddg_RANDOM_CONTROL", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_CRY_VERIFIED_AND_SITES"
+role = "control or standard"
+section = "results"
+tier = 2
+words = 580
+status = "CLAIM"
+n_primary = 4
+statement = "Protonated, capped, solvated mammalian CRY1 and CRY2 crystal complexes pass neutral-charge and backbone-integrity verification and identify conserved non-labile FAD-pocket waters per isoform."
+claims = [
+  { id = "VER0B_CHARGE_KA1_openmm_charge_readback_neutral_KNOWN_ANSWER", file = "/home/ben/code/shared/data/cry1_cry2_verified_structures/results/claims.json" },
+  { id = "VER0B_NOGAP_P1_all_24_structures_have_no_uncapped_backbone_gaps", file = "/home/ben/code/shared/data/cry1_cry2_verified_structures/results/claims.json" },
+  { id = "VER0B_DIHED_P5_mean_ramachandran_allowed_share", file = "/home/ben/code/shared/data/cry1_cry2_verified_structures/results/claims.json" },
+  { id = "GCI_READY_KA1_cry1_and_cry2_amber_and_rex_validation_passes", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "VER0B_CRY2_RMSD_P3_cry2_fad_8_pass_npt_normality", file = "/home/ben/code/shared/data/cry1_cry2_verified_structures/results/claims.json" },
+  { id = "VER0B_CRY1_RMSD_P2_cry1_fad_15_pass_npt_normality", file = "/home/ben/code/shared/data/cry1_cry2_verified_structures/results/claims.json" },
+  { id = "VER0B_BAD_FT1_planted_defective_structures_refused_CONTROL", file = "/home/ben/code/shared/data/cry1_cry2_verified_structures/results/claims.json" },
+  { id = "GCI_READY_RC1_planted_broken_rex_and_clashing_spheres_refused", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY1_P1_cross_crystal_occupancy_negatively_tracks_normalized_bfactor", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY1_RC1_cross_crystal_occupancy_vs_random_gaussian_null", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY2_STD1_solute_enclosure_tracks_cross_crystal_occupancy", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY2_P1_cross_crystal_occupancy_negatively_tracks_normalized_bfactor", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_CRY_GCI_REX"
+role = "main result"
+section = "results"
+tier = 1
+order = 7
+words = 520
+status = "CLAIM"
+closing_candidate = true
+n_primary = 2
+statement = "Coupled CUDA replica-exchange titrations yield monotone grand-canonical adsorption isotherms on conserved mammalian CRY1 and CRY2 pocket waters scored independently per isoform."
+claims = [
+  { id = "CRY1_GCI_P1_rex_adams_b_monotone_isotherm", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY2_W02_GCI_P1_rex_adams_b_monotone_isotherm", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY2_GCI_P1_rex_adams_b_monotone_isotherm", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY1_GCI_KA1_rex_matches_analytic_grand_canonical_isotherm", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY2_GCI_KA1_rex_matches_analytic_grand_canonical_isotherm", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY1_GCI_RC1_rex_adams_b_vs_shuffled_windows_null", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY2_GCI_RC1_rex_adams_b_vs_shuffled_windows_null", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+  { id = "CRY2_W02_GCI_RC1_rex_adams_b_vs_shuffled_windows_null", file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_DISC_LIMITS"
+role = "limitation"
+section = "discussion"
+tier = 1
+order = 8
+words = 460
+status = "NOT_A_CLAIM"
+statement = "Pre-perturbation water seeding cannot expel buried waters trapped during fixed-water-count OpenFE perturbations, open surface grooves require artificial wall confinement, and single-replicate cryptochrome isotherms exhibit finite-cycle variance."
+would_be = "A synthesis of operational boundaries already quantified by the upstream Hsp90, TAF1(2), and CRY1/CRY2 benchmark claims."
+claims = []
+
+[[atom]]
+id = "ATOM_DISC_FUTURE"
+role = "future work"
+section = "discussion"
+tier = 2
+words = 320
+status = "NOT_A_CLAIM"
+statement = "Multi-seed GPU replica-exchange extensions and constant-volume hybrid alchemical-grand-canonical coupling remain queued to resolve full replicate intervals and buried water expulsion barriers."
+would_be = "Prospective multi-seed claims pre-registered in permeable_vs_restrained_water_network/context.pending.toml and cry1_cry2_fad_gci_titrations."
+claims = []
+
+[[atom]]
+id = "ATOM_METH_MATH_AND_PIPELINE"
+role = "method"
+section = "methods"
+tier = 2
+words = 1320
+status = "NOT_A_CLAIM"
+statement = "The software implements adjacent-Adams Metropolis replica exchange, Loch empty-sphere Hastings symmetry masking, Gauss-Legendre effective-volume boundary calibration, dual Ross-2017 and 1D Grand-Canonical MBAR estimators, OpenFE hybrid-topology preparation, and build-time Claimcheck token verification."
+would_be = "Mathematical definitions and module-level software architecture verified by deterministic unit tests and upstream known-answer claims."
+claims = []

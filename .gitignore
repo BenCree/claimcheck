@@ -4,6 +4,8 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Snakemake's own record. Rebuilt by `snakemake -c1`, and its filenames are
 # base64 of ABSOLUTE output paths, so committing it would freeze one machine.
@@ -12,6 +14,7 @@ dist/
 # The example's outputs. `tests/test_end_to_end.py` builds them in a copy so it
 # cannot pass by finding results somebody left behind.
 example/results/
+example/**/results/
 
 # Snakemake GENERATES this per-rule suite and we commit it — it is a fixture
 # corpus, not build output. Only the run directories it leaves behind are
@@ -19,4 +22,4 @@ example/results/
 example/.tests/**/expected/.gitempty
 
 # Campaign results copied in from al_mace. Data, not source: never committed.
-results/
+/results/

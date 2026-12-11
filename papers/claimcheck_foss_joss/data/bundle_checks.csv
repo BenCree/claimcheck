@@ -1,0 +1,9 @@
+record_id,bundle_ok,detail
+manuscript_markdown_clean,1,ok
+manuscript_pdf_four_pass,1,ok
+manuscript_latex_tarball,1,ok
+joss_markdown_and_root_sync,1,ok
+joss_bibtex_citation_parity,1,ok
+joss_pdf_four_pass,1,ok
+figures_300dpi_and_sidecars,1,ok
+upstream_sha256_provenance,1,ok

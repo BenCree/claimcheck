@@ -1,0 +1,161 @@
+\begin{thebibliography}{18}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Wilson et~al.(2017)Wilson, Bryan, Cranston, Kitzes, Nederbragt, and
+  Teal]{wilson2017good}
+Greg Wilson, Jennifer Bryan, Karen Cranston, Justin Kitzes, Lex Nederbragt, and
+  Tracy~K. Teal.
+\newblock Good enough practices in scientific computing.
+\newblock \emph{PLOS Computational Biology}, 13\penalty0 (6):\penalty0
+  e1005510, 2017.
+\newblock \doi{10.1371/journal.pcbi.1005510}.
+
+\bibitem[Grossfield et~al.(2019)Grossfield, Patrone, Roe, Schultz, Siderius,
+  and Zuckerman]{grossfield2019uncertainty}
+Alan Grossfield, Paul~N. Patrone, Daniel~R. Roe, Andrew~J. Schultz, Daniel~W.
+  Siderius, and Daniel~M. Zuckerman.
+\newblock Best practices for quantification of uncertainty and sampling quality
+  in molecular simulations [article v1.0].
+\newblock \emph{Living Journal of Computational Molecular Science}, 1\penalty0
+  (1):\penalty0 5067, 2019.
+\newblock \doi{10.33011/livecoms.1.1.5067}.
+
+\bibitem[Hesterberg(2015)]{hesterberg2015what}
+Tim~C. Hesterberg.
+\newblock What teachers should know about the bootstrap: Resampling in the
+  undergraduate statistics curriculum.
+\newblock \emph{The American Statistician}, 69\penalty0 (4):\penalty0 371--386,
+  2015.
+\newblock \doi{10.1080/00031305.2015.1089789}.
+
+\bibitem[Truchon and Bayly(2007)]{truchon2007evaluating}
+Jean-Fran{\c{c}}ois Truchon and Christopher~I. Bayly.
+\newblock Evaluating virtual screening methods: Good and bad metrics for the
+  ``early recognition'' problem.
+\newblock \emph{Journal of Chemical Information and Modeling}, 47\penalty0
+  (2):\penalty0 488--508, 2007.
+\newblock \doi{10.1021/ci600426e}.
+
+\bibitem[Wilkinson et~al.(2016)Wilkinson, Dumontier, Aalbersberg, Appleton,
+  Axton, Baak, Blomberg, Boiten, da~Silva~Santos, Bourne,
+  et~al.]{wilkinson2016fair}
+Mark~D. Wilkinson, Michel Dumontier, IJsbrand~Jan Aalbersberg, Gabrielle
+  Appleton, Myles Axton, Arie Baak, Niklas Blomberg, Jan-Willem Boiten,
+  Luiz~Bonino da~Silva~Santos, Philip~E. Bourne, et~al.
+\newblock The {FAIR} guiding principles for scientific data management and
+  stewardship.
+\newblock \emph{Scientific Data}, 3:\penalty0 160018, 2016.
+\newblock \doi{10.1038/sdata.2016.18}.
+
+\bibitem[Akhtar et~al.(2024)Akhtar, Benjelloun, Conforti, Gijsbers,
+  Giner-Miguelez, Jain, Kuchnik, Lhoest, Marcenac, Maskey,
+  et~al.]{akhtar2024croissant}
+Mubashara Akhtar, Omar Benjelloun, Costanza Conforti, Pieter Gijsbers, Joan
+  Giner-Miguelez, Nitisha Jain, Michael Kuchnik, Quentin Lhoest, Pierre
+  Marcenac, Manil Maskey, et~al.
+\newblock Croissant: A metadata format for {ML}-ready datasets.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS
+  Datasets and Benchmarks)}, volume~37, 2024.
+
+\bibitem[Bantilan(2020)]{pandera2020bantilan}
+Niels Bantilan.
+\newblock pandera: Statistical data validation of pandas dataframes.
+\newblock \emph{Proceedings of the 19th Python in Science Conference (SciPy)},
+  pages 116--124, 2020.
+\newblock \doi{10.25080/Majora-342d178e-010}.
+
+\bibitem[M{\"o}lder et~al.(2021)M{\"o}lder, Jablonski, Letcher, Hall,
+  Tomkins-Tinch, Sochat, Forster, Lee, Twardziok, Kanitz, Wilm, Holtgrewe,
+  Rahmann, Nahnsen, and K{\"o}ster]{molder2021snakemake}
+Felix M{\"o}lder, Kim~Philipp Jablonski, Brice Letcher, Michael~B. Hall,
+  Christopher~H. Tomkins-Tinch, Vanessa Sochat, Jan Forster, Soohyun Lee,
+  Sven~O. Twardziok, Alexander Kanitz, Andreas Wilm, Manuel Holtgrewe, Sven
+  Rahmann, Sven Nahnsen, and Johannes K{\"o}ster.
+\newblock Sustainable data analysis with {Snakemake}.
+\newblock \emph{F1000Research}, 10:\penalty0 33, 2021.
+\newblock \doi{10.12688/f1000research.29032.2}.
+
+\bibitem[Clark et~al.(2014)Clark, Ciccarese, and Goble]{clark2014evidence}
+Tim Clark, Paolo Ciccarese, and Carole~A. Goble.
+\newblock Micropublications: a semantic model for claims, evidence, arguments
+  and annotations in biomedical communications.
+\newblock \emph{Journal of Biomedical Semantics}, 5:\penalty0 28, 2014.
+\newblock \doi{10.1186/2041-1480-5-28}.
+
+\bibitem[Soiland-Reyes et~al.(2022)Soiland-Reyes, Sefton, Crosas, Castro,
+  Coppens, Fern{\'a}ndez, Garijo, Gr{\"u}ning, Marco-Sola, Carrag{\'a}in,
+  et~al.]{soilandreyes2022rocrate}
+Stian Soiland-Reyes, Peter Sefton, Merc{\`e} Crosas, Leyla~Jael Castro,
+  Frederik Coppens, Jos{\'e}~M. Fern{\'a}ndez, Daniel Garijo, Bj{\"o}rn
+  Gr{\"u}ning, Santiago Marco-Sola, Eoghan~{\'O} Carrag{\'a}in, et~al.
+\newblock Packaging research artefacts with {RO-Crate}.
+\newblock \emph{Data Science}, 5\penalty0 (2):\penalty0 97--138, 2022.
+\newblock \doi{10.3233/DS-210053}.
+
+\bibitem[Knublauch and Kontokostas(2017)]{knublauch2017shacl}
+Holger Knublauch and Dimitris Kontokostas.
+\newblock Shapes constraint language ({SHACL}).
+\newblock Technical report, World Wide Web Consortium (W3C), 2017.
+\newblock URL \url{https://www.w3.org/TR/shacl/}.
+
+\bibitem[Albertoni et~al.(2024)Albertoni, Browning, Cox, Gonzalez~Beltran,
+  Perego, and Winstanley]{albertoni2024dcat3}
+Riccardo Albertoni, David Browning, Simon Cox, Alejandra Gonzalez~Beltran,
+  Andrea Perego, and Peter Winstanley.
+\newblock Data catalog vocabulary ({DCAT}) - version 3.
+\newblock Technical report, World Wide Web Consortium (W3C), 2024.
+\newblock URL \url{https://www.w3.org/TR/vocab-dcat-3/}.
+
+\bibitem[Clopper and Pearson(1934)]{clopper1934use}
+C.~J. Clopper and E.~S. Pearson.
+\newblock The use of confidence or fiducial limits illustrated in the case of
+  the binomial.
+\newblock \emph{Biometrika}, 26\penalty0 (4):\penalty0 404--413, 1934.
+\newblock \doi{10.1093/biomet/26.4.404}.
+
+\bibitem[Holm(1979)]{holm1979simple}
+Sture Holm.
+\newblock A simple sequentially rejective multiple test procedure.
+\newblock \emph{Scandinavian Journal of Statistics}, 6\penalty0 (2):\penalty0
+  65--70, 1979.
+
+\bibitem[Westfall and Young(1993)]{westfall1993resampling}
+Peter~H. Westfall and S.~Stanley Young.
+\newblock \emph{Resampling-Based Multiple Testing: Examples and Methods for
+  p-Value Adjustment}.
+\newblock John Wiley \& Sons, 1993.
+\newblock ISBN 978-0-471-55761-6.
+
+\bibitem[Miller et~al.(2020)Miller, Son, Aikawa, Makino, Nagai, Srivastava,
+  Oshima, Sugiyama, Hara, Abe, et~al.]{miller2020isoform}
+Simon Miller, Yool~Lee Son, Yoshiki Aikawa, Eri Makino, Yoshiko Nagai, Ashutosh
+  Srivastava, Tsuyoshi Oshima, Akiko Sugiyama, Aya Hara, Kazuhiro Abe, et~al.
+\newblock Isoform-selective regulation of mammalian cryptochromes.
+\newblock \emph{Nature Chemical Biology}, 16:\penalty0 676--685, 2020.
+\newblock \doi{10.1038/s41589-020-0505-1}.
+
+\bibitem[Miller et~al.(2021)Miller, Srivastava, Nagai, Aikawa, Tama, and
+  Hirota]{miller2021structural}
+Simon Miller, Ashutosh Srivastava, Yoshiko Nagai, Yoshiki Aikawa, Florence
+  Tama, and Tsuyoshi Hirota.
+\newblock Structural differences in the minimal catalytic domains of mammalian
+  cryptochromes.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 118\penalty0
+  (27):\penalty0 e2026191118, 2021.
+\newblock \doi{10.1073/pnas.2026191118}.
+
+\bibitem[Miller et~al.(2022)Miller, Kesherwani, Chan, Nagai, Yagi, Tama, and
+  Hirota]{miller2022cry2}
+Simon Miller, Manoj Kesherwani, ot~Chan, Yoshiko Nagai, Hirokazu Yagi, Florence
+  Tama, and Tsuyoshi Hirota.
+\newblock {CRY2} isoform selectivity of a circadian clock modulator with
+  antiglioblastoma efficacy.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 119\penalty0
+  (40):\penalty0 e2203936119, 2022.
+\newblock \doi{10.1073/pnas.2203936119}.
+
+\end{thebibliography}

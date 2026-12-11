@@ -1,0 +1,623 @@
+{
+  "project": "csbrt_foss_article",
+  "n_spec_errors": 0,
+  "spec_errors": [],
+  "relate_sha256": "14410e9f48f4ab4f",
+  "context_sha256": "8a2c63620341409d",
+  "datasets": {
+    "atom_refs": {
+      "origin": "computed",
+      "level": "test_case",
+      "rows": 62,
+      "digests": {
+        "stage1_atoms/data/claim_refs.csv": "f974933b84cdedae253c9519ae88714bac5c48ce559461d3638512902bfe9aaa"
+      }
+    },
+    "atom_sections": {
+      "origin": "computed",
+      "level": "test_case",
+      "rows": 10,
+      "digests": {
+        "stage1_atoms/data/sections.csv": "5bb24bd0e10fe2d1be26b8c2a72f5bbcd31524b942f32967f883b53927ece2a3"
+      }
+    },
+    "atom_closing": {
+      "origin": "computed",
+      "level": "test_case",
+      "rows": 8,
+      "digests": {
+        "stage1_atoms/data/closing.csv": "e9e092f0a9dc371f6fda2212701bff07a98338836eb334275d780f82f888b724"
+      }
+    },
+    "planted_atoms_bad": {
+      "origin": "computed",
+      "level": "toy",
+      "rows": 8,
+      "digests": {
+        "data/planted_atoms_bad.csv": "cb62a2d945d2a8b9d205492dd195382ab88114a155943a57fc60c178e663ce4b"
+      }
+    },
+    "planted_atoms_clean": {
+      "origin": "computed",
+      "level": "toy",
+      "rows": 8,
+      "digests": {
+        "data/planted_atoms_clean.csv": "3c1af12c153db23bddb0f22f47ee62b178f56ade565731cca949602f00385fd9"
+      }
+    },
+    "keys": {
+      "origin": "computed",
+      "level": "test_case",
+      "rows": 62,
+      "digests": {
+        "data/keys.csv": "31c1a052869c54b08603124a503fb9231946c67a1f6293a785e717ffb92d44d8"
+      }
+    },
+    "numbers": {
+      "origin": "computed",
+      "level": "test_case",
+      "rows": 1454,
+      "digests": {
+        "data/numbers.csv": "6de6d0fcfcb17096c915c6021d186665c440a2ef991fb53128c07ebd43bceef2"
+      }
+    },
+    "sections": {
+      "origin": "computed",
+      "level": "test_case",
+      "rows": 10,
+      "digests": {
+        "data/sections.csv": "cc5c1672fb32605dde4ddf70fac7aad86cfbdddb2d219ad4e1d11d7521e7e705"
+      }
+    },
+    "planted_bad": {
+      "origin": "computed",
+      "level": "toy",
+      "rows": 8,
+      "digests": {
+        "data/planted_bad.csv": "72542445289c473fdc3c7a954a4dd41a393c700ae6464afeeae5ab3d908f6aa0"
+      }
+    },
+    "planted_clean": {
+      "origin": "computed",
+      "level": "toy",
+      "rows": 8,
+      "digests": {
+        "data/planted_clean.csv": "a4200e8ec07a998aaa5d6ff57133488f044403b53b2ce7c6bf35c2ccf63c8daf"
+      }
+    },
+    "bundle_checks": {
+      "origin": "computed",
+      "level": "test_case",
+      "rows": 8,
+      "digests": {
+        "data/bundle_checks.csv": "307a8c06a7cbf9212e4bf823c88bf058627bb6c66200a6b7712ec1c0213a5fcb"
+      }
+    },
+    "bundle_planted_bad": {
+      "origin": "computed",
+      "level": "toy",
+      "rows": 8,
+      "digests": {
+        "data/bundle_planted_bad.csv": "05b2e1bb6a0c3ed142da6fb9212ecec1ee7dc6a936179383992df15ad25edc0d"
+      }
+    }
+  },
+  "joins": [],
+  "rows_read": 1654,
+  "claims_without_a_declared_figure": [
+    "FOSS_AT_P1_every_atom_claim_resolves_once",
+    "FOSS_AT_B1_every_atom_section_within_budget",
+    "FOSS_AT_C1_closing_candidates_rest_on_agreeing_claims",
+    "FOSS_AT_K1_planted_bad_atom_refs_refused",
+    "FOSS_AT_R1_clean_atom_refs_resolve",
+    "FOSS_PV_P1_every_printed_claim_key_resolves_once",
+    "FOSS_PV_P2_every_printed_number_comes_from_a_token",
+    "FOSS_PV_P3_manuscript_sections_fit_word_budget",
+    "FOSS_PV_K1_planted_paper_defects_refused",
+    "FOSS_PV_R1_clean_token_fixtures_pass",
+    "FOSS_BUNDLE_P1_compiled_pdf_tar_and_joss_artifacts_verify",
+    "FOSS_BUNDLE_K1_corrupted_bundle_artifacts_refused"
+  ],
+  "relationships": [
+    {
+      "id": "FOSS_AT_P1_every_atom_claim_resolves_once",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "atom_refs.resolves",
+      "y": "atom_refs.resolves",
+      "x_dataset": "atom_refs",
+      "y_dataset": "atom_refs",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "fraction",
+      "claimed": null,
+      "claimed_range": [
+        1.0,
+        1.0
+      ],
+      "evidence": {
+        "source": "PREDICTION: every claim reference in config/atoms.toml resolves to one exact relationship in its live results/claims.json file."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "atom",
+      "level": "test_case",
+      "n_rows": 62,
+      "dropped": 0,
+      "estimate": 1.0,
+      "ci_lo": 1.0,
+      "ci_hi": 1.0,
+      "ci_level": 0.95,
+      "n_units": 7,
+      "ci_width": 0.0,
+      "r_squared": null,
+      "p_value": null,
+      "p_method": "not applicable to a value claim",
+      "verdict": "agrees",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 7 atom(s) lies within the claimed range [1, 1]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_AT_B1_every_atom_section_within_budget",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "atom_sections.within",
+      "y": "atom_sections.within",
+      "x_dataset": "atom_sections",
+      "y_dataset": "atom_sections",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "fraction",
+      "claimed": null,
+      "claimed_range": [
+        1.0,
+        1.0
+      ],
+      "evidence": {
+        "source": "PREDICTION: summed atom word budgets fit every section budget in config/budget.toml."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "section",
+      "level": "test_case",
+      "n_rows": 10,
+      "dropped": 0,
+      "estimate": 1.0,
+      "ci_lo": 1.0,
+      "ci_hi": 1.0,
+      "ci_level": 0.95,
+      "n_units": 10,
+      "ci_width": 0.0,
+      "r_squared": null,
+      "p_value": null,
+      "p_method": "not applicable to a value claim",
+      "verdict": "agrees",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 10 section(s) lies within the claimed range [1, 1]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_AT_C1_closing_candidates_rest_on_agreeing_claims",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "atom_closing.agrees",
+      "y": "atom_closing.agrees",
+      "x_dataset": "atom_closing",
+      "y_dataset": "atom_closing",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "fraction",
+      "claimed": null,
+      "claimed_range": [
+        1.0,
+        1.0
+      ],
+      "evidence": {
+        "source": "PREDICTION: every primary claim of every closing-candidate atom has live verdict agrees."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "atom",
+      "level": "test_case",
+      "n_rows": 8,
+      "dropped": 0,
+      "estimate": 1.0,
+      "ci_lo": 1.0,
+      "ci_hi": 1.0,
+      "ci_level": 0.95,
+      "n_units": 4,
+      "ci_width": 0.0,
+      "r_squared": null,
+      "p_value": null,
+      "p_method": "not applicable to a value claim",
+      "verdict": "agrees",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 4 atom(s) lies within the claimed range [1, 1]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_AT_K1_planted_bad_atom_refs_refused",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "planted_atoms_bad.status_as_expected",
+      "y": "planted_atoms_bad.status_as_expected",
+      "x_dataset": "planted_atoms_bad",
+      "y_dataset": "planted_atoms_bad",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "binomial_count",
+      "claimed": null,
+      "claimed_range": [
+        0.5,
+        1.0
+      ],
+      "evidence": {
+        "source": "KNOWN ANSWER: eight defective claim references (missing id, prefix-only id, missing file, wrong file, wrong case, trailing whitespace, non-JSON file, and directory path) each fail with their expected code (8 of 8 gives exact Clopper-Pearson [0.631, 1.0])."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "atom",
+      "level": "toy",
+      "n_rows": 8,
+      "dropped": 0,
+      "n_success": 8,
+      "n_units": 8,
+      "estimate": 1.0,
+      "ci_lo": 0.630583,
+      "ci_hi": 1.0,
+      "ci_level": 0.95,
+      "ci_width": 0.369417,
+      "interval": "clopper_pearson",
+      "interval_source": "exact binomial (Clopper and Pearson 1934); assumes the units are independent trials",
+      "p_value": 0.0078125,
+      "p_null": 0.5,
+      "p_method": "exact two-sided binomial against 0.5 over 8 atom(s)",
+      "r_squared": null,
+      "verdict": "agrees",
+      "why": "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 atom(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent atom(s), nothing resampled lies within the claimed range [0.5, 1]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_AT_R1_clean_atom_refs_resolve",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "planted_atoms_clean.resolves",
+      "y": "planted_atoms_clean.resolves",
+      "x_dataset": "planted_atoms_clean",
+      "y_dataset": "planted_atoms_clean",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "binomial_count",
+      "claimed": null,
+      "claimed_range": [
+        0.5,
+        1.0
+      ],
+      "evidence": {
+        "source": "RANDOM CONTROL: eight clean claim references across the six upstream claims.json files all resolve uniquely (8 of 8 gives [0.631, 1.0])."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "atom",
+      "level": "toy",
+      "n_rows": 8,
+      "dropped": 0,
+      "n_success": 8,
+      "n_units": 8,
+      "estimate": 1.0,
+      "ci_lo": 0.630583,
+      "ci_hi": 1.0,
+      "ci_level": 0.95,
+      "ci_width": 0.369417,
+      "interval": "clopper_pearson",
+      "interval_source": "exact binomial (Clopper and Pearson 1934); assumes the units are independent trials",
+      "p_value": 0.0078125,
+      "p_null": 0.5,
+      "p_method": "exact two-sided binomial against 0.5 over 8 atom(s)",
+      "r_squared": null,
+      "verdict": "agrees",
+      "why": "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 atom(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent atom(s), nothing resampled lies within the claimed range [0.5, 1]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_PV_P1_every_printed_claim_key_resolves_once",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "keys.resolves",
+      "y": "keys.resolves",
+      "x_dataset": "keys",
+      "y_dataset": "keys",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "fraction",
+      "claimed": null,
+      "claimed_range": [
+        1.0,
+        1.0
+      ],
+      "evidence": {
+        "source": "PREDICTION: every claim key printed in templates/csbrt_foss_article.md.tmpl resolves uniquely in atom_claims.tsv and its live claims.json with the pinned verdict."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "key",
+      "level": "test_case",
+      "n_rows": 62,
+      "dropped": 0,
+      "estimate": 1.0,
+      "ci_lo": 1.0,
+      "ci_hi": 1.0,
+      "ci_level": 0.95,
+      "n_units": 62,
+      "ci_width": 0.0,
+      "r_squared": null,
+      "p_value": null,
+      "p_method": "not applicable to a value claim",
+      "verdict": "agrees",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 62 key(s) lies within the claimed range [1, 1]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_PV_P2_every_printed_number_comes_from_a_token",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "numbers.from_token",
+      "y": "numbers.from_token",
+      "x_dataset": "numbers",
+      "y_dataset": "numbers",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "fraction",
+      "claimed": null,
+      "claimed_range": [
+        1.0,
+        1.0
+      ],
+      "evidence": {
+        "source": "PREDICTION: every digit-bearing word in counted manuscript sections comes from a resolved token or listed identifier."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "section",
+      "level": "test_case",
+      "n_rows": 1454,
+      "dropped": 0,
+      "estimate": 1.0,
+      "ci_lo": 1.0,
+      "ci_hi": 1.0,
+      "ci_level": 0.95,
+      "n_units": 10,
+      "ci_width": 0.0,
+      "r_squared": null,
+      "p_value": null,
+      "p_method": "not applicable to a value claim",
+      "verdict": "agrees",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 10 section(s) lies within the claimed range [1, 1]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_PV_P3_manuscript_sections_fit_word_budget",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "sections.within",
+      "y": "sections.within",
+      "x_dataset": "sections",
+      "y_dataset": "sections",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "fraction",
+      "claimed": null,
+      "claimed_range": [
+        0.8,
+        1.0
+      ],
+      "evidence": {
+        "source": "PREDICTION: at least four fifths of counted manuscript sections stay within their declared word budgets while total words stay at most 10,000 and Abstract words stay at most 300."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "section",
+      "level": "test_case",
+      "n_rows": 10,
+      "dropped": 0,
+      "estimate": 1.0,
+      "ci_lo": 1.0,
+      "ci_hi": 1.0,
+      "ci_level": 0.95,
+      "n_units": 10,
+      "ci_width": 0.0,
+      "r_squared": null,
+      "p_value": null,
+      "p_method": "not applicable to a value claim",
+      "verdict": "agrees",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 10 section(s) lies within the claimed range [0.8, 1]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_PV_K1_planted_paper_defects_refused",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "planted_bad.detected",
+      "y": "planted_bad.detected",
+      "x_dataset": "planted_bad",
+      "y_dataset": "planted_bad",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "binomial_count",
+      "claimed": null,
+      "claimed_range": [
+        0.5,
+        1.0
+      ],
+      "evidence": {
+        "source": "KNOWN ANSWER: eight planted prose and token defects in config/planted.toml (typed integer, number word, unknown key, drifted verdict, typed verdict word, em dash, banned word, and over-limit Abstract) are all refused (8 of 8 gives [0.631, 1.0])."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "fixture",
+      "level": "toy",
+      "n_rows": 8,
+      "dropped": 0,
+      "n_success": 8,
+      "n_units": 8,
+      "estimate": 1.0,
+      "ci_lo": 0.630583,
+      "ci_hi": 1.0,
+      "ci_level": 0.95,
+      "ci_width": 0.369417,
+      "interval": "clopper_pearson",
+      "interval_source": "exact binomial (Clopper and Pearson 1934); assumes the units are independent trials",
+      "p_value": 0.0078125,
+      "p_null": 0.5,
+      "p_method": "exact two-sided binomial against 0.5 over 8 fixture(s)",
+      "r_squared": null,
+      "verdict": "agrees",
+      "why": "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 fixture(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent fixture(s), nothing resampled lies within the claimed range [0.5, 1]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_PV_R1_clean_token_fixtures_pass",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "planted_clean.flagged",
+      "y": "planted_clean.flagged",
+      "x_dataset": "planted_clean",
+      "y_dataset": "planted_clean",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "binomial_count",
+      "claimed": null,
+      "claimed_range": [
+        0.0,
+        0.5
+      ],
+      "evidence": {
+        "source": "RANDOM CONTROL: eight clean token-only prose fixtures in config/planted.toml pass with zero false flags (0 of 8 gives [0.0, 0.369])."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "fixture",
+      "level": "toy",
+      "n_rows": 8,
+      "dropped": 0,
+      "n_success": 0,
+      "n_units": 8,
+      "estimate": 0.0,
+      "ci_lo": 0.0,
+      "ci_hi": 0.369417,
+      "ci_level": 0.95,
+      "ci_width": 0.369417,
+      "interval": "clopper_pearson",
+      "interval_source": "exact binomial (Clopper and Pearson 1934); assumes the units are independent trials",
+      "p_value": 0.0078125,
+      "p_null": 0.5,
+      "p_method": "exact two-sided binomial against 0.5 over 8 fixture(s)",
+      "r_squared": null,
+      "verdict": "agrees",
+      "why": "the exact 95% Clopper-Pearson CI [0, 0.3694] for the share = 0 (0 of 8 fixture(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent fixture(s), nothing resampled lies within the claimed range [0, 0.5]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_BUNDLE_P1_compiled_pdf_tar_and_joss_artifacts_verify",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "bundle_checks.bundle_ok",
+      "y": "bundle_checks.bundle_ok",
+      "x_dataset": "bundle_checks",
+      "y_dataset": "bundle_checks",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "binomial_count",
+      "claimed": null,
+      "claimed_range": [
+        0.5,
+        1.0
+      ],
+      "evidence": {
+        "source": "PREDICTION: all eight compiled deliverable checks (manuscript Markdown, four-pass manuscript PDF, self-contained LaTeX tarball, JOSS paper.md YAML and token lint, JOSS paper.bib citation parity, four-pass JOSS paper.pdf, 300-dpi figure and sidecar audit, and upstream claims.json sha256 provenance) pass (8 of 8 gives [0.631, 1.0])."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "record_id",
+      "level": "test_case",
+      "n_rows": 8,
+      "dropped": 0,
+      "n_success": 8,
+      "n_units": 8,
+      "estimate": 1.0,
+      "ci_lo": 0.630583,
+      "ci_hi": 1.0,
+      "ci_level": 0.95,
+      "ci_width": 0.369417,
+      "interval": "clopper_pearson",
+      "interval_source": "exact binomial (Clopper and Pearson 1934); assumes the units are independent trials",
+      "p_value": 0.0078125,
+      "p_null": 0.5,
+      "p_method": "exact two-sided binomial against 0.5 over 8 record_id(s)",
+      "r_squared": null,
+      "verdict": "agrees",
+      "why": "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent record_id(s), nothing resampled lies within the claimed range [0.5, 1]",
+      "status": "measured"
+    },
+    {
+      "id": "FOSS_BUNDLE_K1_corrupted_bundle_artifacts_refused",
+      "figure": "",
+      "declared_figure_exists": false,
+      "x": "bundle_planted_bad.accepted",
+      "y": "bundle_planted_bad.accepted",
+      "x_dataset": "bundle_planted_bad",
+      "y_dataset": "bundle_planted_bad",
+      "cross_dataset": false,
+      "kind": "value",
+      "method": "binomial_count",
+      "claimed": null,
+      "claimed_range": [
+        0.0,
+        0.5
+      ],
+      "evidence": {
+        "source": "KNOWN ANSWER CONTROL: eight planted corrupted bundle twins (typed digit in JOSS prose, missing JOSS YAML key, uncited/missing BibTeX entry, truncated PDF header, incomplete LaTeX tarball, missing figure commentary sidecar, em dash in JOSS prose, and unresolved token marker) are all refused (0 of 8 accepted gives [0.0, 0.369])."
+      },
+      "x_unit": "dimensionless",
+      "y_unit": "dimensionless",
+      "resampling_unit": "record_id",
+      "level": "toy",
+      "n_rows": 8,
+      "dropped": 0,
+      "n_success": 0,
+      "n_units": 8,
+      "estimate": 0.0,
+      "ci_lo": 0.0,
+      "ci_hi": 0.369417,
+      "ci_level": 0.95,
+      "ci_width": 0.369417,
+      "interval": "clopper_pearson",
+      "interval_source": "exact binomial (Clopper and Pearson 1934); assumes the units are independent trials",
+      "p_value": 0.0078125,
+      "p_null": 0.5,
+      "p_method": "exact two-sided binomial against 0.5 over 8 record_id(s)",
+      "r_squared": null,
+      "verdict": "agrees",
+      "why": "the exact 95% Clopper-Pearson CI [0, 0.3694] for the share = 0 (0 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent record_id(s), nothing resampled lies within the claimed range [0, 0.5]",
+      "status": "measured"
+    }
+  ],
+  "verdicts": {
+    "agrees": 12
+  },
+  "levels": {
+    "toy": {
+      "total": 5,
+      "agrees": 5,
+      "refuted": 0,
+      "unverifiable": 0
+    },
+    "test_case": {
+      "total": 7,
+      "agrees": 7,
+      "refuted": 0,
+      "unverifiable": 0
+    }
+  },
+  "warnings": [],
+  "any_refuted": false,
+  "any_unverifiable": false
+}

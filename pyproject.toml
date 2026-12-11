@@ -126,6 +126,7 @@ dev = [
 
 [project.scripts]
 claimcheck = "claimcheck.emit:main"
+claimcheck-dashboard = "claimcheck.dashboard:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["claimcheck"]

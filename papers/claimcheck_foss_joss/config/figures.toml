@@ -1,0 +1,42 @@
+# Display figures for claimcheck_foss_joss (PUB-VIS-1..7).
+# Zero words on data canvases beyond axis labels with units, tick labels, panel letters, and keys; every figure carries a .commentary.md sidecar.
+
+[[figure]]
+id = "F1"
+kind = "main"
+title = "Zero-dependency architecture, provenance verification, and FAIR publishing pipeline of Claimcheck."
+paths = ["results/figs/F1_architecture.png"]
+sidecar = "results/figs/F1_architecture.commentary.md"
+legend = "Conceptual software architecture connecting `context.toml` claim pre-registration and column validation (`validate.py`), pure-stdlib cluster-resampled adjudication and multiplicity adjustment (`relate.py`, `scrutiny.py`), closed-vocabulary belief caveat propagation (`belief.py`), Snakemake store provenance grading (`grading.py`), default phosphor-terminal HTML dashboards (`dashboard.py`, `propose.py`, `mcp_server.py`), and reader-verified metadata emission (`croissant.py`, `dcat.py`, `psdi.py`, `graph.py`, `rocrate.py`). Solid boxes denote shipped modules; no empirical points or error bars are plotted."
+
+[[figure]]
+id = "F2"
+kind = "main"
+title = "Family-wise multiplicity control and two-column binary retrieval confusion-matrix adjudication."
+paths = ["../claimcheck_benchmark/figures/F2_calibration_and_multiplicity.png"]
+sidecar = "../claimcheck_benchmark/figures/F2_calibration_and_multiplicity.commentary.md"
+legend = "Panel a: Spearman correlations across {{n:BM_MULT_SIG}} (`data/multiplicity_family.csv`, {{c:N_BOOT_DEFAULT}} shared cluster permutations). Blue circles mark the {{c:FAMILY_SIZE_NULL}} null descriptors in `null_screen` (all {{v:BM_MULT_N1}} against {{reg:BM_MULT_N1}}, dashed zero line); the teal square marks the planted monotone signal ({{est:BM_MULT_SIG}} against {{reg:BM_MULT_SIG}}, {{v:BM_MULT_SIG}}); vertical bars show {{c:CI_PCT}} cluster-bootstrap intervals. Panel b: binary retrieval across {{n:BM_RET_F1}} (`data/retrieval_shortlist.csv`, {{tp:BM_RET_F1}} true positives, {{fp:BM_RET_F1}} false positives, {{fn:BM_RET_F1}} false negatives, {{tn:BM_RET_F1}} true negatives): blue circles show `f1` ({{est:BM_RET_F1}} against {{reg:BM_RET_F1}}, {{v:BM_RET_F1}}), `precision`, and `recall` ({{est:BM_RET_REC}} against {{reg:BM_RET_REC}}, {{v:BM_RET_REC}}); teal square oracle ({{est:BM_RET_KA1}} against {{reg:BM_RET_KA1}}, {{v:BM_RET_KA1}}); vermilion triangle random control ({{est:BM_RET_RC1}} against {{reg:BM_RET_RC1}}, {{v:BM_RET_RC1}})."
+
+[[figure]]
+id = "F3"
+kind = "main"
+title = "Zero-dependency core execution, PSDI-SHACL conformance, and two-sided Snakemake provenance verification."
+paths = ["../claimcheck_benchmark/figures/F3_conformance_and_provenance.png"]
+sidecar = "../claimcheck_benchmark/figures/F3_conformance_and_provenance.commentary.md"
+legend = "Panel a: binomial proportions and exact {{c:CI_PCT}} Clopper-Pearson intervals across stdlib-only core execution ({{kn:BM_STDLIB}} against {{reg:BM_STDLIB}}, {{v:BM_STDLIB}}), three-valued interval calibration ({{kn:BM_CAL}} against {{reg:BM_CAL}}, {{v:BM_CAL}}), resolution of plain-DCAT PSDI-SHACL violations ({{kn:BM_PSDI}} against {{reg:BM_PSDI}}, {{v:BM_PSDI}}), published format readback ({{kn:BM_CONF}} against {{reg:BM_CONF}}, {{v:BM_CONF}}), and malformed twin acceptance ({{kn:BM_CONF_K1}} against {{reg:BM_CONF_K1}}, {{v:BM_CONF_K1}}). Panel b: two-sided Snakemake provenance, column validation, scrutiny, and default dashboard checks showing planted defect detection ({{kn:BM_PROV_K1}} against {{reg:BM_PROV_K1}}, {{v:BM_PROV_K1}}) beside clean workflow false flags ({{kn:BM_PROV_R1}} against {{reg:BM_PROV_R1}}, {{v:BM_PROV_R1}})."
+
+[[figure]]
+id = "F4"
+kind = "main"
+title = "Mammalian CRY1 versus CRY2 lid-loop structural rearrangement and selective tryptophan rotamer partitioning."
+paths = ["../claimcheck_benchmark/figures/F4_cryptochrome_selectivity_and_belief.png"]
+sidecar = "../claimcheck_benchmark/figures/F4_cryptochrome_selectivity_and_belief.commentary.md"
+legend = "Panel a: heavy-atom side-chain RMSD versus backbone C-alpha displacement across {{n:BM_CRY_S1}} comparing superposed apo mouse CRY1 (7D0M) and CRY2 (7D0N): blue circles mark {{c:CRY_POCKET_SITES}} FAD-pocket sites and vermilion triangles mark {{c:CRY_LID_SITES}} sequence-identical `FFQQFFHC` lid-loop sites, refuting zero backbone difference ({{est:BM_CRY_S1}} against {{reg:BM_CRY_S1}}, {{v:BM_CRY_S1}}) and confirming side-chain rearrangement ({{est:BM_CRY_S2}} against {{reg:BM_CRY_S2}}, {{v:BM_CRY_S2}}). Panel b: chain-mean Trp `W399` and `W417` `chi2` angles across {{n:BM_CRY_S4}} (`CRY1-selective` blue circles below {{c:MATH_ZERO}} deg, `CRY2-selective` vermilion squares above {{c:MATH_ZERO}} deg; {{kn:BM_CRY_S4}} against {{reg:BM_CRY_S4}}, {{v:BM_CRY_S4}})."
+
+[[figure]]
+id = "ED1"
+kind = "ed"
+title = "Top {{c:TOP_N_STRUCTS}} ChEMBL4257306 carbazole molecules and aligned CRY1 and CRY2 pocket-lid three-dimensional residue displacements."
+paths = ["../claimcheck_benchmark/figures/F5_cryptochrome_ligands_and_lid_geometry.png"]
+sidecar = "../claimcheck_benchmark/figures/F5_cryptochrome_ligands_and_lid_geometry.commentary.md"
+legend = "Panel a: two-dimensional chemical depictions of the top {{c:TOP_N_STRUCTS}} ChEMBL4257306 circadian period modulators ranked by `pEC50` across {{c:CRY_SAR_ROWS}} uncensored compounds ({{n:BM_CRY_C4}}). Panel b: residue-by-residue three-dimensional side-chain RMSD (blue bars FAD pocket, vermilion bars `FFQQFFHC` lid loop) and C-alpha displacement (grey bars) between superposed apo CRY1 (7D0M) and CRY2 (7D0N) across {{n:BM_CRY_S2}}; no error bars on single crystal pairs."

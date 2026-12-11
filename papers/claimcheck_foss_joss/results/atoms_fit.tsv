@@ -1,0 +1,11 @@
+atom	tier	atoms_section	placed_section	placed	budget_words	words	within
+ATOM_INTRO_NEED	1	introduction	introduction	1	350	141	1
+ATOM_INTRO_FIELD	1	introduction	introduction	1	260	123	1
+ATOM_CORE_CALIBRATION	1	results	results	1	650	252	1
+ATOM_MULT_AND_RETRIEVAL	1	results	results	1	750	357	1
+ATOM_METADATA_PSDI	1	results	results	1	700	270	1
+ATOM_PROVENANCE_DASHBOARD	1	results	results	1	700	230	1
+ATOM_CRYPTOCHROME_CASE_STUDY	1	results	results	1	900	404	1
+ATOM_DISC_LIMITS	1	discussion	discussion	1	420	148	1
+ATOM_DISC_FUTURE	2	discussion	discussion	1	280	53	1
+ATOM_METH_ARCHITECTURE	2	methods	methods	1	1250	470	1

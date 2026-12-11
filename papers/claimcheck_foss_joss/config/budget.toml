@@ -1,0 +1,69 @@
+# Word budget for claimcheck_foss_joss (PUB-PROSE-6). Shared by Stage 1 (build_atoms.py) and Stage 2 (build_paper.py).
+
+order = ["front", "abstract", "introduction", "results", "discussion", "closing", "methods", "main_figure_legends", "tables",
+         "extended_data_legends", "supplementary_text", "statements", "references"]
+
+[limits]
+total_max = 10000
+abstract_max = 300
+not_counted = ["front", "statements", "references"]
+
+[[section]]
+name = "abstract"
+budget = 280
+carried_by = "fixed"
+what = "Concise summary of Claimcheck architecture, empirical validation suites, and biomolecular case study; every number is a token."
+
+[[section]]
+name = "introduction"
+budget = 650
+carried_by = "atoms"
+what = "Scientific reproducibility problem, Statement of Need, and comparison with existing validation, workflow, and metadata tools."
+
+[[section]]
+name = "results"
+budget = 4000
+carried_by = "atoms"
+what = "Zero-dependency stdlib core, three-valued interval calibration, Westfall-Young maxT multiplicity, binary confusion diagnostics, PSDI-SHACL conformance, Snakemake provenance grading, phosphor dashboards, and CRY1/CRY2 case study."
+
+[[section]]
+name = "discussion"
+budget = 750
+carried_by = "atoms"
+what = "Operational boundaries, design trade-offs, and prospective extensions."
+
+[[section]]
+name = "closing"
+budget = 220
+carried_by = "fixed"
+what = "Closing summary resting strictly on primary agreeing closing-candidate claims."
+
+[[section]]
+name = "methods"
+budget = 1300
+carried_by = "atoms"
+what = "Cluster-bootstrap and Clopper-Pearson estimators, Holm and Westfall-Young maxT multiplicity, belief graph closure, SHACL and readback verification, Snakemake store decoding, and token-verified publishing."
+
+[[section]]
+name = "main_figure_legends"
+budget = 700
+carried_by = "fixed"
+what = "Main figure legends naming cohort size, unit meaning, series keys, and error bars."
+
+[[section]]
+name = "tables"
+budget = 1300
+carried_by = "fixed"
+what = "Software comparison table and adjudicated benchmark verdict ledgers."
+
+[[section]]
+name = "extended_data_legends"
+budget = 200
+carried_by = "fixed"
+what = "Extended Data figure legends."
+
+[[section]]
+name = "supplementary_text"
+budget = 120
+carried_by = "fixed"
+what = "Pointer to generated atomic claim tables, token provenance logs, and root JOSS submission bundle."

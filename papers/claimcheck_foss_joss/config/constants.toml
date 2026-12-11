@@ -1,0 +1,186 @@
+# Protocol settings, software versions, mathematical constants, and fixed schema counts for claimcheck_foss_joss (PUB-TOK-1..2).
+# Every entry cites its exact source file; zero experimental measurements are stored here.
+
+[CC_VERSION]
+value = "0.1.0"
+source = "/home/ben/code/claimcheck/pyproject.toml :: [project] version"
+
+[CC_LICENSE]
+value = "MIT"
+source = "/home/ben/code/claimcheck/pyproject.toml :: [project] license"
+
+[CC_REPO_URL]
+value = "https://github.com/BenCree/claimcheck"
+source = "/home/ben/code/claimcheck/.git/config :: remote origin"
+
+[PYTHON_MIN]
+value = "Python >= 3.11"
+source = "/home/ben/code/claimcheck/pyproject.toml :: requires-python"
+
+[SNAKEMAKE_MIN]
+value = "Snakemake >= 9"
+source = "/home/ben/code/claimcheck/pyproject.toml :: dev optional-dependencies"
+
+[RDFLIB_MIN]
+value = "rdflib >= 7.0"
+source = "/home/ben/code/claimcheck/pyproject.toml :: graph optional-dependencies"
+
+[PYSHACL_MIN]
+value = "pyshacl >= 0.25"
+source = "/home/ben/code/claimcheck/pyproject.toml :: psdi optional-dependencies"
+
+[ROCRATE_MIN]
+value = "rocrate >= 0.13"
+source = "/home/ben/code/claimcheck/pyproject.toml :: rocrate optional-dependencies"
+
+[ROCVAL_MIN]
+value = "roc-validator >= 0.11"
+source = "/home/ben/code/claimcheck/pyproject.toml :: rocrate optional-dependencies"
+
+[MLCROISSANT_MIN]
+value = "mlcroissant >= 1.1"
+source = "/home/ben/code/claimcheck/pyproject.toml :: conform optional-dependencies"
+
+[MATPLOTLIB_MIN]
+value = "matplotlib >= 3.7"
+source = "/home/ben/code/claimcheck/pyproject.toml :: figures optional-dependencies"
+
+[N_BOOT_DEFAULT]
+value = "2,000"
+source = "/home/ben/code/claimcheck/claimcheck/relate.py :: N_BOOT = 2000"
+
+[RNG_SEED_DEFAULT]
+value = "20260815"
+source = "/home/ben/code/claimcheck/claimcheck/relate.py :: SEED = 20260815"
+
+[MAX_CI_WIDTH_DEFAULT]
+value = "1.0"
+source = "/home/ben/code/claimcheck/claimcheck/relate.py :: MAX_INFORMATIVE_WIDTH = 1.0"
+
+[MIN_UNITS_BOOT]
+value = "3"
+source = "/home/ben/code/claimcheck/claimcheck/relate.py :: len(by_cluster) < 3 guard"
+
+[CHI2_GROUP_CUTOFF]
+value = "35"
+source = "/home/ben/code/claimcheck/docs/RULES.md :: chi2 below 35 groups, bootstrap at 35 or more"
+
+[PERM_TIE_TOL]
+value = "1e-12"
+source = "/home/ben/code/claimcheck/claimcheck/relate.py :: PERMUTATION_TIE_TOL = 1e-12"
+
+[FAMILY_ALPHA]
+value = "0.05"
+source = "/home/ben/code/claimcheck/papers/claimcheck_benchmark/context.toml :: claimed_family_alpha = 0.05"
+
+[FAMILY_SIZE_NULL]
+value = "4"
+source = "/home/ben/code/claimcheck/papers/claimcheck_benchmark/context.toml :: BM_MULT_N1..N4"
+
+[VOCAB_STATUSES]
+value = "7"
+source = "/home/ben/code/claimcheck/claimcheck/vocabulary.py :: STATUSES"
+
+[VOCAB_PREDICATES]
+value = "13"
+source = "/home/ben/code/claimcheck/claimcheck/vocabulary.py :: PREDICATES"
+
+[VOCAB_NODE_KINDS]
+value = "7"
+source = "/home/ben/code/claimcheck/claimcheck/vocabulary.py :: NODE_KINDS"
+
+[GRADE_RUNGS]
+value = "5"
+source = "/home/ben/code/claimcheck/claimcheck/grading.py :: GRADES tuple"
+
+[MTIME_SLACK_SEC]
+value = "1.0 s"
+source = "/home/ben/code/claimcheck/claimcheck/grading.py :: MTIME_SLACK = 1.0"
+
+[SERVE_PORT_DEFAULT]
+value = "8765"
+source = "/home/ben/code/claimcheck/claimcheck/dashboard.py :: port default 8765"
+
+[FIG_WIDTH_MM]
+value = "183 mm"
+source = "/home/ben/code/claimcheck/docs/RULES.md :: Nature double-column width 183 mm"
+
+[FIG_DPI]
+value = "300 dpi"
+source = "/home/ben/code/claimcheck/docs/RULES.md :: 300 dpi raster standard"
+
+[CROISSANT_VER]
+value = "1.1"
+source = "/home/ben/code/claimcheck/claimcheck/croissant.py :: Croissant 1.1 specification"
+
+[ROCRATE_VER]
+value = "1.1"
+source = "/home/ben/code/claimcheck/claimcheck/rocrate.py :: RO_CRATE_VERSION = 1.1"
+
+[PSDI_SHACL_KB]
+value = "68 kB"
+source = "/home/ben/code/claimcheck/pyproject.toml :: 68 kB of vendored SHACL"
+
+[PSDI_EXEMPT_COUNT]
+value = "3"
+source = "/home/ben/code/claimcheck/claimcheck/psdi.py :: EXEMPT dictionary"
+
+[CRY_SEQ_ID_POCKET]
+value = "94.1%"
+source = "/home/ben/code/claimcheck/tutorials/T005_cryptochrome_isoform_selectivity/context.toml :: 16/17 FAD-pocket residues"
+
+[CRY_SEQ_ID_LID]
+value = "100%"
+source = "/home/ben/code/claimcheck/tutorials/T005_cryptochrome_isoform_selectivity/context.toml :: 8/8 FFQQFFHC lid-loop residues"
+
+[CRY_POCKET_SITES]
+value = "17"
+source = "/home/ben/code/claimcheck/tutorials/data/cryptochrome_pocket_vs_lid_7d0m_7d0n.csv :: fad_pocket count"
+
+[CRY_LID_SITES]
+value = "8"
+source = "/home/ben/code/claimcheck/tutorials/data/cryptochrome_pocket_vs_lid_7d0m_7d0n.csv :: lid_loop count"
+
+[CRY_SAR_ROWS]
+value = "247"
+source = "/home/ben/code/claimcheck/tutorials/data/cryptochrome_chembl4257306_sar.csv :: uncensored '=' rows"
+
+[CRY_HIT_CUTOFF]
+value = "200 nM"
+source = "/home/ben/code/claimcheck/tutorials/T005_cryptochrome_isoform_selectivity/context.toml :: EC50 <= 200 nM"
+
+[CRY_TRANS_SHIFT]
+value = "+2.0 Å"
+source = "/home/ben/code/claimcheck/papers/claimcheck_benchmark/context.toml :: +2.0 A translation offset"
+
+[TOP_N_STRUCTS]
+value = "10"
+source = "/home/ben/code/shared/lib/publishing/PUBLISHING_RULES.md :: PUB-VIS-7 top 10 structures"
+
+[CI_PCT]
+value = "95%"
+source = "/home/ben/code/claimcheck/docs/RULES.md :: 95% confidence interval standard"
+
+[MATH_ZERO]
+value = "0"
+source = "/home/ben/code/claimcheck/claimcheck/relate.py :: null origin 0"
+
+[MATH_ONE]
+value = "1"
+source = "/home/ben/code/claimcheck/claimcheck/relate.py :: unit probability bound 1"
+
+[MATH_TWO]
+value = "2"
+source = "/home/ben/code/claimcheck/claimcheck/relate.py :: F1 harmonic factor 2"
+
+[MATH_HALF]
+value = "0.5"
+source = "/home/ben/code/claimcheck/claimcheck/relate.py :: binary indicator cutoff 0.5 and chance AUROC 0.5"
+
+[JOSS_DATE]
+value = "11 December 2026"
+source = "/home/ben/code/claimcheck/papers/claimcheck_foss_joss/context.toml :: date_published 2026-12-11"
+
+[JOSS_AFFIL_IDX]
+value = "1"
+source = "/home/ben/code/claimcheck/papers/claimcheck_foss_joss/context.toml :: primary affiliation index"

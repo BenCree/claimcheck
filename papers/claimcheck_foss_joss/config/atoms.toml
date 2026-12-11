@@ -1,0 +1,160 @@
+# Atomic claim ledger for claimcheck_foss_joss (PUB-ATOM-1..6).
+# Every statement and would_be contains zero typed digits, zero banned number words, and zero banned phrases.
+
+[[atom]]
+id = "ATOM_INTRO_NEED"
+role = "question"
+section = "introduction"
+tier = 1
+order = 1
+words = 350
+status = "NOT_A_CLAIM"
+statement = "Computational research outputs drift away from their underlying tables when prose quotes point estimates without declared units, cluster-resampled uncertainty intervals, or verifiable workflow provenance."
+would_be = "A Statement of Need motivating recomputed statistical claim verification and reader-level metadata readback."
+claims = []
+
+[[atom]]
+id = "ATOM_INTRO_FIELD"
+role = "control or standard"
+section = "introduction"
+tier = 1
+order = 2
+words = 260
+status = "NOT_A_CLAIM"
+statement = "Existing dataframe validators, workflow managers, and metadata emitters verify schema types, task execution, or file syntax separately, whereas Claimcheck unites zero-dependency three-valued statistical adjudication, belief caveat propagation, SHACL-checked FAIR emission, Snakemake provenance grading, and phosphor-terminal HTML dashboards."
+would_be = "A software capability comparison across published validation, workflow, and metadata tools documented in Table T1."
+claims = []
+
+[[atom]]
+id = "ATOM_CORE_CALIBRATION"
+role = "method"
+section = "results"
+tier = 1
+order = 3
+words = 650
+status = "CLAIM"
+closing_candidate = true
+n_primary = 2
+statement = "The core Claimcheck engine executes without third-party dependencies and classifies held, refuted, and unverifiable claims accurately across cluster-resampled correlation, paired-difference, binomial, and variance-homogeneity regimes."
+claims = [
+  { id = "BM_STDLIB_P1_core_modules_run_without_third_party_imports", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CAL_P1_three_valued_interval_calibration_accuracy", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CAL_RC1_permuted_verdict_labels_CONTROL", file = "../claimcheck_benchmark/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_MULT_AND_RETRIEVAL"
+role = "main result"
+section = "results"
+tier = 1
+order = 4
+words = 750
+status = "CLAIM"
+closing_candidate = true
+n_primary = 2
+statement = "Shared-outcome cluster permutations provide Holm and Westfall-Young maxT multiplicity adjustments without altering individual interval verdicts, while binary retrieval estimators emit exact confusion-matrix counts alongside resampled intervals."
+claims = [
+  { id = "BM_MULT_SIG_P1_planted_signal_rank_recovery", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_RET_F1_P1_shortlist_f1_with_confusion_counts", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_MULT_N1_null_family_feature_1", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_MULT_N2_null_family_feature_2", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_MULT_N3_null_family_feature_3", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_MULT_N4_null_family_feature_4", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_RET_PREC_P2_shortlist_precision", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_RET_REC_P3_shortlist_recall", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_RET_RC1_random_shortlist_f1_CONTROL", file = "../claimcheck_benchmark/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_METADATA_PSDI"
+role = "known answer"
+section = "results"
+tier = 1
+order = 5
+words = 700
+status = "CLAIM"
+closing_candidate = true
+n_primary = 1
+statement = "Checking plain DCAT against vendored PSDI SHACL shapes exposes closed-node and datatype violations that Claimcheck resolves cleanly while verifying reader-level Croissant, RDF graph, EVI, and RO-Crate readback and refusing malformed twins."
+claims = [
+  { id = "BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CONF_P1_published_formats_validate_and_read_back", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER", file = "../claimcheck_benchmark/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_PROVENANCE_DASHBOARD"
+role = "known answer"
+section = "results"
+tier = 1
+order = 6
+words = 700
+status = "CLAIM"
+closing_candidate = true
+n_primary = 2
+statement = "Snakemake metadata grading, pre-adjudication column validation, and post-adjudication scrutiny detect planted provenance and prose defects while recognizing default single-experiment and multi-experiment phosphor-terminal HTML dashboards."
+claims = [
+  { id = "BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL", file = "../claimcheck_benchmark/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_CRYPTOCHROME_CASE_STUDY"
+role = "main result"
+section = "results"
+tier = 1
+order = 7
+words = 900
+status = "CLAIM"
+closing_candidate = true
+n_primary = 2
+statement = "On mammalian cryptochrome isoforms CRY1 and CRY2, Claimcheck refutes rigid lid-loop homology, routes the resulting falsification caveat selectively through the belief graph, and verifies tryptophan rotamer partitioning, cyclic-headgroup stereoselectivity, size-controlled carbazole enrichment, and dual-assay potency offsets."
+claims = [
+  { id = "BM_CRY_S2_lid_loop_sidechain_rearrangement", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_S4_selective_complexes_trp_rotamer", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_S1_naive_lid_equals_pocket_ca_shift", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_C1_difluorocarbazole_potency_null", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_E1_cyclic_headgroup_epimer_sign_test", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_A1_per2_period_exceeds_flag3_stabilization", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_RC1_shuffled_pec50_spearman_CONTROL", file = "../claimcheck_benchmark/results/claims.json" },
+  { id = "BM_CRY_RC2_random_score_roc_auc_CONTROL", file = "../claimcheck_benchmark/results/claims.json" },
+]
+
+[[atom]]
+id = "ATOM_DISC_LIMITS"
+role = "limitation"
+section = "discussion"
+tier = 1
+order = 8
+words = 420
+status = "NOT_A_CLAIM"
+statement = "Percentile cluster bootstraps narrow at small cluster counts, plain DCAT relative download literals remain unresolvable outside the project root, and output modification times cannot detect post-run edits that preserve filesystem timestamps without full workflow reproduction."
+would_be = "An analysis of statistical and provenance design boundaries documented in the module architecture."
+claims = []
+
+[[atom]]
+id = "ATOM_DISC_FUTURE"
+role = "future work"
+section = "discussion"
+tier = 2
+words = 280
+status = "NOT_A_CLAIM"
+statement = "Cryptographic attestation over Snakemake digests and automated extraction of checkable claim declarations from published manuscripts represent natural extensions of the architecture."
+would_be = "Prospective cryptographic signing and literature claim-extraction modules."
+claims = []
+
+[[atom]]
+id = "ATOM_METH_ARCHITECTURE"
+role = "method"
+section = "methods"
+tier = 2
+words = 1250
+status = "NOT_A_CLAIM"
+statement = "Claimcheck implements cluster-resampled percentile and exact Clopper-Pearson intervals, shared-stream Holm and Westfall-Young maxT family adjustments, closed-vocabulary belief propagation, SHACL and consumer-API metadata readback, Snakemake store decoding, pure-stdlib HTML dashboard serving, and token-resolved manuscript compilation."
+would_be = "Mathematical specifications and software design equations verified by the repository test suite."
+claims = []

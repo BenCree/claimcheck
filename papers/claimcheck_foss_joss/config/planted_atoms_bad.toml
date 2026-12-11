@@ -1,0 +1,49 @@
+# Eight planted defective atom claim references that must fail with expected status codes (CC_AT_K1, PUB-PIPE-3).
+
+[[ref]]
+atom = "PLANT_NO_SUCH_ID"
+id = "BM_STDLIB_P1_THIS_ID_DOES_NOT_EXIST"
+file = "../claimcheck_benchmark/results/claims.json"
+expect = "zero_matches"
+
+[[ref]]
+atom = "PLANT_PREFIX_ONLY"
+id = "BM_STDLIB_P1_core_modules"
+file = "../claimcheck_benchmark/results/claims.json"
+expect = "zero_matches"
+
+[[ref]]
+atom = "PLANT_MISSING_FILE"
+id = "BM_STDLIB_P1_core_modules_run_without_third_party_imports"
+file = "../no_such_benchmark/results/claims.json"
+expect = "file_missing"
+
+[[ref]]
+atom = "PLANT_WRONG_FILE"
+id = "P1_all_waterset_targets_pass_csbrt_validation"
+file = "../claimcheck_benchmark/results/claims.json"
+expect = "zero_matches"
+
+[[ref]]
+atom = "PLANT_WRONG_CASE"
+id = "bm_stdlib_p1_core_modules_run_without_third_party_imports"
+file = "../claimcheck_benchmark/results/claims.json"
+expect = "zero_matches"
+
+[[ref]]
+atom = "PLANT_TRAILING_SPACE"
+id = "BM_CAL_P1_three_valued_interval_calibration_accuracy "
+file = "../claimcheck_benchmark/results/claims.json"
+expect = "zero_matches"
+
+[[ref]]
+atom = "PLANT_NOT_JSON"
+id = "BM_CAL_P1_three_valued_interval_calibration_accuracy"
+file = "../../README.md"
+expect = "file_unreadable"
+
+[[ref]]
+atom = "PLANT_DIRECTORY"
+id = "BM_CAL_P1_three_valued_interval_calibration_accuracy"
+file = "../claimcheck_benchmark/results"
+expect = "file_unreadable"

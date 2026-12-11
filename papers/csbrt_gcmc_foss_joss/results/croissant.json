@@ -1,0 +1,1013 @@
+{
+  "@context": {
+    "@language": "en",
+    "@vocab": "https://schema.org/",
+    "citeAs": "cr:citeAs",
+    "column": "cr:column",
+    "conformsTo": "dct:conformsTo",
+    "containedIn": "cr:containedIn",
+    "cr": "http://mlcommons.org/croissant/",
+    "rai": "http://mlcommons.org/croissant/RAI/",
+    "data": {
+      "@id": "cr:data",
+      "@type": "@json"
+    },
+    "dataType": {
+      "@id": "cr:dataType",
+      "@type": "@vocab"
+    },
+    "dct": "http://purl.org/dc/terms/",
+    "examples": {
+      "@id": "cr:examples",
+      "@type": "@json"
+    },
+    "extract": "cr:extract",
+    "field": "cr:field",
+    "fileProperty": "cr:fileProperty",
+    "fileObject": "cr:fileObject",
+    "fileSet": "cr:fileSet",
+    "format": "cr:format",
+    "includes": "cr:includes",
+    "isLiveDataset": "cr:isLiveDataset",
+    "jsonPath": "cr:jsonPath",
+    "key": "cr:key",
+    "md5": "cr:md5",
+    "parentField": "cr:parentField",
+    "path": "cr:path",
+    "prov": "http://www.w3.org/ns/prov#",
+    "recordSet": "cr:recordSet",
+    "references": "cr:references",
+    "regex": "cr:regex",
+    "repeated": "cr:repeated",
+    "replace": "cr:replace",
+    "sc": "https://schema.org/",
+    "samplingRate": "cr:samplingRate",
+    "separator": "cr:separator",
+    "source": "cr:source",
+    "subField": "cr:subField",
+    "transform": "cr:transform",
+    "cc": "https://w3id.org/claimcheck/ns#"
+  },
+  "@type": "sc:Dataset",
+  "conformsTo": "http://mlcommons.org/croissant/1.1",
+  "name": "csbrt_foss_article",
+  "description": "Do the csbrt FOSS software manuscript and JOSS submission resolve every claim uniquely, print only tokenized numbers, fit word budgets, and compile cleanly to PDF?",
+  "https://w3id.org/claimcheck/ns#context": "REGISTERED 2026-12-11 before the first build of results/csbrt_foss_article.md and results/joss/paper.md. Publishing experiment\n(PUB-PIPE-1, PUB-PIPE-2, and PUB-PIPE-3 of /home/ben/code/shared/lib/publishing/PUBLISHING_RULES.md). It builds both the full\nopen-source software manuscript (results/csbrt_foss_article.{md,tex,pdf}, results/csbrt_foss_article_latex.tar.gz) and the\ncompanion Journal of Open Source Software submission (results/joss/{paper.md,paper.bib,paper.tex,paper.pdf}) from one shared\natomic claim ledger (stage1_atoms/results/atom_claims.tsv) and token dictionary (config/claims.toml, config/constants.toml).\nIt adjudicates document integrity only; upstream scientific claims remain adjudicated in their own experiment directories.\n\nLab book.\n1. Question: do the csbrt software manuscript and companion JOSS submission resolve every claim reference uniquely from live\n   results/claims.json files, print zero untokenized numbers, stay within registered word budgets, rest closing claims only on\n   agreeing verdicts, and compile in four passes without undefined references?\n2. Data and units: six read-only upstream results/claims.json files; computed tables stage1_atoms/data/claim_refs.csv (atom),\n   stage1_atoms/data/sections.csv (section), stage1_atoms/data/closing.csv (atom), data/planted_atoms_bad.csv (8 atoms),\n   data/planted_atoms_clean.csv (8 atoms), data/keys.csv (key), data/numbers.csv (section), data/sections.csv (section),\n   data/planted_bad.csv (8 fixtures), data/planted_clean.csv (8 fixtures), data/bundle_checks.csv (8 record_id checks), and\n   data/bundle_planted_bad.csv (8 record_id failing twins).\n3. Method: Stage 1 runs /home/ben/code/shared/lib/publishing/build_atoms.py; Stage 2 and Stage 4 run\n   /home/ben/code/shared/lib/publishing/build_paper.py, scripts/build_joss_submission.py, and isolated mktemp -d four-pass\n   pdflatex/bibtex builds. Alternative not taken: separate untokenized prose in results/joss/paper.md.\n4. Controls: 8 + 8 atom-reference fixtures (FOSS_AT_K1, FOSS_AT_R1), 8 + 8 prose-linting fixtures in config/planted.toml\n   (FOSS_PV_K1, FOSS_PV_R1), and 8 + 8 compiled-bundle verification fixtures (FOSS_BUNDLE_P1, FOSS_BUNDLE_K1).\n5. Units: dimensionless 0/1 binary indicators averaged over their declared independent resampling units.\n6. Cost: 2 CPU cores, under 2 minutes wall clock, 0.0 GPU-h.",
+  "license": "CC-BY-4.0",
+  "datePublished": "2026-12-11",
+  "distribution": [
+    {
+      "@type": "cr:FileObject",
+      "@id": "stage1_atoms_data_claim_refs_csv",
+      "name": "stage1_atoms_data_claim_refs_csv",
+      "contentUrl": "../stage1_atoms/data/claim_refs.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "f974933b84cdedae253c9519ae88714bac5c48ce559461d3638512902bfe9aaa",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "stage1_atoms_data_sections_csv",
+      "name": "stage1_atoms_data_sections_csv",
+      "contentUrl": "../stage1_atoms/data/sections.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "5bb24bd0e10fe2d1be26b8c2a72f5bbcd31524b942f32967f883b53927ece2a3",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "stage1_atoms_data_closing_csv",
+      "name": "stage1_atoms_data_closing_csv",
+      "contentUrl": "../stage1_atoms/data/closing.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "e9e092f0a9dc371f6fda2212701bff07a98338836eb334275d780f82f888b724",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_planted_atoms_bad_csv",
+      "name": "data_planted_atoms_bad_csv",
+      "contentUrl": "../data/planted_atoms_bad.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "cb62a2d945d2a8b9d205492dd195382ab88114a155943a57fc60c178e663ce4b",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "toy"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_planted_atoms_clean_csv",
+      "name": "data_planted_atoms_clean_csv",
+      "contentUrl": "../data/planted_atoms_clean.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "3c1af12c153db23bddb0f22f47ee62b178f56ade565731cca949602f00385fd9",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "toy"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_keys_csv",
+      "name": "data_keys_csv",
+      "contentUrl": "../data/keys.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "31c1a052869c54b08603124a503fb9231946c67a1f6293a785e717ffb92d44d8",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_numbers_csv",
+      "name": "data_numbers_csv",
+      "contentUrl": "../data/numbers.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "6de6d0fcfcb17096c915c6021d186665c440a2ef991fb53128c07ebd43bceef2",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_sections_csv",
+      "name": "data_sections_csv",
+      "contentUrl": "../data/sections.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "cc5c1672fb32605dde4ddf70fac7aad86cfbdddb2d219ad4e1d11d7521e7e705",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_planted_bad_csv",
+      "name": "data_planted_bad_csv",
+      "contentUrl": "../data/planted_bad.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "72542445289c473fdc3c7a954a4dd41a393c700ae6464afeeae5ab3d908f6aa0",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "toy"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_planted_clean_csv",
+      "name": "data_planted_clean_csv",
+      "contentUrl": "../data/planted_clean.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "a4200e8ec07a998aaa5d6ff57133488f044403b53b2ce7c6bf35c2ccf63c8daf",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "toy"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_bundle_checks_csv",
+      "name": "data_bundle_checks_csv",
+      "contentUrl": "../data/bundle_checks.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "307a8c06a7cbf9212e4bf823c88bf058627bb6c66200a6b7712ec1c0213a5fcb",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_bundle_planted_bad_csv",
+      "name": "data_bundle_planted_bad_csv",
+      "contentUrl": "../data/bundle_planted_bad.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "05b2e1bb6a0c3ed142da6fb9212ecec1ee7dc6a936179383992df15ad25edc0d",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "toy"
+    }
+  ],
+  "recordSet": [
+    {
+      "@type": "cr:RecordSet",
+      "@id": "stage1_atoms_data_claim_refs_csv_records",
+      "name": "stage1_atoms_data_claim_refs_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "atom_refs",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "stage1_atoms_data_claim_refs_csv_records/atom",
+          "name": "atom",
+          "description": "Atom identifier in config/atoms.toml; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "stage1_atoms_data_claim_refs_csv"
+            },
+            "extract": {
+              "column": "atom"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "stage1_atoms_data_claim_refs_csv_records/resolves",
+          "name": "resolves",
+          "description": "1 when the claim id resolves to one exact relationship in the named claims.json file, else 0.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "stage1_atoms_data_claim_refs_csv"
+            },
+            "extract": {
+              "column": "resolves"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "One row per claim reference in config/atoms.toml: resolves = 1 when the claim id matches one relationship in its claims.json"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "stage1_atoms_data_sections_csv_records",
+      "name": "stage1_atoms_data_sections_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "atom_sections",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "stage1_atoms_data_sections_csv_records/section",
+          "name": "section",
+          "description": "Section name in config/budget.toml; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "stage1_atoms_data_sections_csv"
+            },
+            "extract": {
+              "column": "section"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "stage1_atoms_data_sections_csv_records/within",
+          "name": "within",
+          "description": "1 when atom words requested in the section do not exceed its budget.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "stage1_atoms_data_sections_csv"
+            },
+            "extract": {
+              "column": "within"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "One row per budgeted section in Stage 1: within = 1 when summed atom word budgets fit the section budget"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "stage1_atoms_data_closing_csv_records",
+      "name": "stage1_atoms_data_closing_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "atom_closing",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "stage1_atoms_data_closing_csv_records/atom",
+          "name": "atom",
+          "description": "Closing-candidate atom identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "stage1_atoms_data_closing_csv"
+            },
+            "extract": {
+              "column": "atom"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "stage1_atoms_data_closing_csv_records/agrees",
+          "name": "agrees",
+          "description": "1 when the primary claim has live verdict agrees.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "stage1_atoms_data_closing_csv"
+            },
+            "extract": {
+              "column": "agrees"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "One row per primary claim of a closing-candidate atom: agrees = 1 when the live verdict is agrees"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_planted_atoms_bad_csv_records",
+      "name": "data_planted_atoms_bad_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "planted_atoms_bad",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_planted_atoms_bad_csv_records/atom",
+          "name": "atom",
+          "description": "Planted defective atom reference identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_planted_atoms_bad_csv"
+            },
+            "extract": {
+              "column": "atom"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_planted_atoms_bad_csv_records/status_as_expected",
+          "name": "status_as_expected",
+          "description": "1 when build_atoms.py refuses the planted reference with the expected failure code.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_planted_atoms_bad_csv"
+            },
+            "extract": {
+              "column": "status_as_expected"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Eight planted defective atom claim references (config/planted_atoms_bad.toml) that must fail with their expected status"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_planted_atoms_clean_csv_records",
+      "name": "data_planted_atoms_clean_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "planted_atoms_clean",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_planted_atoms_clean_csv_records/atom",
+          "name": "atom",
+          "description": "Planted clean atom reference identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_planted_atoms_clean_csv"
+            },
+            "extract": {
+              "column": "atom"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_planted_atoms_clean_csv_records/resolves",
+          "name": "resolves",
+          "description": "1 when the clean claim reference resolves uniquely in its live claims.json.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_planted_atoms_clean_csv"
+            },
+            "extract": {
+              "column": "resolves"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Eight clean atom claim references (config/planted_atoms_clean.toml) that must resolve uniquely"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_keys_csv_records",
+      "name": "data_keys_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "keys",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_keys_csv_records/key",
+          "name": "key",
+          "description": "Claim key in config/claims.toml; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_keys_csv"
+            },
+            "extract": {
+              "column": "key"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_keys_csv_records/resolves",
+          "name": "resolves",
+          "description": "1 when the key resolves uniquely in atom_claims.tsv and its claims.json with matching pinned verdict.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_keys_csv"
+            },
+            "extract": {
+              "column": "resolves"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "One row per claim key printed by the manuscript template: resolves = 1 when it resolves uniquely with pinned verdict"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_numbers_csv_records",
+      "name": "data_numbers_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "numbers",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_numbers_csv_records/section",
+          "name": "section",
+          "description": "Manuscript section name; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_numbers_csv"
+            },
+            "extract": {
+              "column": "section"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_numbers_csv_records/from_token",
+          "name": "from_token",
+          "description": "1 when the digit-bearing word comes from a resolved token or approved identifier, 0 when typed.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_numbers_csv"
+            },
+            "extract": {
+              "column": "from_token"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "One row per digit-bearing word in counted manuscript sections: from_token = 1 when emitted by a token or listed identifier"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_sections_csv_records",
+      "name": "data_sections_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "sections",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_sections_csv_records/section",
+          "name": "section",
+          "description": "Manuscript section name; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_sections_csv"
+            },
+            "extract": {
+              "column": "section"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_sections_csv_records/within",
+          "name": "within",
+          "description": "1 when rendered words in the section are at most its declared budget.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_sections_csv"
+            },
+            "extract": {
+              "column": "within"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "One row per counted manuscript section: within = 1 when rendered word count fits its section budget"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_planted_bad_csv_records",
+      "name": "data_planted_bad_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "planted_bad",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_planted_bad_csv_records/fixture",
+          "name": "fixture",
+          "description": "Planted bad prose fixture identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_planted_bad_csv"
+            },
+            "extract": {
+              "column": "fixture"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_planted_bad_csv_records/detected",
+          "name": "detected",
+          "description": "1 when paperlib detects the planted defect kind.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_planted_bad_csv"
+            },
+            "extract": {
+              "column": "detected"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Eight planted defective prose and token fixtures in config/planted.toml: detected = 1 when refused with expected defect kind"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_planted_clean_csv_records",
+      "name": "data_planted_clean_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "planted_clean",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_planted_clean_csv_records/fixture",
+          "name": "fixture",
+          "description": "Planted clean prose fixture identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_planted_clean_csv"
+            },
+            "extract": {
+              "column": "fixture"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_planted_clean_csv_records/flagged",
+          "name": "flagged",
+          "description": "1 when paperlib flags any error on a clean token-only fixture, 0 when accepted.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_planted_clean_csv"
+            },
+            "extract": {
+              "column": "flagged"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Eight clean token-only prose fixtures in config/planted.toml: flagged = 1 when falsely refused"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_bundle_checks_csv_records",
+      "name": "data_bundle_checks_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "bundle_checks",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_bundle_checks_csv_records/record_id",
+          "name": "record_id",
+          "description": "Independent artifact verification check identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_bundle_checks_csv"
+            },
+            "extract": {
+              "column": "record_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_bundle_checks_csv_records/bundle_ok",
+          "name": "bundle_ok",
+          "description": "1 when the compiled artifact and provenance verification check passes, else 0.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_bundle_checks_csv"
+            },
+            "extract": {
+              "column": "bundle_ok"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Eight end-to-end checks across compiled manuscript PDF, LaTeX tarball, JOSS paper.md/paper.bib/paper.pdf, figures, and upstream provenance"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_bundle_planted_bad_csv_records",
+      "name": "data_bundle_planted_bad_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "bundle_planted_bad",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_bundle_planted_bad_csv_records/record_id",
+          "name": "record_id",
+          "description": "Planted defective bundle fixture identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_bundle_planted_bad_csv"
+            },
+            "extract": {
+              "column": "record_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_bundle_planted_bad_csv_records/accepted",
+          "name": "accepted",
+          "description": "1 if the bundle verifier erroneously accepts the defective fixture, 0 when refused.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_bundle_planted_bad_csv"
+            },
+            "extract": {
+              "column": "accepted"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "dimensionless",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Eight planted defective bundle twins (typed digit in JOSS, missing YAML field, undefined BibTeX citation, corrupt PDF, incomplete tarball, missing sidecar, em dash, unresolved token)"
+    }
+  ],
+  "https://w3id.org/claimcheck/ns#joins": [],
+  "https://w3id.org/claimcheck/ns#claims": [
+    {
+      "x": "atom_refs.resolves",
+      "y": "atom_refs.resolves",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "fraction",
+      "claimed": null,
+      "claimedRange": [
+        1.0,
+        1.0
+      ],
+      "claimedLow": 1.0,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 1.0,
+      "ciHigh": 1.0,
+      "nUnits": 7,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 7 atom(s) lies within the claimed range [1, 1]",
+      "evidenceSource": "PREDICTION: every claim reference in config/atoms.toml resolves to one exact relationship in its live results/claims.json file.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "atom_sections.within",
+      "y": "atom_sections.within",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "fraction",
+      "claimed": null,
+      "claimedRange": [
+        1.0,
+        1.0
+      ],
+      "claimedLow": 1.0,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 1.0,
+      "ciHigh": 1.0,
+      "nUnits": 10,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 10 section(s) lies within the claimed range [1, 1]",
+      "evidenceSource": "PREDICTION: summed atom word budgets fit every section budget in config/budget.toml.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "atom_closing.agrees",
+      "y": "atom_closing.agrees",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "fraction",
+      "claimed": null,
+      "claimedRange": [
+        1.0,
+        1.0
+      ],
+      "claimedLow": 1.0,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 1.0,
+      "ciHigh": 1.0,
+      "nUnits": 4,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 4 atom(s) lies within the claimed range [1, 1]",
+      "evidenceSource": "PREDICTION: every primary claim of every closing-candidate atom has live verdict agrees.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "planted_atoms_bad.status_as_expected",
+      "y": "planted_atoms_bad.status_as_expected",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.5,
+        1.0
+      ],
+      "claimedLow": 0.5,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 0.630583,
+      "ciHigh": 1.0,
+      "nUnits": 8,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 atom(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent atom(s), nothing resampled lies within the claimed range [0.5, 1]",
+      "evidenceSource": "KNOWN ANSWER: eight defective claim references (missing id, prefix-only id, missing file, wrong file, wrong case, trailing whitespace, non-JSON file, and directory path) each fail with their expected code (8 of 8 gives exact Clopper-Pearson [0.631, 1.0]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "planted_atoms_clean.resolves",
+      "y": "planted_atoms_clean.resolves",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.5,
+        1.0
+      ],
+      "claimedLow": 0.5,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 0.630583,
+      "ciHigh": 1.0,
+      "nUnits": 8,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 atom(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent atom(s), nothing resampled lies within the claimed range [0.5, 1]",
+      "evidenceSource": "RANDOM CONTROL: eight clean claim references across the six upstream claims.json files all resolve uniquely (8 of 8 gives [0.631, 1.0]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "keys.resolves",
+      "y": "keys.resolves",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "fraction",
+      "claimed": null,
+      "claimedRange": [
+        1.0,
+        1.0
+      ],
+      "claimedLow": 1.0,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 1.0,
+      "ciHigh": 1.0,
+      "nUnits": 62,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 62 key(s) lies within the claimed range [1, 1]",
+      "evidenceSource": "PREDICTION: every claim key printed in templates/csbrt_foss_article.md.tmpl resolves uniquely in atom_claims.tsv and its live claims.json with the pinned verdict.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "numbers.from_token",
+      "y": "numbers.from_token",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "fraction",
+      "claimed": null,
+      "claimedRange": [
+        1.0,
+        1.0
+      ],
+      "claimedLow": 1.0,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 1.0,
+      "ciHigh": 1.0,
+      "nUnits": 10,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 10 section(s) lies within the claimed range [1, 1]",
+      "evidenceSource": "PREDICTION: every digit-bearing word in counted manuscript sections comes from a resolved token or listed identifier.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "sections.within",
+      "y": "sections.within",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "fraction",
+      "claimed": null,
+      "claimedRange": [
+        0.8,
+        1.0
+      ],
+      "claimedLow": 0.8,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 1.0,
+      "ciHigh": 1.0,
+      "nUnits": 10,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [1, 1] for fraction = 1, resampling 10 section(s) lies within the claimed range [0.8, 1]",
+      "evidenceSource": "PREDICTION: at least four fifths of counted manuscript sections stay within their declared word budgets while total words stay at most 10,000 and Abstract words stay at most 300.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "planted_bad.detected",
+      "y": "planted_bad.detected",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.5,
+        1.0
+      ],
+      "claimedLow": 0.5,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 0.630583,
+      "ciHigh": 1.0,
+      "nUnits": 8,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 fixture(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent fixture(s), nothing resampled lies within the claimed range [0.5, 1]",
+      "evidenceSource": "KNOWN ANSWER: eight planted prose and token defects in config/planted.toml (typed integer, number word, unknown key, drifted verdict, typed verdict word, em dash, banned word, and over-limit Abstract) are all refused (8 of 8 gives [0.631, 1.0]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "planted_clean.flagged",
+      "y": "planted_clean.flagged",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.0,
+        0.5
+      ],
+      "claimedLow": 0.0,
+      "claimedHigh": 0.5,
+      "estimate": 0.0,
+      "ciLow": 0.0,
+      "ciHigh": 0.369417,
+      "nUnits": 8,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0, 0.3694] for the share = 0 (0 of 8 fixture(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent fixture(s), nothing resampled lies within the claimed range [0, 0.5]",
+      "evidenceSource": "RANDOM CONTROL: eight clean token-only prose fixtures in config/planted.toml pass with zero false flags (0 of 8 gives [0.0, 0.369]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "bundle_checks.bundle_ok",
+      "y": "bundle_checks.bundle_ok",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.5,
+        1.0
+      ],
+      "claimedLow": 0.5,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 0.630583,
+      "ciHigh": 1.0,
+      "nUnits": 8,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent record_id(s), nothing resampled lies within the claimed range [0.5, 1]",
+      "evidenceSource": "PREDICTION: all eight compiled deliverable checks (manuscript Markdown, four-pass manuscript PDF, self-contained LaTeX tarball, JOSS paper.md YAML and token lint, JOSS paper.bib citation parity, four-pass JOSS paper.pdf, 300-dpi figure and sidecar audit, and upstream claims.json sha256 provenance) pass (8 of 8 gives [0.631, 1.0]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "bundle_planted_bad.accepted",
+      "y": "bundle_planted_bad.accepted",
+      "xUnit": "dimensionless",
+      "yUnit": "dimensionless",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.0,
+        0.5
+      ],
+      "claimedLow": 0.0,
+      "claimedHigh": 0.5,
+      "estimate": 0.0,
+      "ciLow": 0.0,
+      "ciHigh": 0.369417,
+      "nUnits": 8,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0, 0.3694] for the share = 0 (0 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent record_id(s), nothing resampled lies within the claimed range [0, 0.5]",
+      "evidenceSource": "KNOWN ANSWER CONTROL: eight planted corrupted bundle twins (typed digit in JOSS prose, missing JOSS YAML key, uncited/missing BibTeX entry, truncated PDF header, incomplete LaTeX tarball, missing figure commentary sidecar, em dash in JOSS prose, and unresolved token marker) are all refused (0 of 8 accepted gives [0.0, 0.369]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    }
+  ]
+}

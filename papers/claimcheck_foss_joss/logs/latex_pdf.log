@@ -1,0 +1,736 @@
+This is pdfTeX, Version 3.14159265-2.6-1.40.19 (TeX Live 2018) (preloaded format=pdflatex)
+ restricted \write18 enabled.
+entering extended mode
+(./claimcheck_foss_article.tex
+LaTeX2e <2017-04-15>
+Babel <3.17> and hyphenation patterns for 3 language(s) loaded.
+(/usr/share/texlive/texmf-dist/tex/latex/base/article.cls
+Document Class: article 2014/09/29 v1.4h Standard LaTeX document class
+(/usr/share/texlive/texmf-dist/tex/latex/base/size11.clo))
+(/usr/share/texlive/texmf-dist/tex/latex/base/inputenc.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/utf8.def
+(/usr/share/texlive/texmf-dist/tex/latex/base/t1enc.dfu)
+(/usr/share/texlive/texmf-dist/tex/latex/base/ot1enc.dfu)
+(/usr/share/texlive/texmf-dist/tex/latex/base/omsenc.dfu)))
+(/usr/share/texlive/texmf-dist/tex/latex/base/fontenc.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/t1enc.def))
+(/usr/share/texlive/texmf-dist/tex/latex/lm/lmodern.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/microtype.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/keyval.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/microtype-pdftex.def)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/microtype.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/geometry/geometry.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/ifpdf.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/ifvtex.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/ifxetex/ifxetex.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
+For additional information on amsmath, use the `?' option.
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amstext.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsgen.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsbsy.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsopn.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amssymb.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphicx.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphics.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/trig.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/graphics.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-def/pdftex.def)))
+(/usr/share/texlive/texmf-dist/tex/latex/booktabs/booktabs.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/tools/array.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/xcolor/xcolor.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/color.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/float/float.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/natbib/natbib.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/caption/caption.sty
+(/usr/share/texlive/texmf-dist/tex/latex/caption/caption3.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/hobsub-hyperref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/hobsub-generic.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/auxhook.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/kvoptions.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/pd1enc.def)
+(/usr/share/texlive/texmf-dist/tex/latex/latexconfig/hyperref.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/url/url.sty))
+
+Package hyperref Message: Driver (autodetected): hpdftex.
+
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hpdftex.def
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/rerunfilecheck.sty))
+No file claimcheck_foss_article.aux.
+(/usr/share/texlive/texmf-dist/tex/latex/lm/t1lmr.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-cmr.cfg)
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+(/usr/share/texlive/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+) (/usr/share/texlive/texmf-dist/tex/latex/oberdiek/epstopdf-base.sty
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/grfext.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/latexconfig/epstopdf-sys.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/nameref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/gettitlestring.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/lm/ot1lmr.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/omllmm.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/omslmsy.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/omxlmex.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-msa.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-msb.cfg)
+
+Package natbib Warning: Citation `wilson2017good' on page 1 undefined on input 
+line 49.
+
+
+Package natbib Warning: Citation `grossfield2019uncertainty' on page 1 undefine
+d on input line 49.
+
+
+Package natbib Warning: Citation `hesterberg2015what' on page 1 undefined on in
+put line 49.
+
+
+Package natbib Warning: Citation `truchon2007evaluating' on page 1 undefined on
+ input line 49.
+
+
+Package natbib Warning: Citation `grossfield2019uncertainty' on page 1 undefine
+d on input line 49.
+
+
+Package natbib Warning: Citation `wilkinson2016fair' on page 1 undefined on inp
+ut line 51.
+
+
+Package natbib Warning: Citation `akhtar2024croissant' on page 1 undefined on i
+nput line 51.
+
+
+LaTeX Warning: Reference `tab:T1' on page 1 undefined on input line 53.
+
+
+Package natbib Warning: Citation `pandera2020bantilan' on page 1 undefined on i
+nput line 53.
+
+
+Package natbib Warning: Citation `molder2021snakemake' on page 1 undefined on i
+nput line 53.
+
+
+Package natbib Warning: Citation `clark2014evidence' on page 1 undefined on inp
+ut line 53.
+
+
+Package natbib Warning: Citation `akhtar2024croissant' on page 1 undefined on i
+nput line 76.
+
+
+Package natbib Warning: Citation `soilandreyes2022rocrate' on page 1 undefined 
+on input line 76.
+
+
+Package natbib Warning: Citation `knublauch2017shacl' on page 1 undefined on in
+put line 76.
+
+
+Package natbib Warning: Citation `albertoni2024dcat3' on page 1 undefined on in
+put line 76.
+
+
+LaTeX Warning: Reference `fig:F1' on page 1 undefined on input line 76.
+
+(/usr/share/texlive/texmf-dist/tex/latex/lm/t1lmtt.fd)
+
+LaTeX Warning: Reference `fig:F1' on page 1 undefined on input line 88.
+
+
+LaTeX Warning: Reference `fig:F3' on page 1 undefined on input line 88.
+
+[1{/usr/share/texlive/texmf-dist/fonts/map/pdftex/updmap/pdftex.map}]
+
+LaTeX Warning: Reference `tab:T2' on page 2 undefined on input line 97.
+
+[2 <./figures/F1.png>]
+
+Package natbib Warning: Citation `clopper1934use' on page 3 undefined on input 
+line 127.
+
+
+LaTeX Warning: Reference `tab:T2' on page 3 undefined on input line 127.
+
+[3 <./figures/F3.png>]
+
+LaTeX Warning: Reference `fig:F2' on page 4 undefined on input line 131.
+
+
+Package natbib Warning: Citation `holm1979simple' on page 4 undefined on input 
+line 131.
+
+
+Package natbib Warning: Citation `westfall1993resampling' on page 4 undefined o
+n input line 131.
+
+
+LaTeX Warning: Reference `fig:F2' on page 4 undefined on input line 140.
+
+
+LaTeX Warning: Reference `tab:T2' on page 4 undefined on input line 140.
+
+
+Package natbib Warning: Citation `truchon2007evaluating' on page 4 undefined on
+ input line 142.
+
+
+LaTeX Warning: Reference `fig:F2' on page 4 undefined on input line 142.
+
+
+LaTeX Warning: Reference `tab:T2' on page 4 undefined on input line 142.
+
+
+LaTeX Warning: Reference `fig:F3' on page 4 undefined on input line 146.
+
+
+Package natbib Warning: Citation `wilkinson2016fair' on page 4 undefined on inp
+ut line 146.
+
+[4 <./figures/F2.png>]
+
+Package natbib Warning: Citation `knublauch2017shacl' on page 5 undefined on in
+put line 148.
+
+
+Package natbib Warning: Citation `albertoni2024dcat3' on page 5 undefined on in
+put line 148.
+
+
+LaTeX Warning: Reference `tab:T3' on page 5 undefined on input line 148.
+
+
+LaTeX Warning: Reference `fig:F3' on page 5 undefined on input line 170.
+
+
+Package natbib Warning: Citation `akhtar2024croissant' on page 5 undefined on i
+nput line 170.
+
+
+Package natbib Warning: Citation `clark2014evidence' on page 5 undefined on inp
+ut line 170.
+
+
+Package natbib Warning: Citation `soilandreyes2022rocrate' on page 5 undefined 
+on input line 170.
+
+
+LaTeX Warning: Reference `tab:T3' on page 5 undefined on input line 170.
+
+
+LaTeX Warning: Reference `fig:F1' on page 5 undefined on input line 174.
+
+
+LaTeX Warning: Reference `fig:F3' on page 5 undefined on input line 174.
+
+
+Package natbib Warning: Citation `molder2021snakemake' on page 5 undefined on i
+nput line 174.
+
+
+LaTeX Warning: Reference `tab:T3' on page 5 undefined on input line 176.
+
+
+LaTeX Warning: Reference `tab:T3' on page 5 undefined on input line 178.
+
+[5]
+
+LaTeX Warning: Reference `fig:F4' on page 6 undefined on input line 182.
+
+
+LaTeX Warning: Reference `fig:ED1' on page 6 undefined on input line 182.
+
+
+Package natbib Warning: Citation `miller2020isoform' on page 6 undefined on inp
+ut line 182.
+
+
+Package natbib Warning: Citation `miller2021structural' on page 6 undefined on 
+input line 182.
+
+
+Package natbib Warning: Citation `miller2022cry2' on page 6 undefined on input 
+line 182.
+
+
+LaTeX Warning: Reference `fig:F4' on page 6 undefined on input line 191.
+
+
+LaTeX Warning: Reference `fig:ED1' on page 6 undefined on input line 191.
+
+
+LaTeX Warning: Reference `tab:T4' on page 6 undefined on input line 191.
+
+
+LaTeX Warning: Reference `fig:ED1' on page 6 undefined on input line 220.
+
+
+LaTeX Warning: Reference `tab:T4' on page 6 undefined on input line 220.
+
+[6 <./figures/F4.png>]
+
+Package natbib Warning: Citation `hesterberg2015what' on page 7 undefined on in
+put line 223.
+
+[7]
+
+Package natbib Warning: Citation `truchon2007evaluating' on page 8 undefined on
+ input line 237.
+
+
+Package natbib Warning: Citation `clopper1934use' on page 8 undefined on input 
+line 237.
+
+
+Package natbib Warning: Citation `holm1979simple' on page 8 undefined on input 
+line 239.
+
+
+Package natbib Warning: Citation `westfall1993resampling' on page 8 undefined o
+n input line 239.
+
+
+Package natbib Warning: Citation `akhtar2024croissant' on page 8 undefined on i
+nput line 241.
+
+
+Package natbib Warning: Citation `albertoni2024dcat3' on page 8 undefined on in
+put line 241.
+
+
+Package natbib Warning: Citation `knublauch2017shacl' on page 8 undefined on in
+put line 241.
+
+
+Package natbib Warning: Citation `clark2014evidence' on page 8 undefined on inp
+ut line 241.
+
+
+Package natbib Warning: Citation `soilandreyes2022rocrate' on page 8 undefined 
+on input line 241.
+
+[8]
+No file claimcheck_foss_article.bbl.
+[9] [10 <./figures/ED1.png>]
+
+Package natbib Warning: There were undefined citations.
+
+[11] (./claimcheck_foss_article.aux)
+
+Package rerunfilecheck Warning: File `claimcheck_foss_article.out' has changed.
+
+(rerunfilecheck)                Rerun to get outlines right
+(rerunfilecheck)                or use package `bookmark'.
+
+
+LaTeX Warning: There were undefined references.
+
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+ ){/usr/share/texlive/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}{/usr/share/t
+exlive/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}{/usr/share/texlive/texmf-di
+st/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/share/texlive/texmf-dist/fonts/enc/dv
+ips/lm/lm-rm.enc}{/usr/share/texlive/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}</
+usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/share/texli
+ve/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></usr/share/texlive/texmf-dist/f
+onts/type1/public/lm/lmbx9.pfb></usr/share/texlive/texmf-dist/fonts/type1/publi
+c/lm/lmex10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmmi10.pfb
+></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/share/tex
+live/texmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/share/texlive/texmf-dist/
+fonts/type1/public/lm/lmr12.pfb></usr/share/texlive/texmf-dist/fonts/type1/publ
+ic/lm/lmr8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmr9.pfb></
+usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmri10.pfb></usr/share/texli
+ve/texmf-dist/fonts/type1/public/lm/lmri9.pfb></usr/share/texlive/texmf-dist/fo
+nts/type1/public/lm/lmsy10.pfb></usr/share/texlive/texmf-dist/fonts/type1/publi
+c/lm/lmtt10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmtti10.pf
+b></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb
+>
+Output written on claimcheck_foss_article.pdf (11 pages, 1054167 bytes).
+Transcript written on claimcheck_foss_article.log.
+This is BibTeX, Version 0.99d (TeX Live 2018)
+The top-level auxiliary file: claimcheck_foss_article.aux
+The style file: unsrtnat.bst
+Database file #1: references.bib
+This is pdfTeX, Version 3.14159265-2.6-1.40.19 (TeX Live 2018) (preloaded format=pdflatex)
+ restricted \write18 enabled.
+entering extended mode
+(./claimcheck_foss_article.tex
+LaTeX2e <2017-04-15>
+Babel <3.17> and hyphenation patterns for 3 language(s) loaded.
+(/usr/share/texlive/texmf-dist/tex/latex/base/article.cls
+Document Class: article 2014/09/29 v1.4h Standard LaTeX document class
+(/usr/share/texlive/texmf-dist/tex/latex/base/size11.clo))
+(/usr/share/texlive/texmf-dist/tex/latex/base/inputenc.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/utf8.def
+(/usr/share/texlive/texmf-dist/tex/latex/base/t1enc.dfu)
+(/usr/share/texlive/texmf-dist/tex/latex/base/ot1enc.dfu)
+(/usr/share/texlive/texmf-dist/tex/latex/base/omsenc.dfu)))
+(/usr/share/texlive/texmf-dist/tex/latex/base/fontenc.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/t1enc.def))
+(/usr/share/texlive/texmf-dist/tex/latex/lm/lmodern.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/microtype.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/keyval.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/microtype-pdftex.def)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/microtype.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/geometry/geometry.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/ifpdf.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/ifvtex.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/ifxetex/ifxetex.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
+For additional information on amsmath, use the `?' option.
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amstext.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsgen.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsbsy.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsopn.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amssymb.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphicx.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphics.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/trig.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/graphics.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-def/pdftex.def)))
+(/usr/share/texlive/texmf-dist/tex/latex/booktabs/booktabs.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/tools/array.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/xcolor/xcolor.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/color.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/float/float.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/natbib/natbib.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/caption/caption.sty
+(/usr/share/texlive/texmf-dist/tex/latex/caption/caption3.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/hobsub-hyperref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/hobsub-generic.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/auxhook.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/kvoptions.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/pd1enc.def)
+(/usr/share/texlive/texmf-dist/tex/latex/latexconfig/hyperref.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/url/url.sty))
+
+Package hyperref Message: Driver (autodetected): hpdftex.
+
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hpdftex.def
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/rerunfilecheck.sty))
+(./claimcheck_foss_article.aux)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/t1lmr.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-cmr.cfg)
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+(/usr/share/texlive/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+) (/usr/share/texlive/texmf-dist/tex/latex/oberdiek/epstopdf-base.sty
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/grfext.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/latexconfig/epstopdf-sys.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/nameref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/gettitlestring.sty))
+(./claimcheck_foss_article.out) (./claimcheck_foss_article.out)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/ot1lmr.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/omllmm.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/omslmsy.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/omxlmex.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-msa.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-msb.cfg)
+
+Package natbib Warning: Citation `wilson2017good' on page 1 undefined on input 
+line 49.
+
+
+Package natbib Warning: Citation `grossfield2019uncertainty' on page 1 undefine
+d on input line 49.
+
+
+Package natbib Warning: Citation `hesterberg2015what' on page 1 undefined on in
+put line 49.
+
+
+Package natbib Warning: Citation `truchon2007evaluating' on page 1 undefined on
+ input line 49.
+
+
+Package natbib Warning: Citation `grossfield2019uncertainty' on page 1 undefine
+d on input line 49.
+
+
+Package natbib Warning: Citation `wilkinson2016fair' on page 1 undefined on inp
+ut line 51.
+
+
+Package natbib Warning: Citation `akhtar2024croissant' on page 1 undefined on i
+nput line 51.
+
+
+Package natbib Warning: Citation `pandera2020bantilan' on page 1 undefined on i
+nput line 53.
+
+
+Package natbib Warning: Citation `molder2021snakemake' on page 1 undefined on i
+nput line 53.
+
+
+Package natbib Warning: Citation `clark2014evidence' on page 1 undefined on inp
+ut line 53.
+
+
+Package natbib Warning: Citation `akhtar2024croissant' on page 1 undefined on i
+nput line 76.
+
+
+Package natbib Warning: Citation `soilandreyes2022rocrate' on page 1 undefined 
+on input line 76.
+
+
+Package natbib Warning: Citation `knublauch2017shacl' on page 1 undefined on in
+put line 76.
+
+
+Package natbib Warning: Citation `albertoni2024dcat3' on page 1 undefined on in
+put line 76.
+
+(/usr/share/texlive/texmf-dist/tex/latex/lm/t1lmtt.fd) [1{/usr/share/texlive/te
+xmf-dist/fonts/map/pdftex/updmap/pdftex.map}] [2 <./figures/F1.png>]
+
+Package natbib Warning: Citation `clopper1934use' on page 3 undefined on input 
+line 127.
+
+
+Package natbib Warning: Citation `holm1979simple' on page 3 undefined on input 
+line 131.
+
+
+Package natbib Warning: Citation `westfall1993resampling' on page 3 undefined o
+n input line 131.
+
+[3 <./figures/F3.png>]
+
+Package natbib Warning: Citation `truchon2007evaluating' on page 4 undefined on
+ input line 142.
+
+
+Package natbib Warning: Citation `wilkinson2016fair' on page 4 undefined on inp
+ut line 146.
+
+[4 <./figures/F2.png>]
+
+Package natbib Warning: Citation `knublauch2017shacl' on page 5 undefined on in
+put line 148.
+
+
+Package natbib Warning: Citation `albertoni2024dcat3' on page 5 undefined on in
+put line 148.
+
+
+Package natbib Warning: Citation `akhtar2024croissant' on page 5 undefined on i
+nput line 170.
+
+
+Package natbib Warning: Citation `clark2014evidence' on page 5 undefined on inp
+ut line 170.
+
+
+Package natbib Warning: Citation `soilandreyes2022rocrate' on page 5 undefined 
+on input line 170.
+
+
+Package natbib Warning: Citation `molder2021snakemake' on page 5 undefined on i
+nput line 174.
+
+[5]
+
+Package natbib Warning: Citation `miller2020isoform' on page 6 undefined on inp
+ut line 182.
+
+
+Package natbib Warning: Citation `miller2021structural' on page 6 undefined on 
+input line 182.
+
+
+Package natbib Warning: Citation `miller2022cry2' on page 6 undefined on input 
+line 182.
+
+[6 <./figures/F4.png>]
+
+Package natbib Warning: Citation `hesterberg2015what' on page 7 undefined on in
+put line 223.
+
+[7]
+
+Package natbib Warning: Citation `truchon2007evaluating' on page 8 undefined on
+ input line 237.
+
+
+Package natbib Warning: Citation `clopper1934use' on page 8 undefined on input 
+line 237.
+
+
+Package natbib Warning: Citation `holm1979simple' on page 8 undefined on input 
+line 239.
+
+
+Package natbib Warning: Citation `westfall1993resampling' on page 8 undefined o
+n input line 239.
+
+
+Package natbib Warning: Citation `akhtar2024croissant' on page 8 undefined on i
+nput line 241.
+
+
+Package natbib Warning: Citation `albertoni2024dcat3' on page 8 undefined on in
+put line 241.
+
+
+Package natbib Warning: Citation `knublauch2017shacl' on page 8 undefined on in
+put line 241.
+
+
+Package natbib Warning: Citation `clark2014evidence' on page 8 undefined on inp
+ut line 241.
+
+
+Package natbib Warning: Citation `soilandreyes2022rocrate' on page 8 undefined 
+on input line 241.
+
+[8] (./claimcheck_foss_article.bbl [9]) [10] [11 <./figures/ED1.png>]
+
+Package natbib Warning: There were undefined citations.
+
+[12] (./claimcheck_foss_article.aux
+
+Package natbib Warning: Citation(s) may have changed.
+(natbib)                Rerun to get citations correct.
+
+)
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+ ){/usr/share/texlive/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}{/usr/share/t
+exlive/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}{/usr/share/texlive/texmf-di
+st/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/share/texlive/texmf-dist/fonts/enc/dv
+ips/lm/lm-rm.enc}{/usr/share/texlive/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}</
+usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/share/texli
+ve/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></usr/share/texlive/texmf-dist/f
+onts/type1/public/lm/lmbx9.pfb></usr/share/texlive/texmf-dist/fonts/type1/publi
+c/lm/lmex10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmmi10.pfb
+></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></usr/share/tex
+live/texmf-dist/fonts/type1/public/lm/lmr10.pfb></usr/share/texlive/texmf-dist/
+fonts/type1/public/lm/lmr12.pfb></usr/share/texlive/texmf-dist/fonts/type1/publ
+ic/lm/lmr8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmr9.pfb></
+usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmri10.pfb></usr/share/texli
+ve/texmf-dist/fonts/type1/public/lm/lmri9.pfb></usr/share/texlive/texmf-dist/fo
+nts/type1/public/lm/lmsy10.pfb></usr/share/texlive/texmf-dist/fonts/type1/publi
+c/lm/lmtt10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmtti10.pf
+b></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb
+>
+Output written on claimcheck_foss_article.pdf (12 pages, 1065098 bytes).
+Transcript written on claimcheck_foss_article.log.
+This is pdfTeX, Version 3.14159265-2.6-1.40.19 (TeX Live 2018) (preloaded format=pdflatex)
+ restricted \write18 enabled.
+entering extended mode
+(./claimcheck_foss_article.tex
+LaTeX2e <2017-04-15>
+Babel <3.17> and hyphenation patterns for 3 language(s) loaded.
+(/usr/share/texlive/texmf-dist/tex/latex/base/article.cls
+Document Class: article 2014/09/29 v1.4h Standard LaTeX document class
+(/usr/share/texlive/texmf-dist/tex/latex/base/size11.clo))
+(/usr/share/texlive/texmf-dist/tex/latex/base/inputenc.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/utf8.def
+(/usr/share/texlive/texmf-dist/tex/latex/base/t1enc.dfu)
+(/usr/share/texlive/texmf-dist/tex/latex/base/ot1enc.dfu)
+(/usr/share/texlive/texmf-dist/tex/latex/base/omsenc.dfu)))
+(/usr/share/texlive/texmf-dist/tex/latex/base/fontenc.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/t1enc.def))
+(/usr/share/texlive/texmf-dist/tex/latex/lm/lmodern.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/microtype.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/keyval.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/microtype-pdftex.def)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/microtype.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/geometry/geometry.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/ifpdf.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/ifvtex.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/ifxetex/ifxetex.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
+For additional information on amsmath, use the `?' option.
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amstext.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsgen.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsbsy.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsopn.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amssymb.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphicx.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphics.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/trig.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/graphics.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-def/pdftex.def)))
+(/usr/share/texlive/texmf-dist/tex/latex/booktabs/booktabs.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/tools/array.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/xcolor/xcolor.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/color.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/float/float.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/natbib/natbib.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/caption/caption.sty
+(/usr/share/texlive/texmf-dist/tex/latex/caption/caption3.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/hobsub-hyperref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/hobsub-generic.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/auxhook.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/kvoptions.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/pd1enc.def)
+(/usr/share/texlive/texmf-dist/tex/latex/latexconfig/hyperref.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/url/url.sty))
+
+Package hyperref Message: Driver (autodetected): hpdftex.
+
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hpdftex.def
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/rerunfilecheck.sty))
+(./claimcheck_foss_article.aux)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/t1lmr.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-cmr.cfg)
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+(/usr/share/texlive/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+) (/usr/share/texlive/texmf-dist/tex/latex/oberdiek/epstopdf-base.sty
+(/usr/share/texlive/texmf-dist/tex/latex/oberdiek/grfext.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/latexconfig/epstopdf-sys.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/nameref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/oberdiek/gettitlestring.sty))
+(./claimcheck_foss_article.out) (./claimcheck_foss_article.out)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/ot1lmr.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/omllmm.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/omslmsy.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/omxlmex.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-msa.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-msb.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/lm/t1lmtt.fd) [1{/usr/share/texlive/te
+xmf-dist/fonts/map/pdftex/updmap/pdftex.map}] [2 <./figures/F1.png>] [3 <./figu
+res/F3.png>] [4 <./figures/F2.png>] [5] [6 <./figures/F4.png>] [7] [8]
+(./claimcheck_foss_article.bbl [9]) [10] [11 <./figures/ED1.png>] [12]
+(./claimcheck_foss_article.aux) ){/usr/share/texlive/texmf-dist/fonts/enc/dvips
+/lm/lm-mathex.enc}{/usr/share/texlive/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.e
+nc}{/usr/share/texlive/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/share/
+texlive/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{/usr/share/texlive/texmf-dist/
+fonts/enc/dvips/lm/lm-ec.enc}</usr/share/texlive/texmf-dist/fonts/type1/public/
+lm/lmbx10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmbx12.pfb><
+/usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmbx9.pfb></usr/share/texli
+ve/texmf-dist/fonts/type1/public/lm/lmex10.pfb></usr/share/texlive/texmf-dist/f
+onts/type1/public/lm/lmmi10.pfb></usr/share/texlive/texmf-dist/fonts/type1/publ
+ic/lm/lmmi8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmr10.pfb>
+</usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmr12.pfb></usr/share/texl
+ive/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/share/texlive/texmf-dist/fo
+nts/type1/public/lm/lmr9.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/
+lm/lmri10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmri9.pfb></
+usr/share/texlive/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></usr/share/texli
+ve/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/share/texlive/texmf-dist/f
+onts/type1/public/lm/lmtti10.pfb></usr/share/texlive/texmf-dist/fonts/type1/pub
+lic/amsfonts/symbols/msbm10.pfb>
+Output written on claimcheck_foss_article.pdf (12 pages, 1066802 bytes).
+Transcript written on claimcheck_foss_article.log.

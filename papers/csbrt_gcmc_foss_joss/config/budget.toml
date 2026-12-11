@@ -1,0 +1,69 @@
+# Word budget for csbrt_foss_article (PUB-PROSE-6). Shared by Stage 1 (build_atoms.py) and Stage 2 (build_paper.py).
+
+order = ["front", "abstract", "introduction", "results", "discussion", "closing", "methods", "main_figure_legends", "tables",
+         "extended_data_legends", "supplementary_text", "statements", "references"]
+
+[limits]
+total_max = 10000
+abstract_max = 300
+not_counted = ["front", "statements", "references"]
+
+[[section]]
+name = "abstract"
+budget = 280
+carried_by = "fixed"
+what = "Concise summary of csbrt software capabilities, validation benchmarks, and physical limits; every number is a token."
+
+[[section]]
+name = "introduction"
+budget = 650
+carried_by = "atoms"
+what = "Physical motivation, Statement of Need, and comparison with existing open-source and commercial hydration packages."
+
+[[section]]
+name = "results"
+budget = 4400
+carried_by = "atoms"
+what = "Software architecture, pedagogical analytical and boundary-wall model checks, permeable-versus-restrained GPU slice, Hsp90 OpenFE RBFE benchmark, and mammalian CRY1/CRY2 conserved-water titrations."
+
+[[section]]
+name = "discussion"
+budget = 800
+carried_by = "atoms"
+what = "Honest physical boundaries, single-replicate and fixed-water-count limitations, and active multi-seed extensions."
+
+[[section]]
+name = "closing"
+budget = 220
+carried_by = "fixed"
+what = "Closing summary resting strictly on primary agreeing closing-candidate claims."
+
+[[section]]
+name = "methods"
+budget = 1350
+carried_by = "atoms"
+what = "Grand-canonical replica-exchange equations, active-mask effective-volume calibration, Loch Hastings wrapper, dual GCI and 1D GC-MBAR estimators, OpenFE preparation, and Claimcheck token provenance."
+
+[[section]]
+name = "main_figure_legends"
+budget = 650
+carried_by = "fixed"
+what = "Main figure legends naming system, cohort size, point meaning, series keys, and error bars."
+
+[[section]]
+name = "tables"
+budget = 1250
+carried_by = "fixed"
+what = "Package capability comparison table and per-target adjudicated benchmark verdict tables."
+
+[[section]]
+name = "extended_data_legends"
+budget = 300
+carried_by = "fixed"
+what = "Extended Data figure legends."
+
+[[section]]
+name = "supplementary_text"
+budget = 100
+carried_by = "fixed"
+what = "Pointer to generated atomic claim tables, token provenance logs, and JOSS submission bundle."

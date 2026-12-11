@@ -1,0 +1,75 @@
+---
+title: 'csbrt: Open-Source GPU Grand-Canonical Water Replica Exchange, Dual-Estimator Thermodynamics, and OpenFE Relative Free-Energy Preparation'
+tags:
+  - Python
+  - molecular dynamics
+  - grand canonical Monte Carlo
+  - alchemical free energy
+  - OpenMM
+  - OpenFE
+authors:
+  - name: Ben Cree
+    affiliation: "{{c:JOSS_AFFIL_IDX}}"
+affiliations:
+  - name: Center for Computational Science, RIKEN, Japan
+    index: "{{c:JOSS_AFFIL_IDX}}"
+date: "{{c:JOSS_DATE}}"
+bibliography: paper.bib
+---
+
+# Summary
+
+Occluded water networks shift protein-ligand binding affinities, yet conventional molecular dynamics traps buried waters behind steric barriers {{cite:abel2008role; darby2019water; ross2015enhancing}}. We present `csbrt` (version {{c:CSBRT_VERSION}}, {{c:CSBRT_LICENSE}} license), an open-source Python package for GPU grand-canonical water thermodynamics and alchemical preparation. The package connects {{c:LOCH_VER}} sampling {{cite:hedges2024loch}}, coupled replica exchange in `gci_rex.py`, dual estimators in `gci_analyse.py`, and {{c:OPENFE_VER}} preparation in `prepare_fep.py` {{cite:baumann2026openfe}}. Across the public `water_set` benchmark {{cite:ross2023maximal}}, `csbrt` validates hydration protocols on {{fullk:ADOPT_P1}} against {{reg:ADOPT_P1}}. Deterministic {{c:SEED_BITS}} seed derivation produces collision-free streams across {{fullk:ADOPT_P2}} against {{reg:ADOPT_P2}}.
+
+# Statement of need
+
+Computational chemists and structural biologists need two complementary grand-canonical capabilities on commodity CUDA GPUs {{cite:ross2017replica; ge2022enhancing; hui2026grandfep}}. First, Grand Canonical Integration (GCI) titrates water chemical potential across coupled states to measure cooperative pocket water transfer free energies {{cite:ross2015enhancing; ross2017replica}}. Second, pre-perturbation grand-canonical Monte Carlo (GCMC) equilibrates buried hydration shells before launching relative binding free-energy (RBFE) calculations {{cite:baumann2026openfe; ross2020enhancing}}. Without automated frame alignment, ghost-water filtering, and deterministic seed tracking, transferring GCMC coordinates into hybrid-topology RBFE introduces silent topology errors {{cite:hahn2022best; hatch2025best; amaro2025fair}}.
+
+# State of the field
+
+Existing tools address separate parts of this workflow (Table {{c:MATH_ONE}}). The `grand` module {{cite:samways2020grand; melling2023enhanced}} provides open-source GCMC and GCI on OpenMM {{cite:eastman2017openmm7}}, yet evaluates moves via host-coupled calls rather than batched CUDA kernels. Conversely, `loch` {{cite:hedges2019biosimspace; hedges2024loch}} accelerates batched Gelb-PME {{cite:gelb2003monte}} GPU water moves, yet omits coupled replica exchange, active-mask walls, and 1D Grand-Canonical MBAR. Legacy `ProtoMS` {{cite:ross2015enhancing; brucemacdonald2018ligand}} runs CPU Monte Carlo without GPU dynamics or OpenFE topologies. Modern `OpenFE` {{cite:baumann2026openfe}} runs GPU hybrid-topology RBFE without grand-canonical preparation, whereas `FEP+` and `WaterMap` {{cite:abel2008role; wang2015accurate; ross2020enhancing}} are proprietary. Rather than duplicating `loch` or `OpenFE`, `csbrt` wraps both unmodified packages into one audited pipeline.
+
+| Package | License | Coupled GPU REX | Boundary mode | Estimator | RBFE handoff |
+|---|---|---|---|---|---|
+| `loch` | GPL / OSS | None | Unrestrained sphere | Raw occupancy | Manual |
+| `grand` | MIT / OSS | Python OpenMM | Sphere or bulk | Ross-2015/2017 GCI | None built in |
+| `ProtoMS` | GPL / OSS | CPU GCMC REX | Hard CPU sphere | Ross-2015/2017 GCI | CPU single-top |
+| `OpenFE` | MIT / OSS | Alchemical HREX | Bulk NPT box | Alchemical MBAR | Native engine |
+| `FEP+` / `WaterMap` | Commercial | Proprietary GPU | Proprietary | GCMC MBAR / IST | Integrated |
+| `csbrt` (this work) | {{c:CSBRT_LICENSE}} / OSS | CUDA adjacent-B REX | Permeable or active-mask | Ross-2017 + 1D GC-MBAR | {{c:OPENFE_VER}} ({{c:HSP90_MODES}} modes) |
+
+# Software design and mathematics
+
+The `csbrt` CLI (`cli.py`) exposes modular commands (`csbrt-preprocess`, `csbrt-equilibrate`, `csbrt-gcmc`, `csbrt-gci-rex`, `csbrt-fep`, and `csbrt-analysis`) backed by SHA-256 receipts ({{joss_fig:F1}}).
+
+Coupled adjacent-Adams replica exchange runs in `gci_rex.py`. At temperature $T$ ({{c:TEMP_K}}, $k_{\mathrm{B}}T =$ {{c:KT_KCAL}}) and sphere volume $V_{{{c:MATH_ZERO}}} = ({{c:MATH_FOUR_THIRDS}})\pi R^{{{c:MATH_THREE}}}$, trials follow the Adams parameter {{cite:adams1974chemical; adams1975grand}} $B = \mu / k_{\mathrm{B}}T + \ln(V_{{{c:MATH_ZERO}}} / V^{\circ})$. Here $V^{\circ}$ equals {{c:V_STD}} and bulk TIP3P $\mu_{\mathrm{hyd}}$ equals {{c:MU_HYD}}. Parallel walkers across $B_{{{c:MATH_ZERO}}} < \dots < B_{M-{{c:MATH_ONE}}}$ execute {{c:SWAPS_PER_CYCLE}} alternating Metropolis swap sweeps per cycle using $p_{\mathrm{acc}} = \min({{c:MATH_ONE}}, \exp[(N_{\mathrm{tot},i} - N_{\mathrm{tot},j})(B_j - B_i)])$. Persistent GPU context multiplexing (`--max-active-contexts`, default {{c:MAX_ACTIVE_CTX}}) caps VRAM below {{c:VRAM_CAP}} on {{c:RECEPTOR_ATOM_SCALE}}-atom receptors.
+
+A proxy wrapper corrects Loch empty-sphere proposal asymmetry. At $N =$ {{c:MATH_ZERO}}, `loch` proposes insertions with probability {{c:MATH_ONE}} instead of {{c:MATH_HALF}}, biasing $N \ge {{c:MATH_ONE}}$ states by {{c:N0_BIAS_KCAL}} at {{c:TEMP_K}}. Without modifying installed `loch`, `apply_n0_hastings_symmetry_mask` masks seeded virtual-deletion slots at $N =$ {{c:MATH_ZERO}} to restore exact detailed balance {{cite:hatch2025best}}.
+
+Under `--boundary-mode restrained`, `gci_rex.py` separates `outer_bulk` and `inner_cavity` waters. An outer harmonic wall ($k_{\mathrm{wall}} =$ {{c:WALL_K_KCAL}}) blocks bulk ghost poisoning. Inner potential $u_{\mathrm{in}}(r) = {{c:MATH_HALF}} k_{\mathrm{wall}} g_{\mathrm{active}} \max({{c:MATH_ZERO}}, r - r_{\mathrm{in}})^{{{c:MATH_TWO}}}$ confines active waters ($g_{\mathrm{active}} =$ {{c:MATH_ONE}}) with zero ghost force ($g_{\mathrm{active}} =$ {{c:MATH_ZERO}}), preserving $H_{\mathrm{MD}} = H_{\mathrm{GCMC}}$. Using {{c:GL_POINTS}}-point Gauss-Legendre quadrature over margin {{c:CAPTURE_MARGIN}} ({{c:CAPTURE_BARRIER}} barrier), `calibrate_effective_inner_radius` enforces $V_{\mathrm{eff}}(r_{\mathrm{in}}) = V_{{{c:MATH_ZERO}}}$.
+
+In `gci_analyse.py`, Chodera equilibration {{cite:chodera2016simple}}, Grossfield autocorrelation {{cite:grossfield2019uncertainty}}, and Ross-2017 transfer integration {{cite:ross2017replica}} pair with 1D Grand-Canonical MBAR {{cite:shirts2008statistically; henin2022enhanced}} on $u_l(X,N) - u_k(X,N) = -N(B_l - B_k)$. For RBFE, `prepare_fep.py` aligns GCMC frames and hands physical waters within {{c:SHELL_HANDOFF_R}} to {{c:OPENFE_VER}} (`unseeded_dry`, `crystal_retained`, `gcmc_seeded`), refusing unmasked `gcmc_active`.
+
+{{joss_figure:F1}}
+
+# Empirical validation
+
+Every validation measurement arrives at build time from adjudicated Claimcheck `results/claims.json` ledgers {{cite:molder2021snakemake; clopper1934use}} without cross-target pooling.
+
+Across {{c:GCI_N_WIN}} windows ({{joss_fig:F2}}), continuous GCI recovers analytical triad free energies within {{c:ANALYTIC_TOL_GCI}} on {{fullk:PVR_KA2C}} against {{reg:PVR_KA2C}}. Independent 1D Grand-Canonical MBAR matches continuous GCI within {{c:ANALYTIC_TOL_MBAR}} across {{fullk:PVR_KA2D}} against {{reg:PVR_KA2D}}. OpenMM Reference checks confirm zero ghost-water wall bias across {{fullk:PVR_KA1}} against {{reg:PVR_KA1}}.
+
+Across completed {{c:GCI_N_WIN}}-window GPU runs ({{ph:SLICE_KA1}}), all tasks pass receipt checks in {{fullk:SLICE_KA1}} against {{reg:SLICE_KA1}}. Reconciled GPU cost averages {{full:SLICE_COST1}} against {{reg:SLICE_COST1}}. Low-Adams MD flux separates boundary regimes in {{fullk:SLICE_P1B}} against {{reg:SLICE_P1B}}. Enclosed Hsp90 3RLP {{cite:kung2011design}} yields monotone adsorption at {{full:SLICE_H1}} against {{reg:SLICE_H1}} and matches restrained occupancy within {{full:SLICE_H2}} against {{reg:SLICE_H2}}. Open TAF1(2) 5I1Q groove occupancy diverges by {{full:SLICE_T1}} against {{reg:SLICE_T1}}, while full {{c:PVR_SEEDS_FULL}}-seed replicates remain running.
+
+On Hsp90 3RLP ({{joss_fig:F5}}), upgrading `cmpd_9` to `cmpd_7` to {{c:STAGE2_RING_WIN}} windows rescues overlap above {{c:OVERLAP_FLOOR}} {{cite:mey2020best}} on {{fullk:F08_P1}} against {{reg:F08_P1}}. Across {{c:HSP90_TASKS_ACCEPTED}} accepted Stage-2 tasks ({{c:STAGE2_REPS}} replicates at {{c:STAGE2_WIN_TIME}} per window), `gcmc_seeded` achieves pooled standard error {{full:HO_PSE}} against {{reg:HO_PSE}}. On `dewet_structural` edges, `gcmc_seeded` lowers MAE versus `unseeded_dry` by {{full:HO_H3}} against {{reg:HO_H3}}. Across all {{n:HO_H1}}, trapped pre-seeded water on triad-expulsion edge `cmpd_13` to `cmpd_17` leaves overall MAE difference at {{full:HO_H1}} against {{reg:HO_H1}}.
+
+Across {{c:PH_CRY}} mammalian CRY1 and CRY2 structures {{cite:miller2021structural; miller2022cry2}}, neutral-charge readback passes on {{fullk:VER_Q}} against {{reg:VER_Q}}. Backbone loop-gap capping passes across {{fullk:VER_GAP}} against {{reg:VER_GAP}}. Coupled {{c:GCI_N_WIN}}-window titrations ({{c:CRY_AGG_NS}} per site) yield monotone isotherms on CRY1 `CRY1_W01` at {{full:CRY1_GCI_P1}} against {{reg:CRY1_GCI_P1}}. Conserved CRY2 `CRY2_W02` achieves monotone adsorption at {{full:CRY2_W02_P1}} against {{reg:CRY2_W02_P1}}, while CRY2 `CRY2_W01` reads {{full:CRY2_W01_P1}} against {{reg:CRY2_W01_P1}}. Single-replicate MBAR residual reads {{full:CRY1_GCI_KA1}} on `CRY1_W01` against {{reg:CRY1_GCI_KA1}}. On `CRY2_W01`, MBAR residual reads {{full:CRY2_W01_KA1}} against {{reg:CRY2_W01_KA1}}, motivating multi-seed replicates.
+
+{{joss_figure:F2}}
+
+{{joss_figure:F5}}
+
+# AI usage disclosure
+
+Agentic AI coding assistants assisted with workflow scripting, unit-test generation, and ASD-STE100 manuscript templating under human scientific supervision. Every numerical value, statistical interval, and verdict is verified deterministically through Snakemake and Claimcheck (`results/claims.json`) against raw simulation outputs.
+
+# References

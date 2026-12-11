@@ -1,0 +1,24 @@
+record_id,violation_summary,resolved_in_psdi
+shacl_01,DistributionNodeShape: Node <https://w3id.org/claimcheck/distribution/data_experimental_affinity.csv> is closed. It cannot have value: <http,1
+shacl_02,DistributionNodeShape: Node <https://w3id.org/claimcheck/distribution/data_experimental_affinity.csv> is closed. It cannot have value: Liter,1
+shacl_03,DistributionNodeShape: Node <https://w3id.org/claimcheck/distribution/data_mace_energies.csv> is closed. It cannot have value: <https://w3id,1
+shacl_04,"DistributionNodeShape: Node <https://w3id.org/claimcheck/distribution/data_mace_energies.csv> is closed. It cannot have value: Literal(""Prod",1
+shacl_05,DownloadURLPropertyShape: Value does not have class rdfs:Resource,1
+shacl_06,DownloadURLPropertyShape: Value is not of Node Kind sh:IRI,1
+shacl_07,DownloadURLPropertyShape: Value does not have class rdfs:Resource,1
+shacl_08,DownloadURLPropertyShape: Value is not of Node Kind sh:IRI,1
+shacl_09,MediaTypePropertyShape: Value is not of Node Kind sh:IRI,1
+shacl_10,MediaTypePropertyShape: Value does not have class dcterms:MediaType,1
+shacl_11,MediaTypePropertyShape: Value is not of Node Kind sh:IRI,1
+shacl_12,MediaTypePropertyShape: Value does not have class dcterms:MediaType,1
+shacl_13,DatasetNodeShape: Node <https://w3id.org/claimcheck/dataset/mace_vs_affinity> is closed. It cannot have value: <https://w3id.org/claimcheck/,1
+shacl_14,DatasetNodeShape: Node <https://w3id.org/claimcheck/dataset/mace_vs_affinity> is closed. It cannot have value: <https://w3id.org/claimcheck/,1
+shacl_15,"DatasetNodeShape: Node <https://w3id.org/claimcheck/dataset/mace_vs_affinity> is closed. It cannot have value: Literal(""2"", datatype=xsd:int",1
+shacl_16,"DatasetNodeShape: Node <https://w3id.org/claimcheck/dataset/mace_vs_affinity> is closed. It cannot have value: Literal(""1"", datatype=xsd:int",1
+shacl_17,"DatasetNodeShape: Node <https://w3id.org/claimcheck/dataset/mace_vs_affinity> is closed. It cannot have value: Literal(""0"", datatype=xsd:int",1
+shacl_18,KeywordPropertyShape: Less than 1 values on <https://w3id.org/claimcheck/dataset/mace_vs_affinity>->dcat:keyword  [declare `keywords = [...],1
+shacl_19,DescriptionPropertyShape: Less than 1 values on <https://w3id.org/claimcheck/dataset/mace_vs_affinity>->dcterms:description,1
+shacl_20,IdentifierPropertyShape: Value does not match pattern '^(https:\/\/resources.psdi.ac.uk\/)(catalogue|resource-theme|data|service|tool|guidan,1
+shacl_21,DCTypePropertyShape: Less than 1 values on <https://w3id.org/claimcheck/dataset/mace_vs_affinity>->dcterms:type,1
+shacl_22,LabelPropertyShape: Less than 1 values on <https://w3id.org/claimcheck/dataset/mace_vs_affinity>->rdfs:label,1
+shacl_23,DistributionPropertyShape: Less than 1 values on <https://w3id.org/claimcheck/dataset/mace_vs_affinity>->dcat:Distribution,1

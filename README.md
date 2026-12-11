@@ -153,6 +153,11 @@ was given, and would have done that to a true claim just as readily.
 | [`evi`](#evi) | the two propagation rules a reasoner needs | `rdflib` |
 | [`psdi`](#psdi) | DCAT in PSDI's profile, checked against PSDI's own rules | `pyshacl` |
 | [`rocrate`](#rocrate) | the whole directory, named and hashed | `rocrate`, `roc-validator` |
+| [`dashboard`](#dashboard) | build or serve phosphor-terminal single and multi-experiment HTML dashboards by default | *nothing* |
+| [`propose`](#dashboard) | extract open scientific questions and proposed experiments into `results/proposals.json` | *nothing* |
+| [`mcp_server`](#dashboard) | pure-stdlib Model Context Protocol stdio server for agent claim registration and inspection | *nothing* |
+| [`validate`](#relate) | check declared column references against file headers before adjudication | *nothing* |
+| [`scrutiny`](#relate) | detect claims that cannot fail, refuted controls, and prose interval conflicts | *nothing* |
 
 Eleven of the nineteen use nothing but the Python standard library. That is
 checked by a test that runs `relate`, `croissant` and `belief` behind an import
@@ -246,6 +251,34 @@ holm_adjust([0.01, 0.04, 0.03, 0.005])   # [0.03, 0.06, 0.06, 0.02]
 declares the `kind` it computes, so a method paired with the wrong kind is refused
 rather than quietly mislabelled. An earlier version recorded `method` in every
 output and never dispatched on it, so `method = "spearman"` computed Pearson.
+
+Supported estimators cover rank and linear correlations (`pearson`, `spearman`, `kendall`),
+paired metric differences (`roc_auc_difference`, `bedroc_difference`, `spearman_difference`,
+`pearson_difference`, `mae_difference`), screening curves (`roc_auc`, `bedroc`, `topn_recovery`),
+two-column binary retrieval (`f1`, `precision`, `recall`, emitting full 2x2 confusion counts
+`tp`, `fp`, `fn`, `tn`, `precision`, `recall`, `specificity`, and `fpr`), value and count checks
+(`mean`, `sd`, `fraction`, `var_share`, `mean_diff`, `sign_test`, `binomial_count`, `pooled_sd`,
+`pooled_se`, `pool_check`, `stratified_dF`), and family-wise multiplicity adjustments (`holm` and
+Westfall-Young `maxT`).
+
+---
+
+### `dashboard`
+
+Every run of the shared `check_claims` and `graph` Snakemake rules builds a self-contained
+phosphor-terminal HTML dashboard at `results/dashboard.html` by default using only the Python
+standard library. Each claim card pairs its data figure with an SVG confidence-interval and
+verdict diagram, structured belief propagation cards, and open experiment proposals.
+
+```bash
+claimcheck-dashboard <project-dir> [out.html]                    # static self-contained HTML
+claimcheck-dashboard <project-dir> --serve --port 8765           # live HTTP server with ETag caching
+claimcheck-dashboard --multi <dir1> <dir2> --out campaign_site   # multi-experiment campaign index
+```
+
+Set `CLAIMCHECK_OPEN_DASHBOARD=1` (or pass `--open`) to launch the default browser in a detached
+session when a display is present. `claimcheck.grading` recognizes default `results/dashboard.html`,
+`results/proposals.json`, and `results/proposals.md` outputs automatically.
 
 ---
 
@@ -1498,6 +1531,19 @@ python -m claimcheck.conform .            # can anyone read what you published?
 - **A licence on the example.** RO-Crate 1.1 requires one on the root and
   `example/context.toml` declares none, so the example's crate does not validate.
   Recorded as a test rather than papered over.
-- **Statistics.** `correlation` is the only `kind`, with Pearson and Spearman
-  behind it. Adding one is a function and a line in `ESTIMATORS`.
-# claimcheck
+
+---
+
+## Reproducible FOSS and JOSS Manuscripts
+
+Complete Claimcheck-adjudicated full software manuscripts and companion Journal of Open Source
+Software (JOSS) papers reside under `papers/` and top-level `paper/`:
+
+- `paper/paper.md`, `paper/paper.bib`, and `paper/paper.pdf`: root JOSS submission for `claimcheck`.
+- `papers/claimcheck_foss_joss/`: reproducible Snakemake experiment building both the full
+  `claimcheck` software article (`results/claimcheck_foss_article.pdf`, `.md`, `.tex`, `.tar.gz`)
+  and the companion JOSS paper (`results/joss/paper.pdf`, `paper.md`, `paper.bib`).
+- `papers/csbrt_gcmc_foss_joss/`: companion adjudicated open-source software article and JOSS
+  submission demonstrating Claimcheck token provenance across a multi-target GPU grand-canonical
+  water and relative binding free-energy workflow.
+

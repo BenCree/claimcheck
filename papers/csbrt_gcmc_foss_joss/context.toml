@@ -1,0 +1,379 @@
+[project]
+name = "csbrt_foss_article"
+title = "Do the csbrt FOSS software manuscript and JOSS submission resolve every claim uniquely, print only tokenized numbers, fit word budgets, and compile cleanly to PDF?"
+license = "CC-BY-4.0"
+spdx = "CC-BY-4.0"
+date_published = "2026-12-11"
+context = """
+REGISTERED 2026-12-11 before the first build of results/csbrt_foss_article.md and results/joss/paper.md. Publishing experiment
+(PUB-PIPE-1, PUB-PIPE-2, and PUB-PIPE-3 of /home/ben/code/shared/lib/publishing/PUBLISHING_RULES.md). It builds both the full
+open-source software manuscript (results/csbrt_foss_article.{md,tex,pdf}, results/csbrt_foss_article_latex.tar.gz) and the
+companion Journal of Open Source Software submission (results/joss/{paper.md,paper.bib,paper.tex,paper.pdf}) from one shared
+atomic claim ledger (stage1_atoms/results/atom_claims.tsv) and token dictionary (config/claims.toml, config/constants.toml).
+It adjudicates document integrity only; upstream scientific claims remain adjudicated in their own experiment directories.
+
+Lab book.
+1. Question: do the csbrt software manuscript and companion JOSS submission resolve every claim reference uniquely from live
+   results/claims.json files, print zero untokenized numbers, stay within registered word budgets, rest closing claims only on
+   agreeing verdicts, and compile in four passes without undefined references?
+2. Data and units: six read-only upstream results/claims.json files; computed tables stage1_atoms/data/claim_refs.csv (atom),
+   stage1_atoms/data/sections.csv (section), stage1_atoms/data/closing.csv (atom), data/planted_atoms_bad.csv (8 atoms),
+   data/planted_atoms_clean.csv (8 atoms), data/keys.csv (key), data/numbers.csv (section), data/sections.csv (section),
+   data/planted_bad.csv (8 fixtures), data/planted_clean.csv (8 fixtures), data/bundle_checks.csv (8 record_id checks), and
+   data/bundle_planted_bad.csv (8 record_id failing twins).
+3. Method: Stage 1 runs /home/ben/code/shared/lib/publishing/build_atoms.py; Stage 2 and Stage 4 run
+   /home/ben/code/shared/lib/publishing/build_paper.py, scripts/build_joss_submission.py, and isolated mktemp -d four-pass
+   pdflatex/bibtex builds. Alternative not taken: separate untokenized prose in results/joss/paper.md.
+4. Controls: 8 + 8 atom-reference fixtures (FOSS_AT_K1, FOSS_AT_R1), 8 + 8 prose-linting fixtures in config/planted.toml
+   (FOSS_PV_K1, FOSS_PV_R1), and 8 + 8 compiled-bundle verification fixtures (FOSS_BUNDLE_P1, FOSS_BUNDLE_K1).
+5. Units: dimensionless 0/1 binary indicators averaged over their declared independent resampling units.
+6. Cost: 2 CPU cores, under 2 minutes wall clock, 0.0 GPU-h.
+"""
+
+[[datasets]]
+id = "atom_refs"
+origin = "computed"
+level = "test_case"
+files = ["stage1_atoms/data/claim_refs.csv"]
+title = "One row per claim reference in config/atoms.toml: resolves = 1 when the claim id matches one relationship in its claims.json"
+
+[[variables]]
+dataset = "atom_refs"
+name = "atom"
+unit = "dimensionless"
+description = "Atom identifier in config/atoms.toml; the resampling unit."
+
+[[variables]]
+dataset = "atom_refs"
+name = "resolves"
+unit = "dimensionless"
+description = "1 when the claim id resolves to one exact relationship in the named claims.json file, else 0."
+
+[[datasets]]
+id = "atom_sections"
+origin = "computed"
+level = "test_case"
+files = ["stage1_atoms/data/sections.csv"]
+title = "One row per budgeted section in Stage 1: within = 1 when summed atom word budgets fit the section budget"
+
+[[variables]]
+dataset = "atom_sections"
+name = "section"
+unit = "dimensionless"
+description = "Section name in config/budget.toml; the resampling unit."
+
+[[variables]]
+dataset = "atom_sections"
+name = "within"
+unit = "dimensionless"
+description = "1 when atom words requested in the section do not exceed its budget."
+
+[[datasets]]
+id = "atom_closing"
+origin = "computed"
+level = "test_case"
+files = ["stage1_atoms/data/closing.csv"]
+title = "One row per primary claim of a closing-candidate atom: agrees = 1 when the live verdict is agrees"
+
+[[variables]]
+dataset = "atom_closing"
+name = "atom"
+unit = "dimensionless"
+description = "Closing-candidate atom identifier; the resampling unit."
+
+[[variables]]
+dataset = "atom_closing"
+name = "agrees"
+unit = "dimensionless"
+description = "1 when the primary claim has live verdict agrees."
+
+[[datasets]]
+id = "planted_atoms_bad"
+origin = "computed"
+level = "toy"
+files = ["data/planted_atoms_bad.csv"]
+title = "Eight planted defective atom claim references (config/planted_atoms_bad.toml) that must fail with their expected status"
+
+[[variables]]
+dataset = "planted_atoms_bad"
+name = "atom"
+unit = "dimensionless"
+description = "Planted defective atom reference identifier; the resampling unit."
+
+[[variables]]
+dataset = "planted_atoms_bad"
+name = "status_as_expected"
+unit = "dimensionless"
+description = "1 when build_atoms.py refuses the planted reference with the expected failure code."
+
+[[datasets]]
+id = "planted_atoms_clean"
+origin = "computed"
+level = "toy"
+files = ["data/planted_atoms_clean.csv"]
+title = "Eight clean atom claim references (config/planted_atoms_clean.toml) that must resolve uniquely"
+
+[[variables]]
+dataset = "planted_atoms_clean"
+name = "atom"
+unit = "dimensionless"
+description = "Planted clean atom reference identifier; the resampling unit."
+
+[[variables]]
+dataset = "planted_atoms_clean"
+name = "resolves"
+unit = "dimensionless"
+description = "1 when the clean claim reference resolves uniquely in its live claims.json."
+
+[[datasets]]
+id = "keys"
+origin = "computed"
+level = "test_case"
+files = ["data/keys.csv"]
+title = "One row per claim key printed by the manuscript template: resolves = 1 when it resolves uniquely with pinned verdict"
+
+[[variables]]
+dataset = "keys"
+name = "key"
+unit = "dimensionless"
+description = "Claim key in config/claims.toml; the resampling unit."
+
+[[variables]]
+dataset = "keys"
+name = "resolves"
+unit = "dimensionless"
+description = "1 when the key resolves uniquely in atom_claims.tsv and its claims.json with matching pinned verdict."
+
+[[datasets]]
+id = "numbers"
+origin = "computed"
+level = "test_case"
+files = ["data/numbers.csv"]
+title = "One row per digit-bearing word in counted manuscript sections: from_token = 1 when emitted by a token or listed identifier"
+
+[[variables]]
+dataset = "numbers"
+name = "section"
+unit = "dimensionless"
+description = "Manuscript section name; the resampling unit."
+
+[[variables]]
+dataset = "numbers"
+name = "from_token"
+unit = "dimensionless"
+description = "1 when the digit-bearing word comes from a resolved token or approved identifier, 0 when typed."
+
+[[datasets]]
+id = "sections"
+origin = "computed"
+level = "test_case"
+files = ["data/sections.csv"]
+title = "One row per counted manuscript section: within = 1 when rendered word count fits its section budget"
+
+[[variables]]
+dataset = "sections"
+name = "section"
+unit = "dimensionless"
+description = "Manuscript section name; the resampling unit."
+
+[[variables]]
+dataset = "sections"
+name = "within"
+unit = "dimensionless"
+description = "1 when rendered words in the section are at most its declared budget."
+
+[[datasets]]
+id = "planted_bad"
+origin = "computed"
+level = "toy"
+files = ["data/planted_bad.csv"]
+title = "Eight planted defective prose and token fixtures in config/planted.toml: detected = 1 when refused with expected defect kind"
+
+[[variables]]
+dataset = "planted_bad"
+name = "fixture"
+unit = "dimensionless"
+description = "Planted bad prose fixture identifier; the resampling unit."
+
+[[variables]]
+dataset = "planted_bad"
+name = "detected"
+unit = "dimensionless"
+description = "1 when paperlib detects the planted defect kind."
+
+[[datasets]]
+id = "planted_clean"
+origin = "computed"
+level = "toy"
+files = ["data/planted_clean.csv"]
+title = "Eight clean token-only prose fixtures in config/planted.toml: flagged = 1 when falsely refused"
+
+[[variables]]
+dataset = "planted_clean"
+name = "fixture"
+unit = "dimensionless"
+description = "Planted clean prose fixture identifier; the resampling unit."
+
+[[variables]]
+dataset = "planted_clean"
+name = "flagged"
+unit = "dimensionless"
+description = "1 when paperlib flags any error on a clean token-only fixture, 0 when accepted."
+
+[[datasets]]
+id = "bundle_checks"
+origin = "computed"
+level = "test_case"
+files = ["data/bundle_checks.csv"]
+title = "Eight end-to-end checks across compiled manuscript PDF, LaTeX tarball, JOSS paper.md/paper.bib/paper.pdf, figures, and upstream provenance"
+
+[[variables]]
+dataset = "bundle_checks"
+name = "record_id"
+unit = "dimensionless"
+description = "Independent artifact verification check identifier; the resampling unit."
+
+[[variables]]
+dataset = "bundle_checks"
+name = "bundle_ok"
+unit = "dimensionless"
+description = "1 when the compiled artifact and provenance verification check passes, else 0."
+
+[[datasets]]
+id = "bundle_planted_bad"
+origin = "computed"
+level = "toy"
+files = ["data/bundle_planted_bad.csv"]
+title = "Eight planted defective bundle twins (typed digit in JOSS, missing YAML field, undefined BibTeX citation, corrupt PDF, incomplete tarball, missing sidecar, em dash, unresolved token)"
+
+[[variables]]
+dataset = "bundle_planted_bad"
+name = "record_id"
+unit = "dimensionless"
+description = "Planted defective bundle fixture identifier; the resampling unit."
+
+[[variables]]
+dataset = "bundle_planted_bad"
+name = "accepted"
+unit = "dimensionless"
+description = "1 if the bundle verifier erroneously accepts the defective fixture, 0 when refused."
+
+[[relationships]]
+id = "FOSS_AT_P1_every_atom_claim_resolves_once"
+x = "atom_refs.resolves"
+y = "atom_refs.resolves"
+kind = "value"
+method = "fraction"
+claimed_range = [1.0, 1.0]
+resampling_unit = "atom"
+evidence.source = "PREDICTION: every claim reference in config/atoms.toml resolves to one exact relationship in its live results/claims.json file."
+
+[[relationships]]
+id = "FOSS_AT_B1_every_atom_section_within_budget"
+x = "atom_sections.within"
+y = "atom_sections.within"
+kind = "value"
+method = "fraction"
+claimed_range = [1.0, 1.0]
+resampling_unit = "section"
+evidence.source = "PREDICTION: summed atom word budgets fit every section budget in config/budget.toml."
+
+[[relationships]]
+id = "FOSS_AT_C1_closing_candidates_rest_on_agreeing_claims"
+x = "atom_closing.agrees"
+y = "atom_closing.agrees"
+kind = "value"
+method = "fraction"
+claimed_range = [1.0, 1.0]
+resampling_unit = "atom"
+evidence.source = "PREDICTION: every primary claim of every closing-candidate atom has live verdict agrees."
+
+[[relationships]]
+id = "FOSS_AT_K1_planted_bad_atom_refs_refused"
+x = "planted_atoms_bad.status_as_expected"
+y = "planted_atoms_bad.status_as_expected"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.5, 1.0]
+resampling_unit = "atom"
+evidence.source = "KNOWN ANSWER: eight defective claim references (missing id, prefix-only id, missing file, wrong file, wrong case, trailing whitespace, non-JSON file, and directory path) each fail with their expected code (8 of 8 gives exact Clopper-Pearson [0.631, 1.0])."
+
+[[relationships]]
+id = "FOSS_AT_R1_clean_atom_refs_resolve"
+x = "planted_atoms_clean.resolves"
+y = "planted_atoms_clean.resolves"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.5, 1.0]
+resampling_unit = "atom"
+evidence.source = "RANDOM CONTROL: eight clean claim references across the six upstream claims.json files all resolve uniquely (8 of 8 gives [0.631, 1.0])."
+
+[[relationships]]
+id = "FOSS_PV_P1_every_printed_claim_key_resolves_once"
+x = "keys.resolves"
+y = "keys.resolves"
+kind = "value"
+method = "fraction"
+claimed_range = [1.0, 1.0]
+resampling_unit = "key"
+evidence.source = "PREDICTION: every claim key printed in templates/csbrt_foss_article.md.tmpl resolves uniquely in atom_claims.tsv and its live claims.json with the pinned verdict."
+
+[[relationships]]
+id = "FOSS_PV_P2_every_printed_number_comes_from_a_token"
+x = "numbers.from_token"
+y = "numbers.from_token"
+kind = "value"
+method = "fraction"
+claimed_range = [1.0, 1.0]
+resampling_unit = "section"
+evidence.source = "PREDICTION: every digit-bearing word in counted manuscript sections comes from a resolved token or listed identifier."
+
+[[relationships]]
+id = "FOSS_PV_P3_manuscript_sections_fit_word_budget"
+x = "sections.within"
+y = "sections.within"
+kind = "value"
+method = "fraction"
+claimed_range = [0.8, 1.0]
+resampling_unit = "section"
+evidence.source = "PREDICTION: at least four fifths of counted manuscript sections stay within their declared word budgets while total words stay at most 10,000 and Abstract words stay at most 300."
+
+[[relationships]]
+id = "FOSS_PV_K1_planted_paper_defects_refused"
+x = "planted_bad.detected"
+y = "planted_bad.detected"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.5, 1.0]
+resampling_unit = "fixture"
+evidence.source = "KNOWN ANSWER: eight planted prose and token defects in config/planted.toml (typed integer, number word, unknown key, drifted verdict, typed verdict word, em dash, banned word, and over-limit Abstract) are all refused (8 of 8 gives [0.631, 1.0])."
+
+[[relationships]]
+id = "FOSS_PV_R1_clean_token_fixtures_pass"
+x = "planted_clean.flagged"
+y = "planted_clean.flagged"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.0, 0.5]
+resampling_unit = "fixture"
+evidence.source = "RANDOM CONTROL: eight clean token-only prose fixtures in config/planted.toml pass with zero false flags (0 of 8 gives [0.0, 0.369])."
+
+[[relationships]]
+id = "FOSS_BUNDLE_P1_compiled_pdf_tar_and_joss_artifacts_verify"
+x = "bundle_checks.bundle_ok"
+y = "bundle_checks.bundle_ok"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.5, 1.0]
+resampling_unit = "record_id"
+evidence.source = "PREDICTION: all eight compiled deliverable checks (manuscript Markdown, four-pass manuscript PDF, self-contained LaTeX tarball, JOSS paper.md YAML and token lint, JOSS paper.bib citation parity, four-pass JOSS paper.pdf, 300-dpi figure and sidecar audit, and upstream claims.json sha256 provenance) pass (8 of 8 gives [0.631, 1.0])."
+
+[[relationships]]
+id = "FOSS_BUNDLE_K1_corrupted_bundle_artifacts_refused"
+x = "bundle_planted_bad.accepted"
+y = "bundle_planted_bad.accepted"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.0, 0.5]
+resampling_unit = "record_id"
+evidence.source = "KNOWN ANSWER CONTROL: eight planted corrupted bundle twins (typed digit in JOSS prose, missing JOSS YAML key, uncited/missing BibTeX entry, truncated PDF header, incomplete LaTeX tarball, missing figure commentary sidecar, em dash in JOSS prose, and unresolved token marker) are all refused (0 of 8 accepted gives [0.0, 0.369])."

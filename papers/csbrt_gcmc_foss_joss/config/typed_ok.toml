@@ -1,0 +1,18 @@
+# Static digit-leading PDB codes and dimensional/standard identifiers (PUB-TOK-2).
+# Never place experimental measurements or protocol settings here; those belong in claims.toml or constants.toml.
+
+phrases = [
+  "1D",
+  "2D",
+  "3D",
+  "3RLP",
+  "3RLQ",
+  "3RLR",
+  "5I1Q",
+  "2ZFF",
+  "7DLI",
+  "7V8Z",
+  "EV-A71 2A",
+  "ASD-STE100",
+  "2-aminopyrimidine",
+]

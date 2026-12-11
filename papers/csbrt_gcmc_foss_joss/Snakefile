@@ -1,0 +1,404 @@
+# csbrt_foss_article: Claimcheck publishing experiment building both the full csbrt FOSS software manuscript
+# (results/csbrt_foss_article.{md,tex,pdf}, results/csbrt_foss_article_latex.tar.gz) and the companion Journal of Open Source
+# Software submission (results/joss/{paper.md,paper.bib,paper.tex,paper.pdf}) from one shared atomic claim ledger and token
+# dictionary. Lab book in LOG.md and context.toml (registered 2026-12-11). Adjudicates document integrity only (PUB-PIPE-1..3).
+#
+#   cd /home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/csbrt_foss_article
+#   /home/ben/miniforge3/envs/snakemake/bin/snakemake -n all croissant graph dcat
+#   CLAIMCHECK_PY=/home/ben/miniforge3/envs/flow-windows/bin/python /home/ben/miniforge3/envs/snakemake/bin/snakemake -c2 all croissant graph dcat
+
+import sys as _sys
+import tomllib as _tomllib
+from pathlib import Path as _Path
+
+STEM = "csbrt_foss_article"
+PY = "/home/ben/miniforge3/envs/flow-windows/bin/python"
+PYFIG = "/home/ben/miniforge3/envs/openfe2/bin/python"
+PDFLATEX = "/usr/bin/pdflatex"
+BIBTEX = "/usr/bin/bibtex"
+PDFTOPPM = "/usr/bin/pdftoppm"
+PUB = "/home/ben/code/shared/lib/publishing"
+CLAIMCHECK = "/home/ben/code/claimcheck"
+BIB = "config/references_master.bib"
+AUTHOR = "Ben Cree"
+DATE = "Draft v1 of 11 December 2026"
+HSP90_SDF = (
+    "/home/ben/code/shared/data/benchmarks/IndustryBenchmarks2024/"
+    "industry_benchmarks/input_structures/prepared_structures/water_set/hsp90_kung/ligands.sdf"
+)
+
+with open("config/atoms.toml", "rb") as _fh:
+    _ATOMS = _tomllib.load(_fh)["atom"]
+_CLAIMS = sorted({c["file"] for a in _ATOMS for c in a.get("claims", []) if _Path(c["file"]).exists()})
+
+with open("config/figures.toml", "rb") as _fh:
+    _FIGS_CFG = _tomllib.load(_fh).get("figure", [])
+_FIG_SRCS = sorted({p for f in _FIGS_CFG for p in f.get("paths", [])})
+_LATEX_FIGS = [
+    f"results/latex/figures/{f['id']}" + (f"_{chr(ord('a') + i)}" if len(f["paths"]) > 1 else "") + ".png"
+    for f in _FIGS_CFG
+    for i in range(len(f["paths"]))
+]
+_JOSS_FIGS = ["results/joss/figures/F1.png", "results/joss/figures/F2.png", "results/joss/figures/F5.png"]
+
+_sys.path.insert(0, CLAIMCHECK)
+from claimcheck.workflow import RULES as _CLAIMCHECK_RULES
+
+include: _CLAIMCHECK_RULES
+
+_CONFIGS = [
+    "config/claims.toml",
+    "config/constants.toml",
+    "config/typed_ok.toml",
+    "config/figures.toml",
+    "config/budget.toml",
+    "config/required.toml",
+]
+
+
+rule all:
+    input:
+        "stage1_atoms/results/check_atoms.ok",
+        "results/check.ok",
+        f"results/{STEM}.md",
+        f"results/{STEM}.tex",
+        f"results/{STEM}.pdf",
+        f"results/{STEM}_latex.tar.gz",
+        f"results/latex/{STEM}.tex",
+        f"results/latex/{STEM}.bbl",
+        "results/latex/references.bib",
+        _LATEX_FIGS,
+        "results/joss/paper.md",
+        "results/joss/paper.bib",
+        "results/joss/paper.tex",
+        "results/joss/paper.bbl",
+        "results/joss/paper.pdf",
+        "results/joss/joss_tokens.tsv",
+        _JOSS_FIGS,
+        "results/claims.json",
+        "results/dashboard.html",
+        "results/proposals.json",
+        "results/proposals.md",
+        "logs/pytest.log",
+        "logs/upstream_sha256.txt",
+        "logs/render/render.ok",
+
+
+rule tests:
+    input:
+        "tests/conftest.py",
+        "tests/test_foss_article.py",
+        "scripts/make_figures.py",
+        "scripts/build_joss_submission.py",
+        "scripts/verify_bundle.py",
+        "config/atoms.toml",
+        _CONFIGS,
+        BIB,
+        f"templates/{STEM}.md.tmpl",
+        "templates/joss_paper.md.tmpl",
+        PUB + "/atomlib.py",
+        PUB + "/build_atoms.py",
+        PUB + "/paperlib.py",
+        PUB + "/texlib.py",
+        PUB + "/build_paper.py",
+    output:
+        "logs/pytest.log",
+    shell:
+        "PYTHONDONTWRITEBYTECODE=1 " + PY + " -m pytest tests -q -p no:cacheprovider > {output} 2>&1"
+
+
+rule upstream_digests:
+    """Record SHA-256 digests of every upstream results/claims.json read by this publishing build."""
+    input:
+        _CLAIMS,
+    output:
+        "logs/upstream_sha256.txt",
+    shell:
+        "sha256sum {input} > {output}"
+
+
+rule make_figures:
+    """Draw conceptual csbrt architecture diagram (F1) and RDKit 2D Hsp90 ligand panel (F4a) with .commentary.md sidecars."""
+    input:
+        script="scripts/make_figures.py",
+        sdf=HSP90_SDF,
+        tests_ok="logs/pytest.log",
+    output:
+        arch_png="results/figs/F1_architecture.png",
+        arch_side="results/figs/F1_architecture.commentary.md",
+        lig_png="results/figs/F4a_hsp90_ligands_2d.png",
+        lig_side="results/figs/F4a_hsp90_ligands_2d.commentary.md",
+    log:
+        "logs/make_figures.log",
+    shell:
+        PYFIG + " {input.script} --arch-out {output.arch_png} --ligands-sdf {input.sdf} --ligands-out {output.lig_png} > {log} 2>&1"
+
+
+rule atoms:
+    """Stage 1 atomic claim resolution, post-hoc detection, and section word-budget audit (PUB-ATOM-1..6)."""
+    input:
+        script=PUB + "/build_atoms.py",
+        lib=PUB + "/atomlib.py",
+        atoms="config/atoms.toml",
+        budget="config/budget.toml",
+        typed_ok="config/typed_ok.toml",
+        claims=_CLAIMS,
+        tests_ok="logs/pytest.log",
+    output:
+        "stage1_atoms/results/atoms.tsv",
+        "stage1_atoms/results/atom_claims.tsv",
+        "stage1_atoms/results/atoms.md",
+        "stage1_atoms/results/budget.md",
+        "stage1_atoms/results/problems.tsv",
+        "stage1_atoms/data/claim_refs.csv",
+        "stage1_atoms/data/sections.csv",
+        "stage1_atoms/data/closing.csv",
+    log:
+        "logs/atoms.log",
+    shell:
+        PY + " {input.script} atoms --work-dir stage1_atoms --atoms {input.atoms} --budget {input.budget} --typed-ok {input.typed_ok} > {log} 2>&1"
+
+
+rule check_atoms:
+    """Refuse build if Stage 1 results/problems.tsv holds any problem row."""
+    input:
+        "stage1_atoms/results/problems.tsv",
+    output:
+        "stage1_atoms/results/check_atoms.ok",
+    shell:
+        "test $(wc -l < {input}) -eq 1 && echo ok > {output} || (cat {input}; exit 1)"
+
+
+rule planted_atoms_bad:
+    input:
+        script=PUB + "/build_atoms.py",
+        lib=PUB + "/atomlib.py",
+        planted="config/planted_atoms_bad.toml",
+    output:
+        "data/planted_atoms_bad.csv",
+    shell:
+        PY + " {input.script} planted --planted {input.planted} --out {output}"
+
+
+rule planted_atoms_clean:
+    input:
+        script=PUB + "/build_atoms.py",
+        lib=PUB + "/atomlib.py",
+        planted="config/planted_atoms_clean.toml",
+    output:
+        "data/planted_atoms_clean.csv",
+    shell:
+        PY + " {input.script} planted --planted {input.planted} --out {output}"
+
+
+rule relate_commits:
+    """Record 16-hex SHA-256 digests of claimcheck/relate.py across git history and working tree."""
+    input:
+        CLAIMCHECK + "/claimcheck/relate.py",
+    output:
+        "results/relate_commits.tsv",
+    shell:
+        "printf 'commit\\tsha256_16\\n' > {output}; "
+        "for c in $(git -C " + CLAIMCHECK + " log --format=%h -- claimcheck/relate.py); do "
+        "printf '%s\\t%s\\n' $c $(git -C " + CLAIMCHECK + " show $c:claimcheck/relate.py | sha256sum | cut -c1-16) >> {output}; done; "
+        "printf 'worktree\\t%s\\n' $(sha256sum {input} | cut -c1-16) >> {output}"
+
+
+rule build:
+    """Stage 2 + Stage 4 token rendering, zero-typed-number audit, and self-contained LaTeX emission (PUB-TOK, PUB-PROSE, PUB-TEX)."""
+    input:
+        script=PUB + "/build_paper.py",
+        lib=PUB + "/paperlib.py",
+        texlib=PUB + "/texlib.py",
+        template=f"templates/{STEM}.md.tmpl",
+        configs=_CONFIGS,
+        atoms="stage1_atoms/results/atoms.tsv",
+        atom_claims="stage1_atoms/results/atom_claims.tsv",
+        atoms_ok="stage1_atoms/results/check_atoms.ok",
+        bib=BIB,
+        commits="results/relate_commits.tsv",
+        claims=_CLAIMS,
+        figs=_FIG_SRCS,
+        tests_ok="logs/pytest.log",
+    output:
+        f"results/{STEM}.md",
+        f"results/{STEM}.tex",
+        f"results/latex/{STEM}.tex",
+        "results/latex/references.bib",
+        _LATEX_FIGS,
+        "results/tokens.tsv",
+        "results/words.tsv",
+        "results/atoms_fit.tsv",
+        "results/problems.tsv",
+        "results/warnings.tsv",
+        "results/drift.tsv",
+        "results/digests.tsv",
+        "data/keys.csv",
+        "data/numbers.csv",
+        "data/sections.csv",
+    log:
+        "logs/build.log",
+    shell:
+        PY + " {input.script} build --work-dir . --out-stem " + STEM + " --template {input.template}"
+        " --atoms {input.atoms} --atom-claims {input.atom_claims} --bib {input.bib} --relate-commits {input.commits}"
+        " --author '" + AUTHOR + "' --date '" + DATE + "'"
+        " --pdf-subject 'csbrt open-source GPU grand-canonical and OpenFE software article'"
+        " --fallback-title 'csbrt open-source software article' > {log} 2>&1"
+
+
+rule planted:
+    input:
+        script=PUB + "/build_paper.py",
+        lib=PUB + "/paperlib.py",
+        texlib=PUB + "/texlib.py",
+        planted="config/planted.toml",
+        configs=_CONFIGS,
+        atoms="stage1_atoms/results/atoms.tsv",
+        atom_claims="stage1_atoms/results/atom_claims.tsv",
+        bib=BIB,
+        claims=_CLAIMS,
+    output:
+        "data/planted_bad.csv",
+        "data/planted_clean.csv",
+    shell:
+        PY + " {input.script} planted --work-dir . --atoms {input.atoms} --atom-claims {input.atom_claims} --bib {input.bib}"
+
+
+rule check:
+    """Refuse build if Stage 2 results/problems.tsv or results/warnings.tsv holds any blocking problem."""
+    input:
+        "results/problems.tsv",
+    output:
+        "results/check.ok",
+    shell:
+        "test $(wc -l < {input}) -eq 1 && echo ok > {output} || (cat {input}; exit 1)"
+
+
+rule latex_pdf:
+    """Compile results/latex/csbrt_foss_article.tex in an isolated mktemp -d directory (4 passes) and pack submission tarball (PUB-TEX-5)."""
+    input:
+        tex=f"results/latex/{STEM}.tex",
+        bib="results/latex/references.bib",
+        figs=_LATEX_FIGS,
+        ok="results/check.ok",
+    output:
+        pdf=f"results/{STEM}.pdf",
+        bbl=f"results/latex/{STEM}.bbl",
+        tar=f"results/{STEM}_latex.tar.gz",
+    log:
+        "logs/latex_pdf.log",
+    shell:
+        "TMP=$(mktemp -d) && trap 'rm -rf \"$TMP\"' EXIT && "
+        "cp -r results/latex/. \"$TMP/\" && "
+        "(cd \"$TMP\" && "
+        + PDFLATEX + f" -interaction=nonstopmode -halt-on-error {STEM}.tex && "
+        + BIBTEX + f" {STEM} && "
+        + PDFLATEX + f" -interaction=nonstopmode -halt-on-error {STEM}.tex && "
+        + PDFLATEX + f" -interaction=nonstopmode -halt-on-error {STEM}.tex && "
+        f"! grep -E 'LaTeX Warning: (Citation|Reference) .* undefined' {STEM}.log"
+        ") > {log} 2>&1 && "
+        f"cp \"$TMP/{STEM}.pdf\" {{output.pdf}} && "
+        f"cp \"$TMP/{STEM}.bbl\" {{output.bbl}} && "
+        f"tar -C results/latex -czf {{output.tar}} {STEM}.tex {STEM}.bbl references.bib figures"
+
+
+rule joss_build:
+    """Render JOSS submission paper.md, paper.bib, and paper.tex from the identical token dictionary."""
+    input:
+        script="scripts/build_joss_submission.py",
+        template="templates/joss_paper.md.tmpl",
+        configs=_CONFIGS,
+        atom_claims="stage1_atoms/results/atom_claims.tsv",
+        atoms_ok="stage1_atoms/results/check_atoms.ok",
+        bib=BIB,
+        claims=_CLAIMS,
+        figs=_FIG_SRCS,
+        tests_ok="logs/pytest.log",
+    output:
+        md="results/joss/paper.md",
+        bib="results/joss/paper.bib",
+        tex="results/joss/paper.tex",
+        toks="results/joss/joss_tokens.tsv",
+        figs=_JOSS_FIGS,
+    log:
+        "logs/joss_build.log",
+    shell:
+        PY + " {input.script} --template {input.template} --atom-claims {input.atom_claims} --bib {input.bib} --out-dir results/joss > {log} 2>&1"
+
+
+rule joss_pdf:
+    """Compile results/joss/paper.tex in an isolated mktemp -d directory (4 passes) and refuse undefined references."""
+    input:
+        tex="results/joss/paper.tex",
+        bib="results/joss/paper.bib",
+        figs=_JOSS_FIGS,
+        md="results/joss/paper.md",
+    output:
+        pdf="results/joss/paper.pdf",
+        bbl="results/joss/paper.bbl",
+    log:
+        "logs/joss_pdf.log",
+    shell:
+        "TMP=$(mktemp -d) && trap 'rm -rf \"$TMP\"' EXIT && "
+        "cp -r results/joss/. \"$TMP/\" && "
+        "(cd \"$TMP\" && "
+        + PDFLATEX + " -interaction=nonstopmode -halt-on-error paper.tex && "
+        + BIBTEX + " paper && "
+        + PDFLATEX + " -interaction=nonstopmode -halt-on-error paper.tex && "
+        + PDFLATEX + " -interaction=nonstopmode -halt-on-error paper.tex && "
+        "! grep -E 'LaTeX Warning: (Citation|Reference) .* undefined' paper.log"
+        ") > {log} 2>&1 && "
+        "cp \"$TMP/paper.pdf\" {output.pdf} && "
+        "cp \"$TMP/paper.bbl\" {output.bbl}"
+
+
+rule verify_bundle:
+    """Run 8 live end-to-end deliverable & provenance checks (FOSS_BUNDLE_P1) and 8 planted corrupted bundle twins (FOSS_BUNDLE_K1)."""
+    input:
+        script="scripts/verify_bundle.py",
+        art_md=f"results/{STEM}.md",
+        art_pdf=f"results/{STEM}.pdf",
+        art_tar=f"results/{STEM}_latex.tar.gz",
+        joss_md="results/joss/paper.md",
+        joss_bib="results/joss/paper.bib",
+        joss_pdf="results/joss/paper.pdf",
+        digests="results/digests.tsv",
+        atom_claims="stage1_atoms/results/atom_claims.tsv",
+        typed_ok="config/typed_ok.toml",
+        figures="config/figures.toml",
+    output:
+        live="data/bundle_checks.csv",
+        bad="data/bundle_planted_bad.csv",
+    log:
+        "logs/verify_bundle.log",
+    shell:
+        PY + " {input.script} --stem " + STEM + " --atom-claims {input.atom_claims} --out-live {output.live} --out-bad {output.bad} > {log} 2>&1"
+
+
+rule render_pages:
+    """Rasterize both compiled PDFs at 150 dpi into logs/render/ for visual page-by-page inspection."""
+    input:
+        art_pdf=f"results/{STEM}.pdf",
+        joss_pdf="results/joss/paper.pdf",
+    output:
+        ok="logs/render/render.ok",
+    log:
+        "logs/render_pages.log",
+    shell:
+        "mkdir -p logs/render && rm -f logs/render/article-*.png logs/render/joss-*.png && "
+        + PDFTOPPM + " -png -r 150 {input.art_pdf} logs/render/article > {log} 2>&1 && "
+        + PDFTOPPM + " -png -r 150 {input.joss_pdf} logs/render/joss >> {log} 2>&1 && "
+        "ls -1 logs/render/article-*.png logs/render/joss-*.png > {output.ok}"
+
+
+rule dashboard_and_proposals:
+    """Emit Claimcheck proposals and local HTML dashboard so every file in results/ is tracked by Snakemake."""
+    input:
+        "results/claims.json",
+    output:
+        "results/dashboard.html",
+        "results/proposals.json",
+        "results/proposals.md",
+    shell:
+        "PYTHONPATH=" + CLAIMCHECK + " " + PY + " -m claimcheck.propose . && "
+        "PYTHONPATH=" + CLAIMCHECK + " " + PY + " -m claimcheck.dashboard . results/dashboard.html"

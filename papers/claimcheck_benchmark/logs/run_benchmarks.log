@@ -1,0 +1,25 @@
+WARNING:absl:WARNING: The JSON-LD `@context` is not standard. Refer to the official @context (e.g., from the example datasets in https://github.com/mlcommons/croissant/tree/main/datasets/1.0). The different keys are: {'equivalentProperty'}
+WARNING:absl:Found the following 1 warning(s) during the validation:
+  -  [Metadata(clean_meta)] Property "http://mlcommons.org/croissant/citeAs" is recommended, but does not exist.
+WARNING:absl:WARNING: The JSON-LD `@context` is not standard. Refer to the official @context (e.g., from the example datasets in https://github.com/mlcommons/croissant/tree/main/datasets/1.0). The different keys are: {'equivalentProperty'}
+WARNING:absl:Found the following 1 warning(s) during the validation:
+  -  [Metadata(clean_meta)] Property "http://mlcommons.org/croissant/citeAs" is recommended, but does not exist.
+  HOLDS   [toy] t.x_val ~ t.y_val   claimed None  ->  the 95% CI [0.996, 1.000] for r = 0.999, resampling 6 unit_id(s) lies within the claimed range [0.5, inf]
+          no source stated [unknown]  -> measured
+          C1: r2(values) = 0.9985;  p = 0.002999  [two-sided permutation of 6 unit_id(s), 2000 draws]
+  1 of 1 claim(s) DECLARE no figure on disk: C1
+  This counts declared figures only. The shared `check_claims` rule draws figures/claims/<id>.png for every claim after this file is written, and figures/claims/index.json is the record of those.
+  {'agrees': 1} over 6 row(s) -> /tmp/tmpv16y0t3q/clean_meta/results/claims.json
+  checker relate.py sha256 14410e9f48f4ab4f, context.toml sha256 41ddca93f6e69d21
+  Verdicts by verification level:
+    toy         : 1 agrees, 0 refuted, 0 unverifiable (total 1)
+  /tmp/tmpv16y0t3q/clean_meta/results/croissant.json  —  1 record set(s), 3 field(s), 1 claim(s), 0 refuted, 0 unverifiable
+  HOLDS   [toy] d.x ~ d.x   claimed None  ->  the exact 95% Clopper-Pearson CI [0.6306, 1] for the share = 1 (8 of 8 unit_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent unit_id(s), nothing resampled lies within the claimed range [0.5, 1]
+          no source stated [unknown]  -> measured
+          K1: p = 0.007812  [exact two-sided binomial against 0.5 over 8 unit_id(s)]
+  1 of 1 claim(s) DECLARE no figure on disk: K1
+  This counts declared figures only. The shared `check_claims` rule draws figures/claims/<id>.png for every claim after this file is written, and figures/claims/index.json is the record of those.
+  {'agrees': 1} over 8 row(s) -> /tmp/tmp787wynr5/clean_proj/results/claims.json
+  checker relate.py sha256 14410e9f48f4ab4f, context.toml sha256 7b6d934f26a852ec
+  Verdicts by verification level:
+    toy         : 1 agrees, 0 refuted, 0 unverifiable (total 1)

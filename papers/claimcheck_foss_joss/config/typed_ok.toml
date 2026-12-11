@@ -1,0 +1,20 @@
+# Static digit-leading PDB codes and dimensional/standard identifiers (PUB-TOK-2).
+# Zero experimental results or protocol settings are placed here.
+
+phrases = [
+  "1D",
+  "2D",
+  "3D",
+  "7D0M",
+  "7D0N",
+  "6KX6",
+  "6KX7",
+  "6KX8",
+  "6LUE",
+  "7D19",
+  "7D1C",
+  "7EJ9",
+  "7V8Y",
+  "7V8Z",
+  "ASD-STE100",
+]

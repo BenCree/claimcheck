@@ -1,0 +1,41 @@
+# Required keys and closing verification rules for csbrt_foss_article (build_paper.py).
+
+keys = [
+  "ADOPT_P1",
+  "ADOPT_P2",
+  "PVR_KA1",
+  "PVR_KA2C",
+  "PVR_KA2D",
+  "SLICE_KA1",
+  "SLICE_P1B",
+  "SLICE_H1",
+  "SLICE_H2",
+  "SLICE_T1",
+  "F08_P1",
+  "HO_H3",
+  "HO_H1",
+  "HO_PSE",
+  "VER_Q",
+  "CRY1_GCI_P1",
+  "CRY2_W02_P1",
+]
+
+closing_keys = [
+  "ADOPT_P1",
+  "PVR_KA2C",
+  "PVR_KA2D",
+  "PVR_KA1",
+  "HO_H3",
+  "CRY1_GCI_P1",
+  "CRY2_W02_P1",
+]
+
+closing_must_agree = [
+  "ADOPT_P1",
+  "PVR_KA2C",
+  "PVR_KA2D",
+  "PVR_KA1",
+  "HO_H3",
+  "CRY1_GCI_P1",
+  "CRY2_W02_P1",
+]

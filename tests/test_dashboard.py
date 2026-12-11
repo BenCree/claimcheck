@@ -678,3 +678,354 @@ def test_structured_belief_untruncated_rdf_graph_and_multi_tutorial_switcher(tmp
         server.server_close()
         t.join(timeout=2)
 
+
+def test_native_matrix_stage_progress_bar_eta_rules_sim_gallery_and_style_invariants(tmp_path):
+    camp = tmp_path / "cry1_campaign"
+    sub_exp = camp / "stage1_holo"
+    (sub_exp / "results").mkdir(parents=True)
+    (sub_exp / "data").mkdir(parents=True)
+    (sub_exp / "figures" / "claims").mkdir(parents=True)
+    (sub_exp / "context.toml").write_text(
+        '[project]\nname = "stage1_holo"\n\n[[relationships]]\nid = "S1_F1"\n'
+    )
+    (sub_exp / "results" / "claims.json").write_text(
+        json.dumps({
+            "project": "stage1_holo",
+            "verdicts": {"agrees": 1},
+            "relationships": [{"id": "S1_F1", "verdict": "agrees"}],
+        })
+    )
+    (sub_exp / "data" / "water_f1.csv").write_text("target,f1\ncry1_an139,0.86\ncry2_7v8z,0.84\n")
+    # Claim figure (must NOT duplicate in sim gallery) + simulation figure with .commentary.md
+    (sub_exp / "figures" / "claims" / "S1_F1.png").write_bytes(_PNG_1X1)
+    (sub_exp / "figures" / "sphere_fill_trace.png").write_bytes(_PNG_1X1)
+    (sub_exp / "figures" / "sphere_fill_trace.commentary.md").write_text(
+        "# Sphere Fill Trace\n\nThe FAD pocket sphere fills to 9 waters and stays stable across 22.5 ns.\n"
+    )
+
+    # Stage 2 receipts: 2 finished tasks (120 s, 180 s), 2 remaining out of 4, 1 running marker, concurrency=2
+    rdir = camp / "work" / "stage2_rex"
+    rdir.mkdir(parents=True)
+    (rdir / "task_00.receipt.json").write_text(json.dumps({"wall_seconds": 120.0}))
+    (rdir / "task_01.receipt.json").write_text(json.dumps({"wall_seconds": 180.0}))
+    (rdir / "task_02.running").write_text("running\n")
+
+    # Stage 3 running marker with ZERO finished receipts -> must report no ETA, never guess a time
+    s3dir = camp / "work" / "stage3_mace"
+    s3dir.mkdir(parents=True)
+    (s3dir / "worker_0.running").write_text("running\n")
+
+    stages_toml = camp / "stages.toml"
+    stages_toml.write_text(
+        '[campaign]\n'
+        'title = "CRY1 and CRY2 FAD-Pocket GCMC Campaign"\n'
+        'summary = "Track every stage, percent completion, start trigger, and measured ETA."\n\n'
+        '[[stages]]\n'
+        'id = "s01_holo"\n'
+        'label = "Stage 1: Holo Crystal GCMC and F1"\n'
+        'outputs = ["stage1_holo/results/claims.json"]\n'
+        'experiment = "stage1_holo"\n'
+        'results_csv = "stage1_holo/data/water_f1.csv"\n'
+        'purpose = "Restrained permeable GCMC on holo crystal ligands with Chodera equilibration."\n\n'
+        '[[stages]]\n'
+        'id = "s02_rex"\n'
+        'label = "Stage 2: 36-Window GCI Titrations"\n'
+        'total_tasks = 4\n'
+        'concurrency = 2\n'
+        'unit = "titration tasks"\n'
+        'task_receipts_glob = "work/stage2_rex/*.receipt.json"\n'
+        'running_glob = "work/stage2_rex/*.running"\n'
+        'purpose = "Coupled replica-exchange titrations comparing permeable and non-permeable spheres."\n\n'
+        '[[stages]]\n'
+        'id = "s03_mace"\n'
+        'label = "Stage 3: MACE-POLAR and UMA Energies"\n'
+        'total_tasks = 6\n'
+        'task_receipts_glob = "work/stage3_mace/*.receipt.json"\n'
+        'running_glob = "work/stage3_mace/*.running"\n'
+        'planned_budget = "16.0 GPU-h"\n'
+        'purpose = "Leave-one-water-out and leave-one-residue-out interaction energies."\n\n'
+        '[[stages]]\n'
+        'id = "s04_screen"\n'
+        'label = "Stage 4: Exhaustive FAD Top-10 Selection"\n'
+        'total_tasks = 4\n'
+        'when_start = "After Stage 3 MACE and UMA energies finish"\n'
+        'planned_budget = "91.0 GPU-h"\n'
+        'purpose = "Select Top 10 network-compatible, water-mimicking, and labile-displacing ITBM leads."\n'
+    )
+
+    # 1. Exact ETA math check at fixed epoch
+    fixed_now = 1_800_000_000.0
+    sdoc = D.load_stage_progress(camp, now=fixed_now)
+    assert sdoc is not None
+    by_id = {s["id"]: s for s in sdoc["stages"]}
+    assert by_id["s01_holo"]["state"] == "done" and by_id["s01_holo"]["pct"] == 100.0
+    assert by_id["s02_rex"]["state"] == "running" and by_id["s02_rex"]["pct"] == pytest.approx(50.0)
+    # 2 remaining tasks at mean 150 s across 2 slots -> makespan 150 s
+    assert by_id["s02_rex"]["eta"]["eta_epoch"] == pytest.approx(fixed_now + 150.0)
+    assert by_id["s03_mace"]["state"] == "running" and by_id["s03_mace"]["eta"]["eta_epoch"] is None
+    assert "no ETA: no finished task to measure" in by_id["s03_mace"]["eta"]["reason"]
+    assert by_id["s04_screen"]["state"] == "not started" and by_id["s04_screen"]["pct"] == 0.0
+
+    # 2. Pre-claims campaign build succeeds when stages.toml exists (and empty dir without stages still fails)
+    out_html = D.build(camp)
+    text = out_html.read_text()
+    # Overall progress: (1 + 2 + 0 + 0) / (1 + 4 + 6 + 4) = 3 / 15 = 20.0%
+    assert "20.0% COMPLETE" in text
+    assert "id='sec-stages'" in text and "id='sec-sim-results'" in text
+    assert text.index("id='sec-stages'") < text.index("id='sec-sim-results'") < text.index("id='sec-mcp'")
+    assert "Measured 150.0 s/task over 2 finished titration tasks" in text
+    assert "Starts: After Stage 3 MACE and UMA energies finish" in text
+    assert "planned budget: 16.0 GPU-h" in text
+    assert "The FAD pocket sphere fills to 9 waters and stays stable across 22.5 ns." in text
+    assert "2 rows (water_f1.csv)" in text
+    assert text.count("data:image/png;base64,") == 1, "only non-claim simulation figure is shown in sim gallery"
+
+    # 3. Visual style guard: stage state CSS must NEVER use verdict tokens (--ok, --bad, --unv)
+    stage_css_lines = [
+        ln for ln in D._CSS.splitlines()
+        if ln.startswith((".stage-", ".st-", ".pbar", ".sim-"))
+    ]
+    assert stage_css_lines
+    joined_stage_css = "\n".join(stage_css_lines)
+    for forbidden in ("var(--ok)", "var(--bad)", "var(--unv)"):
+        assert forbidden not in joined_stage_css, f"stage chrome used verdict colour {forbidden}"
+
+    # 4. Live HTTP server serves /figures/sim/0.png with ETag + 304 and rejects invalid indices
+    server = D.create_server(camp, port=0)
+    port = server.server_address[1]
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        with urllib.request.urlopen(f"{base}/", timeout=5) as resp:
+            live_body = resp.read().decode("utf-8")
+            assert "/figures/sim/0.png?v=" in live_body
+        with urllib.request.urlopen(f"{base}/figures/sim/0.png", timeout=5) as resp:
+            assert resp.status == 200
+            etag = resp.headers.get("ETag")
+            assert etag and resp.read() == _PNG_1X1
+        req_304 = urllib.request.Request(f"{base}/figures/sim/0.png", headers={"If-None-Match": etag})
+        with pytest.raises(urllib.error.HTTPError) as exc_304:
+            urllib.request.urlopen(req_304, timeout=5)
+        assert exc_304.value.code == 304
+        for bad_sim in ("/figures/sim/99.png", "/figures/sim/..%2Fstages.toml"):
+            with pytest.raises(urllib.error.HTTPError) as exc_404:
+                urllib.request.urlopen(f"{base}{bad_sim}", timeout=5)
+            assert exc_404.value.code == 404
+    finally:
+        server.shutdown()
+        server.server_close()
+        t.join(timeout=2)
+
+
+def test_dashboard_renders_interactive_svg_belief_and_caveat_graph(tmp_path):
+    root = _fixture(tmp_path, with_figures=True)
+    belief = {
+        "nodes": [
+            {"id": "fair_ref", "kind": "reference", "label": "Uniform 6-sided die reference"},
+            {"id": "die_C_fair", "kind": "condition", "label": "die_C unbiased on felt"},
+            {"id": "screen_set", "kind": "method", "label": "10-dice screening protocol"},
+            {"id": "ctl_check", "kind": "condition", "label": "die_A control unbiased"},
+        ],
+        "claims": [
+            {
+                "subject": "screen_set",
+                "predicate": "depends_on",
+                "object": "die_C_fair",
+                "status": "falsified",
+                "evidence": "claimed 3.5 outside [3.917, 4.177]",
+                "recomputed_from": "D1_die_C_is_fair",
+            },
+            {
+                "subject": "die_C_fair",
+                "predicate": "is_validated_against",
+                "object": "fair_ref",
+                "status": "assumed",
+                "evidence": "",
+                "recomputed_from": "",
+            },
+            {
+                "subject": "ctl_check",
+                "predicate": "is_precondition_of",
+                "object": "screen_set",
+                "status": "measured",
+                "evidence": "control holds",
+                "recomputed_from": "CTL1_fair_control_CONTROL",
+            },
+        ],
+        "rests_on": {
+            "certified_shortlist": ["screen_set"],
+        },
+        "caveats": [
+            {
+                "artefact": "certified_shortlist",
+                "rests_on": ["screen_set"],
+                "claim": "screen_set --depends_on--> die_C_fair",
+                "status": "falsified",
+                "recomputed_from": "D1_die_C_is_fair",
+                "why": "tested and falsified",
+            }
+        ],
+    }
+    (root / "results" / "belief.json").write_text(json.dumps(belief))
+    text = D.build(root).read_text()
+
+    # 1. SVG directed belief graph and interactive controls are rendered
+    assert "id='belief-graph-svg'" in text
+    assert "id='belief-filter-bar'" in text
+    assert "id='belief-inspector'" in text
+    assert "BELIEF GRAPH: 4N / 3E" in text
+    assert text.index("id='sec-claims'") < text.index("id='sec-belief'") < text.index("id='claim-D1_die_C_is_fair'")
+
+    # 2. All 4 nodes + 1 delivered artefact + 3 claim edges + 1 rests_on edge appear with exact anchors & status colours
+    for nid in ("fair_ref", "die_C_fair", "screen_set", "ctl_check", "certified_shortlist"):
+        assert f"data-nid='{nid}'" in text
+    assert "data-pred='depends_on'" in text and "data-anchor='claim-D1_die_C_is_fair'" in text
+    assert "data-pred='is_precondition_of'" in text and "data-anchor='claim-CTL1_fair_control_CONTROL'" in text
+    assert "data-pred='rests_on'" in text
+    assert "1 falsified, 0 open caveat(s)" in text
+
+    # 3. Belief chrome CSS never uses verdict colours; no em dashes
+    belief_css_lines = [ln for ln in D._CSS.splitlines() if ln.startswith(".belief-")]
+    assert belief_css_lines
+    for forbidden in ("var(--ok)", "var(--bad)", "var(--unv)"):
+        assert forbidden not in "\n".join(belief_css_lines)
+    assert "\u2014" not in D._render_belief_section(belief, {"D1_die_C_is_fair": "claim-D1_die_C_is_fair"})
+    assert "&mdash;" not in D._render_belief_section(belief, {"D1_die_C_is_fair": "claim-D1_die_C_is_fair"})
+
+    # 4. Negative / empty-belief guard: without belief.json, zero belief SVG is emitted
+    (root / "results" / "belief.json").unlink()
+    clean_text = D.build(root).read_text()
+    assert "id='belief-graph-svg'" not in clean_text
+    assert "id='sec-belief'" not in clean_text
+
+
+def test_sim_results_latest_6h_recency_window_adds_fresh_and_expires_after_6h(tmp_path):
+    for sub in ("camp", "fresh_exp", "stale_exp"):
+        (tmp_path / sub).mkdir()
+    camp = _fixture(tmp_path / "camp", with_figures=False)
+    fresh_exp = _fixture(tmp_path / "fresh_exp", with_figures=False)
+    stale_exp = _fixture(tmp_path / "stale_exp", with_figures=False)
+
+    now = 1_800_000_000.0
+    os.utime(fresh_exp / "results" / "claims.json", (now - 600, now - 600))         # 10 min old (< 6h)
+    os.utime(stale_exp / "results" / "claims.json", (now - 7 * 3600, now - 7 * 3600))  # 7 h old (> 6h)
+
+    (camp / "stages.toml").write_text(
+        f'[[stages]]\nid = "s_stale"\nlabel = "Stale Stage"\nexperiment = "{stale_exp}"\n\n'
+        f'[[stages]]\nid = "s_fresh"\nlabel = "Fresh Stage"\nexperiment = "{fresh_exp}"\n'
+    )
+    sdoc = D.load_stage_progress(camp, now=now)
+    sec_html = D._render_sim_results_section(camp, sdoc, inline_figures=True, now=now)
+    assert "id='latest-6h-panel'" in sec_html
+    assert "1 active item(s)" in sec_html
+    # Fresh (<6h) experiment is in #latest-6h-list and leads the table by recency; 7h-old experiment is aged out of #latest-6h-list
+    latest_block = sec_html.split("</table>")[0].split("id='latest-6h-list'")[1].split("</ul>")[0]
+    assert "fresh_exp" in latest_block
+    assert "stale_exp" not in latest_block
+    assert sec_html.index("<td><code>fresh_exp</code>") < sec_html.index("<td><code>stale_exp</code>")
+
+
+def test_pyproject_declares_claimcheck_dashboard_cli():
+    import tomllib
+
+    repo = Path(__file__).resolve().parents[1]
+    scripts = tomllib.loads((repo / "pyproject.toml").read_text())["project"]["scripts"]
+    assert scripts.get("claimcheck-dashboard") == "claimcheck.dashboard:main"
+    assert (repo / "LICENSE").is_file()
+
+
+def test_multi_experiment_campaign_dashboard_builds_index_and_subpages(tmp_path):
+    for sub in ("exp_alpha", "exp_beta", "empty_dir"):
+        (tmp_path / sub).mkdir()
+    exp_a = _fixture(tmp_path / "exp_alpha", with_figures=True)
+    exp_b = _fixture(tmp_path / "exp_beta", with_figures=False)
+    (exp_a / "results" / "graph.ttl").write_text("# rdf graph\n")
+
+    with pytest.raises(FileNotFoundError):
+        D.build_multi([tmp_path / "empty_dir"], tmp_path / "bad_site")
+
+    site_dir = tmp_path / "campaign_site"
+    rc = D.main([
+        "--multi",
+        str(exp_a),
+        str(exp_b),
+        "--out",
+        str(site_dir),
+        "--title",
+        "Phosphor Campaign Board",
+    ])
+    assert rc == 0
+    idx = site_dir / "index.html"
+    assert idx.is_file()
+    assert (site_dir / "exp_alpha.html").is_file()
+    assert (site_dir / "exp_beta.html").is_file()
+
+    text = idx.read_text(encoding="utf-8")
+    assert "Phosphor Campaign Board" in text
+    assert "EXPERIMENTS: 2" in text
+    assert "IN CORPUS: 1/2" in text
+    assert "exp_alpha.html" in text and "exp_beta.html" in text
+    assert "\u2014" not in text
+
+
+def test_grading_recognizes_default_dashboard_and_refuses_unclaimed_dashboard(tmp_path):
+    from _snakemake import snakemake_cmd, why_not
+    from claimcheck import grading
+
+    sm = snakemake_cmd()
+    if sm is None:
+        pytest.skip(why_not())
+
+    repo = Path(__file__).resolve().parents[1]
+    proj = tmp_path / "default_dash_proj"
+    proj.mkdir(parents=True)
+    (proj / "context.toml").write_text(
+        '[project]\nname = "default_dash"\n\n'
+        '[[datasets]]\nid = "d"\norigin = "computed"\nlevel = "toy"\nfiles = ["data/d.csv"]\n\n'
+        '[[variables]]\ndataset = "d"\nname = "u"\nunit = "1"\n\n'
+        '[[variables]]\ndataset = "d"\nname = "x"\nunit = "1"\n\n'
+        '[[relationships]]\nid = "K1"\nx = "d.x"\ny = "d.x"\nkind = "value"\n'
+        'method = "binomial_count"\nclaimed_range = [0.5, 1.0]\nresampling_unit = "u"\n'
+    )
+    (proj / "Snakefile").write_text(
+        f'import sys\nsys.path.insert(0, {str(repo)!r})\n'
+        'from claimcheck.workflow import RULES\ninclude: RULES\n\n'
+        'rule all:\n    input: "results/claims.json", "results/croissant.json"\n\n'
+        'rule make_data:\n    output: "data/d.csv"\n'
+        '    shell: "printf \'u,x\\\\nu1,1\\\\nu2,1\\\\nu3,1\\\\nu4,1\\\\nu5,1\\\\nu6,1\\\\nu7,1\\\\nu8,1\\\\n\' > {output}"\n'
+    )
+    r = subprocess.run(
+        [*sm, "-c1"],
+        cwd=str(proj),
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PYTHONPATH": str(repo), "CLAIMCHECK_OPEN_DASHBOARD": "0"},
+    )
+    assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+    assert (proj / "results" / "dashboard.html").is_file()
+
+    graded = grading.grade_all(proj)
+    assert graded["results/dashboard.html"].grade == "EXECUTED"
+    assert graded["results/dashboard.html"].quotable is True
+    assert graded["results/proposals.json"].quotable is True
+    assert grading.main([str(proj), "--check"]) == 0
+
+    # Two-sided negative check: a stray results/dashboard.html in a workflow that never ran claimcheck.dashboard stays NONE.
+    plain = tmp_path / "plain_proj"
+    (plain / "results").mkdir(parents=True)
+    (plain / "context.toml").write_text('[project]\nname = "plain"\n')
+    (plain / "Snakefile").write_text(
+        'rule all:\n    input: "results/out.txt"\n'
+        'rule make_out:\n    output: "results/out.txt"\n    shell: "echo ok > {output}"\n'
+    )
+    r2 = subprocess.run([*sm, "-c1"], cwd=str(plain), capture_output=True, text=True)
+    assert r2.returncode == 0
+    (plain / "results" / "dashboard.html").write_text("<html>stray</html>\n")
+    g_stray = grading.grade(plain, "results/dashboard.html")
+    assert (g_stray.grade, g_stray.quotable) == ("NONE", False)
+
+
+
+
+

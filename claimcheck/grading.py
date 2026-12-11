@@ -300,6 +300,60 @@ def _edited_after(root: Path, path: Path, rec: dict) -> float | None:
 # The grade itself
 # ---------------------------------------------------------------------------
 
+#: Companion artefacts written inside `claimcheck/workflow/claims.smk` rules as
+#: fail-soft side effects so projects defining their own `dashboard` or `propose`
+#: rule do not hit Snakemake `AmbiguousRuleException`. When a project defines its
+#: own rule for one of these paths, `run_record` finds that direct record first;
+#: otherwise `_side_effect_record` attributes the file to the completed shared
+#: rule whose recorded `shellcmd` actually invoked the emitter.
+_SHARED_SIDE_EFFECTS: dict[str, tuple[tuple[str, str], ...]] = {
+    "results/dashboard.html": (
+        ("results/graph.ttl", "claimcheck.dashboard"),
+        ("results/claims.json", "claimcheck.dashboard"),
+    ),
+    "results/proposals.json": (
+        ("results/belief.json", "claimcheck.propose"),
+        ("results/claims.json", "claimcheck.propose"),
+    ),
+    "results/proposals.md": (
+        ("results/belief.json", "claimcheck.propose"),
+        ("results/claims.json", "claimcheck.propose"),
+    ),
+}
+
+
+def _side_effect_record(root: Path, rel: str) -> dict | None:
+    """Return the completed primary rule record that emitted `rel` as a shared side effect."""
+    candidates = _SHARED_SIDE_EFFECTS.get(rel)
+    if not candidates:
+        return None
+    store = root / STORE / "metadata"
+    if not store.is_dir():
+        return None
+    best_rec: dict | None = None
+    best_end = -1.0
+    for primary_rel, marker in candidates:
+        primary_path = root / primary_rel
+        if not primary_path.is_file() or unfinished(root, primary_path):
+            continue
+        rec = run_record(root, primary_path)
+        if not rec or marker not in str(rec.get("shellcmd") or ""):
+            continue
+        meta_mtime = 0.0
+        for key in _keys(root, primary_path):
+            mf = _record_path(store, key)
+            if mf.is_file():
+                meta_mtime = max(meta_mtime, mf.stat().st_mtime)
+        rec_end = float(rec["endtime"]) if isinstance(rec.get("endtime"), int | float) else 0.0
+        eff_end = max(rec_end, meta_mtime)
+        if eff_end > best_end:
+            best_end = eff_end
+            best_rec = dict(rec)
+            if eff_end > 0.0:
+                best_rec["endtime"] = eff_end
+    return best_rec
+
+
 def _manual_note(root: Path, rel: str) -> str:
     """What a `context.toml` says about a file no rule produced, if anything."""
     for d in _context(root).get("datasets", []):
@@ -329,6 +383,8 @@ def grade(root: Path | str, path: Path | str, *, reproduced: bool = False) -> Gr
     sha = digest(p)
     rec = run_record(root, p)
     started = unfinished(root, p)
+    if rec is None and not started:
+        rec = _side_effect_record(root, rel)
 
     if rec is None and not started:
         return Grade(rel, "NONE", None, sha,

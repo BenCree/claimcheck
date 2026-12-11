@@ -1,0 +1,117 @@
+{
+  "summary": {
+    "nodes": 4,
+    "claims": 3,
+    "artefacts": 2,
+    "recomputed": 2,
+    "by_status": {
+      "falsified": 1,
+      "measured": 1,
+      "published": 1
+    },
+    "stale_pairs": 2,
+    "open_questions": 0,
+    "caveats": 1,
+    "caveat_deliveries": 1,
+    "caveats_undeliverable": 0,
+    "contradictory_triples": 0,
+    "vocabulary": {
+      "predicates": 13,
+      "statuses": 7,
+      "node_kinds": 7,
+      "open_question_statuses": [
+        "assumed",
+        "contested",
+        "untested"
+      ],
+      "caveat_statuses": [
+        "assumed",
+        "contested",
+        "falsified",
+        "untested"
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "rigid_homology_docking",
+      "kind": "method",
+      "label": "Rigid single-template docking assuming identical CRY1 and CRY2 lid-loop backbone geometry"
+    },
+    {
+      "id": "sequence_identity_implies_rigid_lid",
+      "kind": "condition",
+      "label": "100% FFQQFFHC lid-loop sequence identity implies zero extra C-alpha shift relative to the FAD pocket"
+    },
+    {
+      "id": "conformation_selective_triage",
+      "kind": "method",
+      "label": "Trp W399/W417 rotamer-aware isoform-selective cryptochrome triage"
+    },
+    {
+      "id": "trp_rotamer_partition",
+      "kind": "condition",
+      "label": "CRY1-selective (chi2 < 0 deg) versus CRY2-selective (chi2 > 0 deg) Trp rotamer partition across co-crystals"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "rigid_homology_docking --depends_on--> sequence_identity_implies_rigid_lid",
+      "subject": "rigid_homology_docking",
+      "predicate": "depends_on",
+      "object": "sequence_identity_implies_rigid_lid",
+      "status": "falsified",
+      "evidence": "claimed 0.0 lies OUTSIDE the 95% CI [1.157, 2.314] for mean_diff = 1.768, resampling 25 site_id(s)",
+      "note": "",
+      "recomputed_from": "BM_CRY_S1_naive_lid_equals_pocket_ca_shift"
+    },
+    {
+      "claim": "conformation_selective_triage --supersedes--> rigid_homology_docking",
+      "subject": "conformation_selective_triage",
+      "predicate": "supersedes",
+      "object": "rigid_homology_docking",
+      "status": "published",
+      "evidence": "Miller et al., Nat. Chem. Biol. 2020 (DOI: 10.1038/s41589-020-0505-1); Miller et al., PNAS 2021 (DOI: 10.1073/pnas.2026191118)",
+      "note": "",
+      "recomputed_from": ""
+    },
+    {
+      "claim": "conformation_selective_triage --depends_on--> trp_rotamer_partition",
+      "subject": "conformation_selective_triage",
+      "predicate": "depends_on",
+      "object": "trp_rotamer_partition",
+      "status": "measured",
+      "evidence": "the exact 95% Clopper-Pearson CI [0.6637, 1] for the share = 1 (9 of 9 pdb_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00391 against 0.5), 9 independent pdb_id(s), nothing resampled lies within the claimed range [0.6, 1]",
+      "note": "",
+      "recomputed_from": "BM_CRY_S4_selective_complexes_trp_rotamer"
+    }
+  ],
+  "rests_on": {
+    "isoform_selective_lead_triage": [
+      "conformation_selective_triage"
+    ],
+    "rigid_homology_docking_shortlist": [
+      "rigid_homology_docking"
+    ]
+  },
+  "open_questions": [],
+  "caveats": [
+    {
+      "artefact": "rigid_homology_docking_shortlist",
+      "rests_on": [
+        "rigid_homology_docking"
+      ],
+      "claim": "rigid_homology_docking --depends_on--> sequence_identity_implies_rigid_lid",
+      "subject": "rigid_homology_docking",
+      "predicate": "depends_on",
+      "object": "sequence_identity_implies_rigid_lid",
+      "status": "falsified",
+      "evidence": "claimed 0.0 lies OUTSIDE the 95% CI [1.157, 2.314] for mean_diff = 1.768, resampling 25 site_id(s)",
+      "note": "",
+      "recomputed_from": "BM_CRY_S1_naive_lid_equals_pocket_ca_shift",
+      "open_question": false,
+      "why": "we tested it and it is false. A RESULT, not a gap \u2014 it raises no open question, and it carries a caveat on every number resting on it."
+    }
+  ],
+  "contradictions": []
+}

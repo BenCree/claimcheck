@@ -1,0 +1,11 @@
+fixture,expected_kind,detected
+typed_integer,typed_number,1
+typed_decimal,typed_number,1
+number_word_teen,number_word,1
+number_word_tens,number_word,1
+unresolved_key,token,1
+verdict_changed,token,1
+typed_verdict,typed_verdict,1
+em_dash,em_dash,1
+banned_word,banned_word,1
+over_limit_abstract,over_limit,1

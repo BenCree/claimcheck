@@ -1,0 +1,9 @@
+record_id,accepted
+bad_croissant_wrong_url,0
+bad_croissant_bare_infinity,0
+bad_psdi_fabricated_id,0
+bad_psdi_closed_vcard_name,0
+bad_rocrate_missing_license,0
+bad_manual_sha256_mismatch,0
+bad_join_duplicate_fanout,0
+bad_unit_ev_to_kcal_mol,0

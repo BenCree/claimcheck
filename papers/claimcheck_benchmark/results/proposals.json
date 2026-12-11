@@ -1,0 +1,75 @@
+{
+  "project": "claimcheck_benchmark",
+  "root": "/home/ben/code/claimcheck/papers/claimcheck_benchmark",
+  "generated_at": "2026-12-11T05:21:03Z",
+  "n_questions": 4,
+  "n_answered": 0,
+  "questions": [
+    {
+      "id": "Q_UNVERIFIABLE_BM_CAL_RC1_permuted_verdict_labels_CONTROL",
+      "kind": "unverifiable",
+      "source_claim": "BM_CAL_RC1_permuted_verdict_labels_CONTROL",
+      "question": "Claim `BM_CAL_RC1_permuted_verdict_labels_CONTROL` (binomial_count) returned unverifiable: the exact 95% Clopper-Pearson CI [0.02086, 0.4841] for the share = 0.1667 (2 of 12 case_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.0386 against 0.5), 12 independent case_id(s), nothing resampled straddles a bound of the claimed range [0.05, 0.8]; the data cannot tell which side the value is on. What cohort size, resampling unit, or estimator change would resolve it?",
+      "suggested_experiment": "Increase the number of independent `case_id` units from 12 (for example 4x to 10x more `case_id`s) so the 95% CI narrows enough to resolve the claimed bound.",
+      "context": {
+        "method": "binomial_count",
+        "estimate": 0.166667,
+        "ci_lo": 0.020863,
+        "ci_hi": 0.484138,
+        "resampling_unit": "case_id",
+        "n_units": 12
+      },
+      "answer": null
+    },
+    {
+      "id": "Q_UNVERIFIABLE_BM_RET_PREC_P2_shortlist_precision",
+      "kind": "unverifiable",
+      "source_claim": "BM_RET_PREC_P2_shortlist_precision",
+      "question": "Claim `BM_RET_PREC_P2_shortlist_precision` (precision) returned unverifiable: the 95% CI [0.5789, 1] for precision = 0.8, resampling 60 compound_id(s) straddles a bound of the claimed range [0.5, 0.99]; the data cannot tell which side the value is on. What cohort size, resampling unit, or estimator change would resolve it?",
+      "suggested_experiment": "Check whether the interval straddles a bound or whether a paired difference (`mean_diff`, `roc_auc_difference`, `bedroc_difference`) cancels shared cohort variance.",
+      "context": {
+        "method": "precision",
+        "estimate": 0.8,
+        "ci_lo": 0.578947,
+        "ci_hi": 1.0,
+        "resampling_unit": "compound_id",
+        "n_units": 60
+      },
+      "answer": null
+    },
+    {
+      "id": "Q_UNVERIFIABLE_BM_CONF_P1_published_formats_validate_and_read_back",
+      "kind": "unverifiable",
+      "source_claim": "BM_CONF_P1_published_formats_validate_and_read_back",
+      "question": "Claim `BM_CONF_P1_published_formats_validate_and_read_back` (binomial_count) returned unverifiable: the exact 95% Clopper-Pearson CI [0.4735, 0.9968] for the share = 0.875 (7 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.0703 against 0.5), 8 independent record_id(s), nothing resampled straddles a bound of the claimed range [0.5, 1]; the data cannot tell which side the value is on. What cohort size, resampling unit, or estimator change would resolve it?",
+      "suggested_experiment": "Increase the number of independent `record_id` units from 8 (for example 4x to 10x more `record_id`s) so the 95% CI narrows enough to resolve the claimed bound.",
+      "context": {
+        "method": "binomial_count",
+        "estimate": 0.875,
+        "ci_lo": 0.47349,
+        "ci_hi": 0.99684,
+        "resampling_unit": "record_id",
+        "n_units": 8
+      },
+      "answer": null
+    },
+    {
+      "id": "Q_REFUTED_BM_CRY_S1_naive_lid_equals_pocket_ca_shift",
+      "kind": "refuted",
+      "source_claim": "BM_CRY_S1_naive_lid_equals_pocket_ca_shift",
+      "question": "Claim `BM_CRY_S1_naive_lid_equals_pocket_ca_shift` (mean_diff) was refuted: claimed 0.0 lies OUTSIDE the 95% CI [1.157, 2.314] for mean_diff = 1.768, resampling 25 site_id(s). What follow-up experiment tests the cause or revised hypothesis?",
+      "suggested_experiment": "Add a stratified or paired follow-up claim testing why `BM_CRY_S1_naive_lid_equals_pocket_ca_shift` deviated from its prediction (observed 1.768176, 95% CI [1.157048, 2.314278]).",
+      "context": {
+        "method": "mean_diff",
+        "claimed": 0.0,
+        "claimed_range": null,
+        "estimate": 1.768176,
+        "ci_lo": 1.157048,
+        "ci_hi": 2.314278,
+        "resampling_unit": "site_id",
+        "n_units": 25
+      },
+      "answer": null
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+record_id,conform_ok
+croissant_mlcroissant_records,1
+dcat_distribution_readback,0
+psdi_shacl_zero_violations,1
+rdf_graph_triples_emitted,1
+evi_axioms_parseable,1
+rocrate_validator_passes,1
+croissant_open_range_rfc8259_null,1
+broken_croissant_url_refused,1

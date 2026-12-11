@@ -1,0 +1,90 @@
+# Two-sided 10+8 planted controls for Stage 2 prose and token verification (CC_K1 10/10 and CC_R1 0/8, PUB-PIPE-3).
+
+[[key]]
+key = "PLANT_WRONG_EXPECT"
+id = "BM_STDLIB_P1_core_modules_run_without_third_party_imports"
+expect = "refuted"
+
+[[bad]]
+id = "typed_integer"
+kind = "typed_number"
+text = "The core engine runs 14 standard-library modules."
+
+[[bad]]
+id = "typed_decimal"
+kind = "typed_number"
+text = "Shortlist retrieval achieves an F1 estimate of 0.774 on the library."
+
+[[bad]]
+id = "number_word_teen"
+kind = "number_word"
+text = "The core benchmark evaluates fourteen modules behind an import hook."
+
+[[bad]]
+id = "number_word_tens"
+kind = "number_word"
+text = "The multiplicity benchmark resamples forty independent clusters."
+
+[[bad]]
+id = "unresolved_key"
+kind = "token"
+text = "Core verification passes in {{fullk:NO_SUCH_CLAIM_KEY}}."
+
+[[bad]]
+id = "verdict_changed"
+kind = "token"
+text = "Standard-library verification reads {{fullk:PLANT_WRONG_EXPECT}}."
+
+[[bad]]
+id = "typed_verdict"
+kind = "typed_verdict"
+text = "The three-valued calibration check agrees across every case."
+
+[[bad]]
+id = "em_dash"
+kind = "em_dash"
+text = "The checker — using cluster resampling — refuses underpowered intervals."
+
+[[bad]]
+id = "banned_word"
+kind = "banned_word"
+text = "Teams can leverage Claimcheck to streamline provenance checks."
+
+[[bad]]
+id = "over_limit_abstract"
+kind = "over_limit"
+text = "<!-- section:abstract -->"
+repeat = 305
+repeat_word = "word"
+
+[[clean]]
+id = "clean_stdlib"
+text = "Standard-library execution passes across {{fullk:BM_STDLIB}} against {{reg:BM_STDLIB}}."
+
+[[clean]]
+id = "clean_calibration"
+text = "Three-valued calibration matches ground truth across {{fullk:BM_CAL}} against {{reg:BM_CAL}}."
+
+[[clean]]
+id = "clean_mult_signal"
+text = "Planted signal rank correlation reaches {{full:BM_MULT_SIG}} against {{reg:BM_MULT_SIG}}."
+
+[[clean]]
+id = "clean_retrieval_f1"
+text = "Shortlist retrieval reaches {{full:BM_RET_F1}} against {{reg:BM_RET_F1}}."
+
+[[clean]]
+id = "clean_psdi"
+text = "PSDI emission resolves {{fullk:BM_PSDI}} against {{reg:BM_PSDI}}."
+
+[[clean]]
+id = "clean_prov_defects"
+text = "Provenance checks detect {{fullk:BM_PROV_K1}} against {{reg:BM_PROV_K1}}."
+
+[[clean]]
+id = "clean_cry_s4"
+text = "Isoform-selective complexes partition by rotamer sign across {{fullk:BM_CRY_S4}} against {{reg:BM_CRY_S4}}."
+
+[[clean]]
+id = "clean_constants"
+text = "Claimcheck {{c:CC_VERSION}} runs on {{c:PYTHON_MIN}} under the {{c:CC_LICENSE}} license."

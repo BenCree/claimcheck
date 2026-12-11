@@ -1,0 +1,86 @@
+[
+ {
+  "id": "CC_AT_P1_every_atom_claim_resolves_once",
+  "verdict": "agrees",
+  "n_points": 30,
+  "figure": "figures/claims/CC_AT_P1_every_atom_claim_resolves_once.png",
+  "commentary": "figures/claims/CC_AT_P1_every_atom_claim_resolves_once.commentary.md"
+ },
+ {
+  "id": "CC_AT_B1_every_atom_section_within_budget",
+  "verdict": "agrees",
+  "n_points": 10,
+  "figure": "figures/claims/CC_AT_B1_every_atom_section_within_budget.png",
+  "commentary": "figures/claims/CC_AT_B1_every_atom_section_within_budget.commentary.md"
+ },
+ {
+  "id": "CC_AT_C1_closing_candidates_rest_on_agreeing_claims",
+  "verdict": "agrees",
+  "n_points": 9,
+  "figure": "figures/claims/CC_AT_C1_closing_candidates_rest_on_agreeing_claims.png",
+  "commentary": "figures/claims/CC_AT_C1_closing_candidates_rest_on_agreeing_claims.commentary.md"
+ },
+ {
+  "id": "CC_AT_K1_planted_bad_atom_refs_refused_KNOWN_ANSWER",
+  "verdict": "agrees",
+  "n_points": 8,
+  "figure": "figures/claims/CC_AT_K1_planted_bad_atom_refs_refused_KNOWN_ANSWER.png",
+  "commentary": "figures/claims/CC_AT_K1_planted_bad_atom_refs_refused_KNOWN_ANSWER.commentary.md"
+ },
+ {
+  "id": "CC_AT_R1_clean_atom_refs_resolve_CONTROL",
+  "verdict": "agrees",
+  "n_points": 8,
+  "figure": "figures/claims/CC_AT_R1_clean_atom_refs_resolve_CONTROL.png",
+  "commentary": "figures/claims/CC_AT_R1_clean_atom_refs_resolve_CONTROL.commentary.md"
+ },
+ {
+  "id": "CC_PV_P1_every_printed_claim_key_resolves_once",
+  "verdict": "agrees",
+  "n_points": 30,
+  "figure": "figures/claims/CC_PV_P1_every_printed_claim_key_resolves_once.png",
+  "commentary": "figures/claims/CC_PV_P1_every_printed_claim_key_resolves_once.commentary.md"
+ },
+ {
+  "id": "CC_PV_P2_every_printed_number_comes_from_a_token",
+  "verdict": "agrees",
+  "n_points": 786,
+  "figure": "figures/claims/CC_PV_P2_every_printed_number_comes_from_a_token.png",
+  "commentary": "figures/claims/CC_PV_P2_every_printed_number_comes_from_a_token.commentary.md"
+ },
+ {
+  "id": "CC_PV_P3_manuscript_sections_fit_word_budget",
+  "verdict": "agrees",
+  "n_points": 10,
+  "figure": "figures/claims/CC_PV_P3_manuscript_sections_fit_word_budget.png",
+  "commentary": "figures/claims/CC_PV_P3_manuscript_sections_fit_word_budget.commentary.md"
+ },
+ {
+  "id": "CC_K1_planted_paper_defects_refused_KNOWN_ANSWER",
+  "verdict": "agrees",
+  "n_points": 10,
+  "figure": "figures/claims/CC_K1_planted_paper_defects_refused_KNOWN_ANSWER.png",
+  "commentary": "figures/claims/CC_K1_planted_paper_defects_refused_KNOWN_ANSWER.commentary.md"
+ },
+ {
+  "id": "CC_R1_clean_token_fixtures_pass_CONTROL",
+  "verdict": "agrees",
+  "n_points": 8,
+  "figure": "figures/claims/CC_R1_clean_token_fixtures_pass_CONTROL.png",
+  "commentary": "figures/claims/CC_R1_clean_token_fixtures_pass_CONTROL.commentary.md"
+ },
+ {
+  "id": "CC_BUNDLE_P1_compiled_pdf_tar_and_joss_artifacts_verify",
+  "verdict": "agrees",
+  "n_points": 8,
+  "figure": "figures/claims/CC_BUNDLE_P1_compiled_pdf_tar_and_joss_artifacts_verify.png",
+  "commentary": "figures/claims/CC_BUNDLE_P1_compiled_pdf_tar_and_joss_artifacts_verify.commentary.md"
+ },
+ {
+  "id": "CC_BUNDLE_K1_corrupted_bundle_artifacts_refused_KNOWN_ANSWER",
+  "verdict": "agrees",
+  "n_points": 8,
+  "figure": "figures/claims/CC_BUNDLE_K1_corrupted_bundle_artifacts_refused_KNOWN_ANSWER.png",
+  "commentary": "figures/claims/CC_BUNDLE_K1_corrupted_bundle_artifacts_refused_KNOWN_ANSWER.commentary.md"
+ }
+]

@@ -1,0 +1,81 @@
+# Display figures for csbrt_foss_article (PUB-VIS-1..6).
+# Every figure has zero words on the data canvas beyond axis labels with units, tick labels, and multi-series keys,
+# carries a companion .commentary.md sidecar, and pairs every verdict-bearing token with {{reg:KEY}} (and {{ph:KEY}} when post_hoc == "true").
+
+[[figure]]
+id = "F1"
+kind = "main"
+title = "Architecture and coupled thermodynamic modules of the csbrt open-source package."
+paths = ["results/figs/F1_architecture.png"]
+sidecar = "results/figs/F1_architecture.commentary.md"
+legend = "Conceptual software schematic connecting receptor preparation, Loch CUDA grand-canonical equilibration, coupled adjacent-Adams replica-exchange titration (*gci_rex.py*), dual Ross-2017 and 1D Grand-Canonical MBAR estimators (*gci_analyse.py*), and {{c:OPENFE_VER}} hybrid-topology relative binding free-energy execution (*prepare_fep.py* and *run_fep_leg.py*). Solid boxes denote validated modules; no empirical data or error bars are plotted."
+
+[[figure]]
+id = "F2"
+kind = "main"
+title = "Analytical cooperative water-network recovery and active-mask boundary-wall verification."
+paths = [
+  "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/figures/cooperative_network_dual_estimator.png",
+  "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/figures/wall_potential_verification.png",
+]
+sidecar = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/figures/cooperative_network_dual_estimator.commentary.md"
+legend = "Panel a: synthetic cooperative network across {{c:GCI_N_WIN}} Adams windows ({{n:PVR_KA2C}}). Points show seed-mean occupancy; error bars show {{c:CI_PCT}} Student-t intervals; blue circles mark intact triad, vermilion squares mark displaced site. Partition recovery passes in {{kn:PVR_KA2C}} against {{reg:PVR_KA2C}} ({{v:PVR_KA2C}}); dual-estimator parity passes in {{kn:PVR_KA2D}} against {{reg:PVR_KA2D}} ({{v:PVR_KA2D}}). Panel b: OpenMM Reference radial potential around a {{c:GCI_SPHERE_R}} sphere ({{n:PVR_KA1}}); blue circles outer wall, vermilion squares active wall, green dots ghost wall ({{kn:PVR_KA1}} against {{reg:PVR_KA1}}, {{v:PVR_KA1}})."
+
+[[figure]]
+id = "F3"
+kind = "main"
+title = "Permeable versus active-mask restrained GPU replica-exchange isotherms across enclosed pockets and open solvent sites."
+paths = ["/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/figures/seed00_permeable_vs_restrained_isotherms.png"]
+sidecar = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/figures/seed00_permeable_vs_restrained_isotherms.commentary.md"
+legend = "Coupled {{c:GCI_N_WIN}}-window CUDA replica-exchange isotherms ({{c:GCI_SPHERE_R}} sphere) across {{c:PVR_SYSTEMS}} systems, {{ph:SLICE_P1B}}: Hsp90 3RLP *cmpd_7* (a), Hsp90 3RLP *cmpd_9* (b), EV-A71 2A *HS001* (c), dry-initialized Thrombin 2ZFF *S1* (d), open TAF1(2) 5I1Q groove (e), and Bulk TIP3P (f). Points show window tail-mean occupancy (blue circles permeable, vermilion squares restrained); no error bars on single-seed traces. Low-Adams flux separates regimes in {{kn:SLICE_P1B}} against {{reg:SLICE_P1B}} ({{v:SLICE_P1B}})."
+
+[[figure]]
+id = "F4"
+kind = "main"
+title = "Studied Hsp90 3RLP ligand scaffolds and three-dimensional pocket hydration handoff."
+paths = [
+  "results/figs/F4a_hsp90_ligands_2d.png",
+  "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_pymol_visuals/figures/pymol_04_crystal_vs_gcmc_seeded_cmpd9.png",
+]
+sidecar = "results/figs/F4a_hsp90_ligands_2d.commentary.md"
+legend = "Panel a: two-dimensional structures of public *hsp90_kung* ligands *cmpd_7*, *cmpd_9*, *cmpd_13*, and *cmpd_17* highlighting scaffold cyclization and water-displacing substituents. Panel b: ray-traced Hsp90 3RLP pocket around bicyclic *cmpd_9* (orange sticks) comparing clashing static crystal waters (red spheres, pink dashes) against equilibrated Loch *gcmc_seeded* pocket water oxygens (blue spheres). No error bars are drawn on single coordinate frames."
+
+[[figure]]
+id = "F5"
+kind = "main"
+title = "Single-engine OpenFE Stage-2 relative binding free-energy predictions across Hsp90 3RLP hydration modes."
+paths = ["/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/figures/openfe_stage2_ddg_scatter.png"]
+sidecar = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/figures/openfe_stage2_ddg_scatter.commentary.md"
+legend = "Human Hsp90 3RLP (*hsp90_kung*), {{n:HO_H1}} ({{c:STAGE2_REPS}} replicates at {{c:STAGE2_WIN_TIME}} per window; {{c:HSP90_TASKS_ACCEPTED}} accepted tasks). One point is one edge replicate-mean prediction against experiment: grey circles *unseeded_dry*, blue squares *crystal_retained*, red triangles *gcmc_seeded*, dashed diagonal y = x; no error bars on overview means. On *dewet_structural* edges, *gcmc_seeded* changes MAE by {{est:HO_H3}} against {{reg:HO_H3}} ({{v:HO_H3}}); across all edges the difference is {{est:HO_H1}} against {{reg:HO_H1}} ({{v:HO_H1}})."
+
+[[figure]]
+id = "F6"
+kind = "main"
+title = "Coupled CUDA replica-exchange isotherms and 1D Grand-Canonical MBAR curves for conserved mammalian CRY1 and CRY2 pocket waters."
+paths = ["/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/figures/cry1_cry2_nonlabile_gci_rex_isotherms.png"]
+sidecar = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/figures/cry1_cry2_nonlabile_gci_rex_isotherms.commentary.md"
+legend = "Mammalian CRY1 (7DLI + KL001, blue circles *CRY1_W01*) and CRY2 (7V8Z + SHP656, orange squares *CRY2_W01*, green triangles *CRY2_W02*), {{n:CRY1_GCI_P1}} per site ({{c:GCI_SPHERE_R}} sphere, {{c:CRY_AGG_NS}} coupled MD per site). Points show window tail-mean occupancy; error bars show {{c:CI_PCT}} autocorrelation-adjusted intervals; solid curves show 1D Grand-Canonical MBAR isotherms; dashed line marks {{c:B_EQUIL_4A}}. Rank monotonicity reads {{est:CRY1_GCI_P1}} on *CRY1_W01* against {{reg:CRY1_GCI_P1}} ({{v:CRY1_GCI_P1}}) and {{est:CRY2_W02_P1}} on *CRY2_W02* against {{reg:CRY2_W02_P1}} ({{v:CRY2_W02_P1}})."
+
+[[figure]]
+id = "ED1"
+kind = "ed"
+title = "Stage-1 versus Stage-2 adjacent MBAR overlap and ring-breaking hydration rescue on Hsp90 3RLP."
+paths = ["/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_interactions_and_gci_story/figures/checked_F08_stage1_vs_stage2_overlaps.png"]
+sidecar = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_interactions_and_gci_story/figures/checked_F08_stage1_vs_stage2_overlaps.commentary.md"
+legend = "Panel a compares {{c:STAGE1_WIN}}-window Stage-1 diagnostic overlaps (open circles) against {{c:STAGE2_RING_WIN}}-window Stage-2 overlaps (filled triangles; dashed floor {{c:OVERLAP_FLOOR}}), rescuing *cmpd_9* to *cmpd_7* across {{kn:F08_P1}} against {{reg:F08_P1}} ({{v:F08_P1}}). Panel b plots Stage-2 replicate predictions (error bars: formal MBAR standard errors) across all {{c:HSP90_MODES}} hydration modes."
+
+[[figure]]
+id = "ED2"
+kind = "ed"
+title = "Pocket stability and ligand-cavity packing across verified {{c:PH_CRY}} mammalian CRY1 and CRY2 crystal structures."
+paths = ["/home/ben/code/shared/data/cry1_cry2_verified_structures/figures/verified_24_npt_rmsd_and_pocket_volume.png"]
+sidecar = "/home/ben/code/shared/data/cry1_cry2_verified_structures/figures/verified_24_npt_rmsd_and_pocket_volume.commentary.md"
+legend = "Verified repository of {{n:VER_Q}} equilibrated for {{c:VER_NPT_TIME}} under CUDA NPT (blue circles CRY1 FAD, orange squares CRY2 FAD, green triangle CRY1 secondary site; no error bars on per-structure points). Charge neutrality holds in {{kn:VER_Q}} against {{reg:VER_Q}} ({{v:VER_Q}}); Ramachandran allowed residue share averages {{est:VER_RAM}} against {{reg:VER_RAM}} ({{v:VER_RAM}})."
+
+[[figure]]
+id = "ED3"
+kind = "ed"
+title = "Per-isoform non-labile crystallographic water selection across mammalian CRY1 and CRY2 FAD pockets."
+paths = ["/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/figures/cry1_cry2_nonlabile_water_selection.png"]
+sidecar = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/figures/cry1_cry2_nonlabile_water_selection.commentary.md"
+legend = "Clustered crystallographic hydration sites scored separately on CRY1 (panel a, {{n:CRY1_BF}}) and CRY2 (panel b, {{n:CRY2_BF}}); blue circles clear all holo ligands by at least {{c:CRY_NONLABILE_CUT}}, vermilion triangles clash; no error bars. On CRY1, occupancy tracks normalized B-factor at {{est:CRY1_BF}} against {{reg:CRY1_BF}} ({{v:CRY1_BF}})."

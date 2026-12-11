@@ -1,0 +1,204 @@
+<!-- section:front -->
+# Claimcheck: Zero-Dependency Three-Valued Statistical Claim Adjudication, Snakemake Provenance Verification, FAIR Metadata Readback, and Phosphor-Terminal Dashboards
+
+*Open-source software manuscript (Draft v1, {{c:JOSS_DATE}}). Package version {{c:CC_VERSION}} ({{c:CC_LICENSE}} license, repository {{c:CC_REPO_URL}}). Written in ASD-STE100 Simple Technical English. Every printed measurement, confidence interval, unit count, p value, R squared, confusion count, and verdict arrives at build time from live adjudicated Claimcheck results/claims.json ledgers. Every software version and protocol constant arrives from config/constants.toml with its source path.*
+
+<!-- section:abstract -->
+## Abstract
+
+Computational studies routinely publish numerical claims that become detached from their units, resampling structure, and execution recipes. We present *Claimcheck*, an {{c:CC_LICENSE}}-licensed Python package that recomputes pre-registered statistical claims from declared tables and returns {{vw:agrees}}, {{vw:refuted}}, or {{vw:unverifiable}}. Core adjudication, belief propagation, provenance checks, and HTML dashboards run without third-party dependencies across {{kn:BM_STDLIB}} ({{reg:BM_STDLIB}}, {{v:BM_STDLIB}}).
+
+Across controlled cluster-resampled benchmarks, *Claimcheck* recovers exact theoretical verdicts on {{kn:BM_CAL}} ({{reg:BM_CAL}}, {{v:BM_CAL}}). Shared-stream cluster permutations provide Holm and Westfall-Young *maxT* family adjustments while recovering planted monotone signal at {{est:BM_MULT_SIG}} ({{reg:BM_MULT_SIG}}, {{v:BM_MULT_SIG}}). Binary shortlist retrieval reports exact confusion counts ({{tp:BM_RET_F1}} true positives, {{fp:BM_RET_F1}} false positives, {{fn:BM_RET_F1}} false negatives, {{tn:BM_RET_F1}} true negatives) at F1 {{est:BM_RET_F1}} ({{reg:BM_RET_F1}}, {{v:BM_RET_F1}}).
+
+Checking plain DCAT against vendored PSDI SHACL shapes exposes {{kn:BM_PSDI}} that *claimcheck.psdi* resolves ({{reg:BM_PSDI}}, {{v:BM_PSDI}}). Malformed metadata twins score {{kn:BM_CONF_K1}} ({{reg:BM_CONF_K1}}, {{v:BM_CONF_K1}}). Two-sided Snakemake provenance and scrutiny audits detect {{kn:BM_PROV_K1}} ({{reg:BM_PROV_K1}}, {{v:BM_PROV_K1}}) with {{kn:BM_PROV_R1}} false flags ({{reg:BM_PROV_R1}}, {{v:BM_PROV_R1}}). On cryptochromes CRY1 and CRY2, *Claimcheck* refutes rigid lid homology ({{est:BM_CRY_S1}} vs {{reg:BM_CRY_S1}}, {{v:BM_CRY_S1}}) and confirms rotamer partitioning across {{kn:BM_CRY_S4}} ({{reg:BM_CRY_S4}}, {{v:BM_CRY_S4}}).
+
+<!-- section:introduction -->
+## Introduction
+
+<!-- atom:ATOM_INTRO_NEED -->
+Scientific tables and the claims written about them separate rapidly during iterative computational campaigns {{cite:wilson2017good; grossfield2019uncertainty}}. A correlation or error reduction quoted in a report depends on physical units, join coverage, outlier handling, and the independent unit of resampling {{cite:hesterberg2015what; truchon2007evaluating}}. When rows share protein targets, chemical scaffolds, or simulation seeds, naive row-level intervals understate uncertainty and convert noise into apparent discoveries {{cite:grossfield2019uncertainty}}.
+
+Manual transcription and automated text generation compound this fragility. Copy-pasted point estimates survive input updates, and underpowered comparisons get misreported as null effects. Exported metadata manifests also pass syntax checks while yielding {{c:MATH_ZERO}} records to downstream loaders {{cite:wilkinson2016fair; akhtar2024croissant}}. Target users include computational chemists, structural biologists, machine-learning benchmark authors, and automated laboratory workflows on workstations and headless cluster nodes.
+<!-- /atom -->
+
+<!-- atom:ATOM_INTRO_FIELD -->
+Existing open-source packages address separate layers of this problem, as summarised in {{tab:T1}}. Dataframe validators such as *Pandera* {{cite:pandera2020bantilan}} enforce column types and value bounds without cluster-resampled hypothesis verdicts or {{vw:unverifiable}} interval guards. Workflow engines such as *Snakemake* {{cite:molder2021snakemake}} record input SHA-256 checksums and timestamps without linking provenance to statistical verdicts or belief caveats {{cite:clark2014evidence}}.
+
+Metadata libraries such as *mlcroissant* {{cite:akhtar2024croissant}}, *ro-crate-py* {{cite:soilandreyes2022rocrate}}, and *pySHACL* {{cite:knublauch2017shacl; albertoni2024dcat3}} serialize or validate descriptors without recomputed claims or unit checks. Instead of duplicating *Snakemake* or *rdflib*, *Claimcheck* ({{fig:F1}}) pairs a zero-dependency statistical core with Snakemake provenance audits, FAIR emitters, belief graphs, and phosphor HTML dashboards.
+<!-- /atom -->
+
+<!-- section:results -->
+## Results
+
+### Zero-dependency core architecture and three-valued interval calibration
+
+<!-- atom:ATOM_CORE_CALIBRATION -->
+The *Claimcheck* core imports only the {{c:PYTHON_MIN}} standard library and classifies pre-registered hypotheses into {{vw:agrees}}, {{vw:refuted}}, and {{vw:unverifiable}} verdicts ({{fig:F1}}, {{fig:F3}}). In *context.toml*, an experiment declares its datasets (*computed* or *manual* with pinned SHA-256 digests), UDUNITS-2 column units, and pre-registered relationships naming an explicit *resampling_unit*. Keeping core adjudication free of external libraries allows identical verification inside minimal containers and cluster batch nodes.
+
+To test zero-dependency portability directly rather than inspecting import lines, we executed each core module behind a Python meta-path hook that blocks every non-standard-library package. All core modules import and pass functional self-checks across {{fullk:BM_STDLIB}} against {{reg:BM_STDLIB}} ({{tab:T2}}). Before running estimators, *claimcheck.validate* checks every declared column and resampling unit against CSV headers so typos halt execution immediately.
+
+We next evaluated three-valued statistical classification across controlled synthetic cohorts. Cohorts span true associations, false predictions, underpowered small-cluster cohorts, missing units, and boundary identities. Additional cohorts test paired *roc_auc_difference*, Clopper-Pearson counts {{cite:clopper1934use}}, and heteroscedastic *pool_check* rules. Adjudication recovers the exact theoretical verdict on {{fullk:BM_CAL}} against {{reg:BM_CAL}}. A seeded random permutation of verdict labels scores {{fullk:BM_CAL_RC1}} against {{reg:BM_CAL_RC1}} ({{tab:T2}}). Notably, when every unit in a small cohort passes at {{c:MATH_ONE}} yet the Clopper-Pearson interval straddles {{c:MATH_HALF}}, *Claimcheck* returns {{vw:unverifiable}} rather than an unearned pass.
+<!-- /atom -->
+
+### Family-wise multiplicity control and binary retrieval confusion diagnostics
+
+<!-- atom:ATOM_MULT_AND_RETRIEVAL -->
+Shared-stream cluster permutations adjust p values across hypothesis families via Holm and Westfall-Young *maxT* procedures, while binary retrieval estimators report exact confusion-matrix counts ({{fig:F2}}). Screening campaigns frequently test multiple descriptors against one biological outcome across clustered compounds. Under *family = "null_screen"*, *claimcheck.relate* shares identical cluster permutations across aligned family members. That shared stream yields Holm step-down adjustments {{cite:holm1979simple}} and correlation-aware Westfall-Young *maxT* p values {{cite:westfall1993resampling}}.
+
+Across {{n:BM_MULT_SIG}} ({{fig:F2}}), all {{c:FAMILY_SIZE_NULL}} collinear and independent null descriptors in *null_screen* remain unrejected at family-wise alpha {{c:FAMILY_ALPHA}}. Individual null estimates read {{full:BM_MULT_N1}} against {{reg:BM_MULT_N1}}, {{full:BM_MULT_N2}} against {{reg:BM_MULT_N2}}, {{full:BM_MULT_N3}} against {{reg:BM_MULT_N3}}, and {{full:BM_MULT_N4}} against {{reg:BM_MULT_N4}}. Beside the null family, the planted monotone signal recovers rank correlation {{full:BM_MULT_SIG}} against {{reg:BM_MULT_SIG}} ({{tab:T2}}). Family p adjustments travel alongside each row without altering interval-based claim verdicts.
+
+For virtual screening shortlists where rank correlation over inactive decoys obscures early retrieval {{cite:truchon2007evaluating}}, *Claimcheck* provides two-column binary indicators *f1*, *precision*, and *recall*. Every row emits exact confusion counts (*tp*, *fp*, *fn*, *tn*, *precision*, *recall*, *specificity*, and *fpr*). Across {{n:BM_RET_F1}} ({{fig:F2}}), shortlist selection yields {{tp:BM_RET_F1}} true positives, {{fp:BM_RET_F1}} false positives, {{fn:BM_RET_F1}} false negatives, and {{tn:BM_RET_F1}} true negatives. Adjudicated *f1* reaches {{full:BM_RET_F1}} against {{reg:BM_RET_F1}}, and *recall* reaches {{full:BM_RET_REC}} against {{reg:BM_RET_REC}}. Because the upper bootstrap bound of *precision* touches {{c:MATH_ONE}} above its strict upper target, *precision* reads {{full:BM_RET_PREC}} against {{reg:BM_RET_PREC}}. Self-truth oracle *f1* scores {{full:BM_RET_KA1}} against {{reg:BM_RET_KA1}}, whereas a seeded random shortlist scores {{full:BM_RET_RC1}} against {{reg:BM_RET_RC1}} ({{tab:T2}}).
+<!-- /atom -->
+
+### PSDI-SHACL conformance and reader-level FAIR metadata readback
+
+<!-- atom:ATOM_METADATA_PSDI -->
+Checking plain W3C DCAT against vendored PSDI SHACL shapes exposes structural violations that *claimcheck.psdi* eliminates ({{fig:F3}}). Consumer readback simultaneously catches valid manifests whose files do not resolve. Schema validation alone does not prove that a downstream researcher can load a published dataset {{cite:wilkinson2016fair}}. During our development, a valid Croissant manifest yielded {{c:MATH_ZERO}} records because relative paths resolved from the metadata subfolder.
+
+To measure external catalogue conformance against rules written by domain maintainers, *Claimcheck* vendors {{c:PSDI_SHACL_KB}} of pinned PSDI SHACL shapes {{cite:knublauch2017shacl; albertoni2024dcat3}}. Checking plain *claimcheck.dcat* output against those shapes produces {{kn:BM_PSDI}}, including closed-shape rejections of custom namespace terms and literal download URLs. Dedicated *claimcheck.psdi* emission resolves {{fullk:BM_PSDI}} against {{reg:BM_PSDI}}, leaving {{c:MATH_ZERO}} real violations modulo {{c:PSDI_EXEMPT_COUNT}} documented absent-identifier exemptions ({{tab:T3}}).
+
+We next audited multi-format consumer readback ({{fig:F3}}). Croissant record loading {{cite:akhtar2024croissant}}, PSDI SHACL, RDF *graph.ttl*, EVI axioms {{cite:clark2014evidence}}, RO-Crate {{c:ROCRATE_VER}} {{cite:soilandreyes2022rocrate}}, RFC-8259 *null* ranges, and broken-URL refusal all pass. Plain DCAT relative literal dereferencing records the expected root-offset gap, yielding {{fullk:BM_CONF}} against {{reg:BM_CONF}}. We also tested planted malformed twins with broken URLs, *Infinity* JSON tokens, fake identifiers, closed VCards, and missing licenses. Additional malformed twins carry altered digests, fan-out joins, and *eV*-to-*kcal/mol* unit mismatches. Across those twins, *Claimcheck* accepts {{fullk:BM_CONF_K1}} against {{reg:BM_CONF_K1}} ({{tab:T3}}).
+<!-- /atom -->
+
+### Snakemake provenance grading, scrutiny guards, and default phosphor dashboards
+
+<!-- atom:ATOM_PROVENANCE_DASHBOARD -->
+Without writing duplicate run receipts, *claimcheck.grading* decodes Snakemake metadata records to audit file provenance, while *claimcheck.dashboard* builds phosphor-terminal HTML views by default ({{fig:F1}}, {{fig:F3}}). Snakemake already records input SHA-256 digests, rule names, commands, and timestamps in *.snakemake/metadata/* {{cite:molder2021snakemake}}. The grader reads that store directly and assigns each artifact to {{c:GRADE_RUNGS}} tiers (*NONE*, *DECLARED*, *EXECUTED*, *REPRODUCED*, *VERIFIED*). It also checks whether *results/graph.ttl* brings the experiment into the RDF corpus.
+
+In parallel, *claimcheck.scrutiny* inspects ledgers and Markdown logs for three silent failure modes. These cover bound-pinned *cannot_fail* claims, inverted *refuted_control* baselines, and *prose_conflict* text with mismatched confidence intervals. Planted defect fixtures test unclaimed files, mutated inputs, timestamp edits, interrupted markers, vanished outputs, log tracebacks, missing columns, and all three scrutiny guards. Across those planted defects, *Claimcheck* detects {{fullk:BM_PROV_K1}} against {{reg:BM_PROV_K1}} ({{tab:T3}}).
+
+Every run of the shared *check_claims* and *graph* Snakemake rules also writes HTML views (*dashboard.html*) and proposals (*proposals.json*) inside *results/* by default. Built via *claimcheck-dashboard* using only the Python standard library, each phosphor page embeds base64 plots, SVG interval cards, belief graphs, *--serve* streaming, and *--multi* indices. On clean Snakemake workflows, default dashboards, campaign indices, and live HTTP checks, false flags read {{fullk:BM_PROV_R1}} against {{reg:BM_PROV_R1}} ({{tab:T3}}).
+<!-- /atom -->
+
+### Mammalian cryptochrome CRY1 versus CRY2 selectivity and belief propagation
+
+<!-- atom:ATOM_CRYPTOCHROME_CASE_STUDY -->
+On mammalian cryptochromes CRY1 and CRY2, *Claimcheck* refutes rigid-pocket homology, routes the caveat selectively, and verifies structural and chemical selectivity determinants ({{fig:F4}}, {{fig:ED1}}). Mammalian CRY1 and CRY2 share {{c:CRY_SEQ_ID_POCKET}} sequence identity across {{c:CRY_POCKET_SITES}} FAD-pocket sites and {{c:CRY_SEQ_ID_LID}} identity across {{c:CRY_LID_SITES}} *FFQQFFHC* lid sites {{cite:miller2020isoform; miller2021structural; miller2022cry2}}. Despite that near-complete conservation, small-molecule modulators achieve strong isoform selectivity.
+
+Across superposed apo CRY1 (7D0M) and CRY2 (7D0N) structures ({{fig:F4}}, {{fig:ED1}}), *Claimcheck* refutes zero C-alpha displacement difference between lid and pocket at {{full:BM_CRY_S1}} against {{reg:BM_CRY_S1}}. Lid-loop heavy-atom side chains rearrange above the primary pocket by {{full:BM_CRY_S2}} against {{reg:BM_CRY_S2}}. The rigid {{c:CRY_TRANS_SHIFT}} coordinate-translation ruler control recovers {{full:BM_CRY_KA1}} against {{reg:BM_CRY_KA1}}, satisfying distance-instrument scrutiny ({{tab:T4}}). Selective co-crystal ligands partition by negative *W399* and positive *W417* *chi2* rotamers across {{fullk:BM_CRY_S4}} against {{reg:BM_CRY_S4}}.
+
+In the declared *[belief]* graph, refuting *BM_CRY_S1* automatically propagates a *falsified* caveat onto *rigid_homology_docking_shortlist*. Because *conformation_selective_triage* declares a *supersedes* edge over rigid homology and rests on *BM_CRY_S4* ({{v:BM_CRY_S4}}), *isoform_selective_lead_triage* inherits {{c:MATH_ZERO}} falsified caveats. Across {{c:CRY_SAR_ROWS}} ChEMBL4257306 carbazole modulators ({{fig:ED1}}), core difluorination mean potency difference across tail clusters reads {{full:BM_CRY_C1}} against {{reg:BM_CRY_C1}}. Paired *roc_auc_difference* on identical compounds shows lipophilicity (*xlogp*) beats heavy-atom count for sub-{{c:CRY_HIT_CUTOFF}} enrichment by {{full:BM_CRY_C4}} against {{reg:BM_CRY_C4}}. Matched cyclic-headgroup epimers favour the *(@@)* stereoisomer across {{fullk:BM_CRY_E1}} against {{reg:BM_CRY_E1}}. Functional *Per2-dLuc* period lengthening exceeds bulk *CRY1-FLAG3* stabilization by {{full:BM_CRY_A1}} against {{reg:BM_CRY_A1}}. Self-copy rank correlation reaches {{full:BM_CRY_KA2}} against {{reg:BM_CRY_KA2}}, and paired AUROC self-difference reaches {{full:BM_CRY_KA3}} against {{reg:BM_CRY_KA3}}. Shuffled potency control reads {{full:BM_CRY_RC1}} against {{reg:BM_CRY_RC1}}, and uniform random AUROC reads {{full:BM_CRY_RC2}} against {{reg:BM_CRY_RC2}} ({{tab:T4}}).
+<!-- /atom -->
+
+<!-- section:discussion -->
+## Discussion
+
+<!-- atom:ATOM_DISC_LIMITS -->
+Our benchmarks clarify three operational boundaries of *Claimcheck*. First, cluster-bootstrap percentile intervals can under-cover nominal levels below {{c:CHI2_GROUP_CUTOFF}} clusters {{cite:hesterberg2015what}}. To guard small cohorts, *Claimcheck* refuses cohorts below {{c:MIN_UNITS_BOOT}} clusters as {{vw:unverifiable}} and uses exact Clopper-Pearson intervals on *binomial_count* and *topn_recovery*. For *pooled_sd* and *pooled_se*, it defaults to exact chi-square intervals below {{c:CHI2_GROUP_CUTOFF}} groups.
+
+Second, as confirmed by our live readback audit ({{kn:BM_CONF}}), plain *claimcheck.dcat* emits project-relative download literals that do not resolve from *results/dcat.ttl* alone. Projects requiring strict external catalogue resolution should emit *claimcheck.croissant* (which rewrites *contentUrl* relative to the output directory), *claimcheck.psdi* (which enforces full IRIs under SHACL), or root-anchored *claimcheck.rocrate*.
+
+Third, Snakemake records input digests rather than output digests, so *claimcheck.grading* detects post-run output edits via modification-time drift exceeding {{c:MTIME_SLACK_SEC}}. Detecting edits with reset timestamps requires *claimcheck.grading --reproduce*, which reruns the workflow in an isolated copy and compares SHA-256 digests.
+<!-- /atom -->
+
+<!-- atom:ATOM_DISC_FUTURE -->
+Two extensions build naturally on this architecture. First, wrapping Snakemake input and output digests in cryptographic *in-toto* Dead Simple Signing Envelope (DSSE) attestations will bind verdicts to verifiable runner identities across multi-institution campaigns. Second, pairing automated literature table extraction with *context.toml* scaffolding will verify published statistical claims against their source tables upon ingestion.
+<!-- /atom -->
+
+<!-- section:closing -->
+## Closing
+
+The *Claimcheck* core executes without third-party dependencies across {{kn:BM_STDLIB}} ({{reg:BM_STDLIB}}, {{v:BM_STDLIB}}) and classifies three-valued cluster-resampled verdicts across {{kn:BM_CAL}} ({{reg:BM_CAL}}, {{v:BM_CAL}}). Multiplicity-controlled permutation families separate null features from planted signal ({{est:BM_MULT_SIG}} vs {{reg:BM_MULT_SIG}}, {{v:BM_MULT_SIG}}), and binary shortlist adjudication pairs resampled *f1* ({{est:BM_RET_F1}} vs {{reg:BM_RET_F1}}, {{v:BM_RET_F1}}) with exact confusion counts. Dedicated PSDI emission resolves {{kn:BM_PSDI}} ({{reg:BM_PSDI}}, {{v:BM_PSDI}}), and provenance checks detect {{kn:BM_PROV_K1}} ({{reg:BM_PROV_K1}}, {{v:BM_PROV_K1}}). On mammalian CRY1 and CRY2, *Claimcheck* quantifies lid-loop rearrangement ({{est:BM_CRY_S2}} vs {{reg:BM_CRY_S2}}, {{v:BM_CRY_S2}}) and selective tryptophan rotamer partitioning across {{kn:BM_CRY_S4}} ({{reg:BM_CRY_S4}}, {{v:BM_CRY_S4}}).
+
+<!-- section:methods -->
+## Methods
+
+<!-- atom:ATOM_METH_ARCHITECTURE -->
+**Cluster-resampled intervals and three-valued verdicts.** Given observations partitioned into $G$ declared independent units (*resampling_unit*), *claimcheck.relate* draws $B =$ {{c:N_BOOT_DEFAULT}} cluster-bootstrap resamples seeded deterministically at {{c:RNG_SEED_DEFAULT}}. Each draw samples $G$ whole clusters with replacement and recomputes estimator $\hat{\theta}$ across all rows in the drawn clusters. From the bootstrap distribution, *claimcheck.relate* extracts the central {{c:CI_PCT}} percentile interval $[\hat{\theta}_{\mathrm{lo}}, \hat{\theta}_{\mathrm{hi}}]$. A point claim $\theta_c$ (or closed/open range $[L, U]$) returns {{vw:agrees}} when $\theta_c \in [\hat{\theta}_{\mathrm{lo}}, \hat{\theta}_{\mathrm{hi}}]$ (or $[\hat{\theta}_{\mathrm{lo}}, \hat{\theta}_{\mathrm{hi}}] \subseteq [L, U]$) and interval width satisfies $\hat{\theta}_{\mathrm{hi}} - \hat{\theta}_{\mathrm{lo}} \le w_{\max}$ (default {{c:MAX_CI_WIDTH_DEFAULT}}). It returns {{vw:refuted}} when $\theta_c$ lies outside the interval (or the interval lies disjoint from $[L, U]$), and {{vw:unverifiable}} when $G <$ {{c:MIN_UNITS_BOOT}}, a unit is undeclared, width exceeds $w_{\max}$, or the interval straddles a range boundary.
+
+**Estimators, paired differences, and confusion matrices.** Rank and linear estimators cover *pearson*, *spearman*, and *kendall* ($\tau_b$ with optional *tie_tol*), screening curves *roc_auc* and *bedroc* {{cite:truchon2007evaluating}}, and paired three-column differences (*roc_auc_difference*, *bedroc_difference*, *spearman_difference*, *pearson_difference*, *mae_difference*) computed on identical rows with unit-level column-swap p values (*paired_swap_p*). Value estimators cover *mean*, *sd*, *fraction*, *var_share*, *mean_diff*, *sign_test*, *binomial_count* and *topn_recovery* (exact Clopper-Pearson intervals {{cite:clopper1934use}}), *pooled_sd* and *pooled_se* (exact chi-square below {{c:CHI2_GROUP_CUTOFF}} groups, cluster bootstrap above, beside *pool_check* Hartley $F_{\max}$ and Brown-Forsythe criteria), and two-well *stratified_dF*. Binary retrieval estimators (*f1*, *precision*, *recall*) threshold indicators at {{c:MATH_HALF}}, compute $\mathrm{F}_{\mathrm{score}} = {{c:MATH_TWO}}\,\mathrm{TP} / ({{c:MATH_TWO}}\,\mathrm{TP} + \mathrm{FP} + \mathrm{FN})$, and attach exact confusion counts (*tp*, *fp*, *fn*, *tn*, *precision*, *recall*, *specificity*, *fpr*).
+
+**Cluster permutations and family-wise multiplicity.** Two-sided cluster permutation p values shuffle outcome values across whole clusters ({{c:N_BOOT_DEFAULT}} draws by default, tie tolerance {{c:PERM_TIE_TOL}}). Claims sharing *family = "<name>"* on aligned cluster orders share one joint permutation stream, yielding Holm step-down adjusted $p_{\mathrm{Holm}}$ {{cite:holm1979simple}} and Westfall-Young single-step $p_{\mathrm{maxT}} = ({{c:MATH_ONE}} + \sum_d \mathbb{I}[\max_j |T_j^{(d)} - c_j| \ge |T_k - c_k|]) / (D + {{c:MATH_ONE}})$ {{cite:westfall1993resampling}}.
+
+**Belief propagation, FAIR readback, and Snakemake provenance.** In *claimcheck.belief*, assertions over a closed vocabulary ({{c:VOCAB_STATUSES}} statuses, {{c:VOCAB_PREDICATES}} predicates, {{c:VOCAB_NODE_KINDS}} node kinds) link recomputed verdicts (*tested_by*) to delivered artifacts (*rests_on*), halting doubt across *supersedes* edges. Emitters generate Croissant {{c:CROISSANT_VER}} {{cite:akhtar2024croissant}}, W3C DCAT {{cite:albertoni2024dcat3}}, SHACL-checked PSDI DCAT {{cite:knublauch2017shacl}}, RDF Turtle (*graph.ttl*), EVI axioms {{cite:clark2014evidence}}, and RO-Crate {{c:ROCRATE_VER}} {{cite:soilandreyes2022rocrate}}. In *claimcheck.grading*, URL-safe base64 keys under *.snakemake/metadata/* decode input SHA-256 digests, timestamps, logs, and default *results/dashboard.html* / *results/proposals.json* side effects without writing duplicate receipts. {{repro:all}}
+<!-- /atom -->
+
+<!-- section:main_figure_legends -->
+## Figure legends
+
+{{figure:F1}}
+
+{{figure:F2}}
+
+{{figure:F3}}
+
+{{figure:F4}}
+
+<!-- section:tables -->
+## Tables
+
+{{table:T1}} Capability comparison across data validation, workflow provenance, metadata, and statistical claim-checking tools.** Comparison of *Claimcheck* ({{c:CC_VERSION}}, {{c:CC_LICENSE}} license) against established scientific Python packages.
+
+| Package | Core deps | Three-valued cluster CI | Multiplicity & belief | Snakemake store grade | FAIR & SHACL readback | Default HTML dashboard |
+|---|---|---|---|---|---|---|
+| *Pandera* | pandas | Schema bounds only | None | None | None | None |
+| *Snakemake* | Python stack | None (task runner) | None | Writes store | Workflow crate | Execution report |
+| *mlcroissant* | absl, etils | None | None | None | Croissant loader | None |
+| *ro-crate-py* | rocrate | None | None | None | RO-Crate builder | HTML preview |
+| *pySHACL* | rdflib | None | None | None | SHACL validator | None |
+| *Claimcheck* (this work) | Stdlib only ({{c:MATH_ZERO}}) | {{vw:agrees}} / {{vw:refuted}} / {{vw:unverifiable}} | Holm, *maxT*, EVI belief | {{c:GRADE_RUNGS}}-tier store audit | Croissant, PSDI, RO-Crate | Phosphor SVG + *--serve* |
+
+{{table:T2}} Adjudicated zero-dependency core, three-valued calibration, multiplicity family, and binary retrieval confusion claims.** Live verdicts read from *papers/claimcheck_benchmark/results/claims.json*.
+
+| Benchmark check | Cohort | Estimate [{{c:CI_PCT}} CI] verdict | Registered |
+|---|---|---|---|
+| stdlib-only core modules | {{n:BM_STDLIB}} | {{cell:BM_STDLIB}} | {{reg:BM_STDLIB}} |
+| three-valued calibration | {{n:BM_CAL}} | {{cell:BM_CAL}} | {{reg:BM_CAL}} |
+| permuted verdict control | {{n:BM_CAL_RC1}} | {{cell:BM_CAL_RC1}} | {{reg:BM_CAL_RC1}} |
+| *null_screen* *f_null_1* | {{n:BM_MULT_N1}} | {{cell:BM_MULT_N1}} | {{reg:BM_MULT_N1}} |
+| *null_screen* *f_null_2* | {{n:BM_MULT_N2}} | {{cell:BM_MULT_N2}} | {{reg:BM_MULT_N2}} |
+| *null_screen* *f_null_3* | {{n:BM_MULT_N3}} | {{cell:BM_MULT_N3}} | {{reg:BM_MULT_N3}} |
+| *null_screen* *f_null_4* | {{n:BM_MULT_N4}} | {{cell:BM_MULT_N4}} | {{reg:BM_MULT_N4}} |
+| planted monotone signal | {{n:BM_MULT_SIG}} | {{cell:BM_MULT_SIG}} | {{reg:BM_MULT_SIG}} |
+| shortlist retrieval *f1* | {{n:BM_RET_F1}} | {{cell:BM_RET_F1}} | {{reg:BM_RET_F1}} |
+| shortlist *precision* | {{n:BM_RET_PREC}} | {{cell:BM_RET_PREC}} | {{reg:BM_RET_PREC}} |
+| shortlist *recall* | {{n:BM_RET_REC}} | {{cell:BM_RET_REC}} | {{reg:BM_RET_REC}} |
+| self-truth oracle *f1* | {{n:BM_RET_KA1}} | {{cell:BM_RET_KA1}} | {{reg:BM_RET_KA1}} |
+| random shortlist *f1* | {{n:BM_RET_RC1}} | {{cell:BM_RET_RC1}} | {{reg:BM_RET_RC1}} |
+
+{{table:T3}} Adjudicated PSDI-SHACL conformance, multi-format consumer readback, and two-sided Snakemake provenance and dashboard claims.** Live verdicts read from *papers/claimcheck_benchmark/results/claims.json*.
+
+| Conformance or provenance check | Cohort | Estimate [{{c:CI_PCT}} CI] verdict | Registered |
+|---|---|---|---|
+| plain-DCAT PSDI-SHACL fixes | {{n:BM_PSDI}} | {{cell:BM_PSDI}} | {{reg:BM_PSDI}} |
+| multi-format readback suite | {{n:BM_CONF}} | {{cell:BM_CONF}} | {{reg:BM_CONF}} |
+| malformed metadata accepted | {{n:BM_CONF_K1}} | {{cell:BM_CONF_K1}} | {{reg:BM_CONF_K1}} |
+| planted provenance defects | {{n:BM_PROV_K1}} | {{cell:BM_PROV_K1}} | {{reg:BM_PROV_K1}} |
+| clean workflow false flags | {{n:BM_PROV_R1}} | {{cell:BM_PROV_R1}} | {{reg:BM_PROV_R1}} |
+
+{{table:T4}} Adjudicated mammalian CRY1 and CRY2 structural rearrangement, tryptophan rotamer switch, and ChEMBL4257306 SAR claims.** Scored per dataset without cross-target averaging.
+
+| Cryptochrome check | Cohort | Estimate [{{c:CI_PCT}} CI] verdict | Registered |
+|---|---|---|---|
+| rigid lid C-alpha null | {{n:BM_CRY_S1}} | {{cell:BM_CRY_S1}} | {{reg:BM_CRY_S1}} |
+| lid side-chain RMSD shift | {{n:BM_CRY_S2}} | {{cell:BM_CRY_S2}} | {{reg:BM_CRY_S2}} |
+| selective Trp *chi2* sign | {{n:BM_CRY_S4}} | {{cell:BM_CRY_S4}} | {{reg:BM_CRY_S4}} |
+| {{c:CRY_TRANS_SHIFT}} translation ruler | {{n:BM_CRY_KA1}} | {{cell:BM_CRY_KA1}} | {{reg:BM_CRY_KA1}} |
+| difluorocarbazole null | {{n:BM_CRY_C1}} | {{cell:BM_CRY_C1}} | {{reg:BM_CRY_C1}} |
+| *xlogp* vs heavy-atom AUROC | {{n:BM_CRY_C4}} | {{cell:BM_CRY_C4}} | {{reg:BM_CRY_C4}} |
+| cyclic epimer sign test | {{n:BM_CRY_E1}} | {{cell:BM_CRY_E1}} | {{reg:BM_CRY_E1}} |
+| *Per2-dLuc* vs *FLAG3* offset | {{n:BM_CRY_A1}} | {{cell:BM_CRY_A1}} | {{reg:BM_CRY_A1}} |
+| *pEC50* self-copy Spearman | {{n:BM_CRY_KA2}} | {{cell:BM_CRY_KA2}} | {{reg:BM_CRY_KA2}} |
+| heavy-atom self AUROC diff | {{n:BM_CRY_KA3}} | {{cell:BM_CRY_KA3}} | {{reg:BM_CRY_KA3}} |
+| shuffled *pEC50* control | {{n:BM_CRY_RC1}} | {{cell:BM_CRY_RC1}} | {{reg:BM_CRY_RC1}} |
+| uniform random AUROC | {{n:BM_CRY_RC2}} | {{cell:BM_CRY_RC2}} | {{reg:BM_CRY_RC2}} |
+
+<!-- section:extended_data_legends -->
+## Extended Data legends
+
+{{figure:ED1}}
+
+<!-- section:supplementary_text -->
+## Supplementary text
+
+Generated ledger stage1_atoms/results/atoms.md and token table results/tokens.tsv record every upstream claim file, SHA-256 digest, and printed token value. The companion Journal of Open Source Software submission rendered from the identical token dictionary sits in results/joss/paper.md and /home/ben/code/claimcheck/paper/paper.md.
+
+<!-- section:statements -->
+## Data and code availability
+
+The *Claimcheck* package, CLI entry points (*claimcheck* and *claimcheck-dashboard*), tutorials, and test suite are available under the {{c:CC_LICENSE}} license at {{c:CC_REPO_URL}} (local checkout /home/ben/code/claimcheck). Upstream benchmark tables and scripts reside in /home/ben/code/claimcheck/papers/claimcheck_benchmark, and this publishing workflow resides in /home/ben/code/claimcheck/papers/claimcheck_foss_joss.
+
+<!-- section:references -->
+## References
+
+{{references:all}}

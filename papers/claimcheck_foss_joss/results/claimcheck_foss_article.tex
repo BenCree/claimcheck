@@ -1,0 +1,266 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hypcap=false]{caption}
+\DeclareCaptionLabelSeparator{pipe}{\,\textbar\,}
+\captionsetup[figure]{name=Fig.,labelfont=bf,labelsep=pipe,font=small}
+\captionsetup[table]{name=Table,labelfont=bf,labelsep=pipe,font=small}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\hypersetup{
+  pdftitle={Claimcheck: Zero-Dependency Three-Valued Statistical Claim Adjudication, Snakemake Provenance Verification, FAIR Metadata Readback, and Phosphor-Terminal Dashboards},
+  pdfauthor={Ben Cree},
+  pdfsubject={Claimcheck zero-dependency statistical claim adjudication and FAIR dataset software article}
+}
+
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.80}
+
+\title{\vspace{-1.0cm}\textbf{Claimcheck: Zero-Dependency Three-Valued Statistical Claim Adjudication, Snakemake Provenance Verification, FAIR Metadata Readback, and Phosphor-Terminal Dashboards}}
+\author{Ben Cree}
+\date{\small Draft v1 of 11 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Computational studies routinely publish numerical claims that become detached from their units, resampling structure, and execution recipes. We present \textit{Claimcheck}, an MIT-licensed Python package that recomputes pre-registered statistical claims from declared tables and returns \textit{agrees}, \textit{refuted}, or \textit{unverifiable}. Core adjudication, belief propagation, provenance checks, and HTML dashboards run without third-party dependencies across 14 of 14 cases (0.6 to 1, agrees).
+
+Across controlled cluster-resampled benchmarks, \textit{Claimcheck} recovers exact theoretical verdicts on 12 of 12 cases (0.6 to 1, agrees). Shared-stream cluster permutations provide Holm and Westfall-Young \textit{maxT} family adjustments while recovering planted monotone signal at 0.936 (0.55 to 0.99, agrees). Binary shortlist retrieval reports exact confusion counts (12 true positives, 3 false positives, 4 false negatives, 41 true negatives) at F1 0.774 (0.5 to 0.98, agrees).
+
+Checking plain DCAT against vendored PSDI SHACL shapes exposes 23 of 23 records that \textit{claimcheck.psdi} resolves (0.75 to 1, agrees). Malformed metadata twins score 0 of 8 records (0 to 0.5, agrees). Two-sided Snakemake provenance and scrutiny audits detect 10 of 10 fixtures (0.6 to 1, agrees) with 0 of 8 fixtures false flags (0 to 0.5, agrees). On cryptochromes CRY1 and CRY2, \textit{Claimcheck} refutes rigid lid homology (1.77 \AA{} vs 0 \AA{}, refuted) and confirms rotamer partitioning across 9 of 9 PDB structures (0.6 to 1, agrees).
+\end{abstract}
+
+\section{Introduction}
+Scientific tables and the claims written about them separate rapidly during iterative computational campaigns \citep{wilson2017good,grossfield2019uncertainty}. A correlation or error reduction quoted in a report depends on physical units, join coverage, outlier handling, and the independent unit of resampling \citep{hesterberg2015what,truchon2007evaluating}. When rows share protein targets, chemical scaffolds, or simulation seeds, naive row-level intervals understate uncertainty and convert noise into apparent discoveries \citep{grossfield2019uncertainty}.
+
+Manual transcription and automated text generation compound this fragility. Copy-pasted point estimates survive input updates, and underpowered comparisons get misreported as null effects. Exported metadata manifests also pass syntax checks while yielding 0 records to downstream loaders \citep{wilkinson2016fair,akhtar2024croissant}. Target users include computational chemists, structural biologists, machine-learning benchmark authors, and automated laboratory workflows on workstations and headless cluster nodes.
+
+Existing open-source packages address separate layers of this problem, as summarised in Table~\ref{tab:T1}. Dataframe validators such as \textit{Pandera} \citep{pandera2020bantilan} enforce column types and value bounds without cluster-resampled hypothesis verdicts or \textit{unverifiable} interval guards. Workflow engines such as \textit{Snakemake} \citep{molder2021snakemake} record input SHA-256 checksums and timestamps without linking provenance to statistical verdicts or belief caveats \citep{clark2014evidence}.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Capability comparison across data validation, workflow provenance, metadata, and statistical claim-checking tools.} Comparison of \textit{Claimcheck} (0.1.0, MIT license) against established scientific Python packages.}
+\label{tab:T1}
+\vspace{4pt}
+{\footnotesize\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{>{\raggedright\arraybackslash\hspace{0pt}}p{0.103\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.099\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.144\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.136\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.136\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.136\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.140\textwidth}}
+\toprule
+\textbf{Package} & \textbf{Core deps} & \textbf{Three-valued cluster CI} & \textbf{Multiplicity \& belief} & \textbf{Snakemake store grade} & \textbf{FAIR \& SHACL readback} & \textbf{Default HTML dashboard} \\
+\midrule
+\textit{Pandera} & pandas & Schema bounds only & None & None & None & None \\
+\textit{Snakemake} & Python stack & None (task runner) & None & Writes store & Workflow crate & Execution report \\
+\textit{mlcroissant} & absl, etils & None & None & None & Croissant loader & None \\
+\textit{ro-crate-py} & rocrate & None & None & None & RO-Crate builder & HTML preview \\
+\textit{pySHACL} & rdflib & None & None & None & SHACL validator & None \\
+\textit{Claimcheck} (this work) & Stdlib only (0) &  &  &  &  &  \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Metadata libraries such as \textit{mlcroissant} \citep{akhtar2024croissant}, \textit{ro-crate-py} \citep{soilandreyes2022rocrate}, and \textit{pySHACL} \citep{knublauch2017shacl,albertoni2024dcat3} serialize or validate descriptors without recomputed claims or unit checks. Instead of duplicating \textit{Snakemake} or \textit{rdflib}, \textit{Claimcheck} (Fig.~\ref{fig:F1}) pairs a zero-dependency statistical core with Snakemake provenance audits, FAIR emitters, belief graphs, and phosphor HTML dashboards.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.52\textheight,keepaspectratio]{figures/F1.png}
+\caption{\textbf{Zero-dependency architecture, provenance verification, and FAIR publishing pipeline of Claimcheck.} Conceptual software architecture connecting \texttt{context.toml} claim pre-registration and column validation (\texttt{validate.py}), pure-stdlib cluster-resampled adjudication and multiplicity adjustment (\texttt{relate.py}, \texttt{scrutiny.py}), closed-vocabulary belief caveat propagation (\texttt{belief.py}), Snakemake store provenance grading (\texttt{grading.py}), default phosphor-terminal HTML dashboards (\texttt{dashboard.py}, \texttt{propose.py}, \texttt{mcp\_\allowbreak{}server.py}), and reader-verified metadata emission (\texttt{croissant.py}, \texttt{dcat.py}, \texttt{psdi.py}, \texttt{graph.py}, \texttt{rocrate.py}). Solid boxes denote shipped modules; no empirical points or error bars are plotted.}
+\label{fig:F1}
+\end{figure}
+
+\section{Results}
+\subsection{Zero-dependency core architecture and three-valued interval calibration}
+
+The \textit{Claimcheck} core imports only the Python $>$= 3.11 standard library and classifies pre-registered hypotheses into \textit{agrees}, \textit{refuted}, and \textit{unverifiable} verdicts (Fig.~\ref{fig:F1}, Fig.~\ref{fig:F3}). In \textit{context.toml}, an experiment declares its datasets (\textit{computed} or \textit{manual} with pinned SHA-256 digests), UDUNITS-2 column units, and pre-registered relationships naming an explicit \textit{resampling\_unit}. Keeping core adjudication free of external libraries allows identical verification inside minimal containers and cluster batch nodes.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.52\textheight,keepaspectratio]{figures/F3.png}
+\caption{\textbf{Zero-dependency core execution, PSDI-SHACL conformance, and two-sided Snakemake provenance verification.} Panel a: binomial proportions and exact 95\% Clopper-Pearson intervals across stdlib-only core execution (14 of 14 cases against 0.6 to 1, agrees), three-valued interval calibration (12 of 12 cases against 0.6 to 1, agrees), resolution of plain-DCAT PSDI-SHACL violations (23 of 23 records against 0.75 to 1, agrees), published format readback (7 of 8 records against 0.5 to 1, unverifiable), and malformed twin acceptance (0 of 8 records against 0 to 0.5, agrees). Panel b: two-sided Snakemake provenance, column validation, scrutiny, and default dashboard checks showing planted defect detection (10 of 10 fixtures against 0.6 to 1, agrees) beside clean workflow false flags (0 of 8 fixtures against 0 to 0.5, agrees).}
+\label{fig:F3}
+\end{figure}
+
+To test zero-dependency portability directly rather than inspecting import lines, we executed each core module behind a Python meta-path hook that blocks every non-standard-library package. All core modules import and pass functional self-checks across 14 of 14 cases (exact 95\% CI 0.768 to 1, p = 0.000122; agrees) against 0.6 to 1 (Table~\ref{tab:T2}). Before running estimators, \textit{claimcheck.validate} checks every declared column and resampling unit against CSV headers so typos halt execution immediately.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Adjudicated zero-dependency core, three-valued calibration, multiplicity family, and binary retrieval confusion claims.} Live verdicts read from \textit{\nolinkurl{papers/claimcheck_benchmark/results/claims.json}}.}
+\label{tab:T2}
+\vspace{4pt}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash\hspace{0pt}}p{0.251\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.168\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.337\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.159\textwidth}}
+\toprule
+\textbf{Benchmark check} & \textbf{Cohort} & \textbf{Estimate [95\% CI] verdict} & \textbf{Registered} \\
+\midrule
+stdlib-only core modules & 14 cases & 14 of 14 [0.768, 1, p = 0.000122] agrees & 0.6 to 1 \\
+three-valued calibration & 12 cases & 12 of 12 [0.735, 1, p = 0.000488] agrees & 0.6 to 1 \\
+permuted verdict control & 12 cases & 2 of 12 [0.0209, 0.484, p = 0.0386] unverifiable & 0.05 to 0.8 \\
+\textit{null\_screen} \textit{f\_null\_1} & 40 clusters & 0.205 [-0.146, 0.498, p = 0.2] agrees & 0 \\
+\textit{null\_screen} \textit{f\_null\_2} & 40 clusters & 0.228 [-0.124, 0.524, p = 0.149] agrees & 0 \\
+\textit{null\_screen} \textit{f\_null\_3} & 40 clusters & -0.0274 [-0.335, 0.318, p = 0.878] agrees & 0 \\
+\textit{null\_screen} \textit{f\_null\_4} & 40 clusters & -0.138 [-0.418, 0.173, p = 0.399] agrees & 0 \\
+planted monotone signal & 40 clusters & 0.936 [0.865, 0.966, p = 0.0005] agrees & 0.55 to 0.99 \\
+shortlist retrieval \textit{f1} & 60 compounds & 0.774 [0.583, 0.923] agrees & 0.5 to 0.98 \\
+shortlist \textit{precision} & 60 compounds & 0.8 [0.579, 1] unverifiable & 0.5 to 0.99 \\
+shortlist \textit{recall} & 60 compounds & 0.75 [0.5, 0.941] agrees & 0.45 to 0.98 \\
+self-truth oracle \textit{f1} & 60 compounds & 1 [1, 1] agrees & 0.99 to 1 \\
+random shortlist \textit{f1} & 60 compounds & 0.194 [0, 0.387] agrees & 0 to 0.55 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+We next evaluated three-valued statistical classification across controlled synthetic cohorts. Cohorts span true associations, false predictions, underpowered small-cluster cohorts, missing units, and boundary identities. Additional cohorts test paired \textit{roc\_auc\_difference}, Clopper-Pearson counts \citep{clopper1934use}, and heteroscedastic \textit{pool\_check} rules. Adjudication recovers the exact theoretical verdict on 12 of 12 cases (exact 95\% CI 0.735 to 1, p = 0.000488; agrees) against 0.6 to 1. A seeded random permutation of verdict labels scores 2 of 12 cases (exact 95\% CI 0.0209 to 0.484, p = 0.0386; unverifiable) against 0.05 to 0.8 (Table~\ref{tab:T2}). Notably, when every unit in a small cohort passes at 1 yet the Clopper-Pearson interval straddles 0.5, \textit{Claimcheck} returns \textit{unverifiable} rather than an unearned pass.
+
+\subsection{Family-wise multiplicity control and binary retrieval confusion diagnostics}
+
+Shared-stream cluster permutations adjust p values across hypothesis families via Holm and Westfall-Young \textit{maxT} procedures, while binary retrieval estimators report exact confusion-matrix counts (Fig.~\ref{fig:F2}). Screening campaigns frequently test multiple descriptors against one biological outcome across clustered compounds. Under \textit{family = "null\_screen"}, \textit{claimcheck.relate} shares identical cluster permutations across aligned family members. That shared stream yields Holm step-down adjustments \citep{holm1979simple} and correlation-aware Westfall-Young \textit{maxT} p values \citep{westfall1993resampling}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.52\textheight,keepaspectratio]{figures/F2.png}
+\caption{\textbf{Family-wise multiplicity control and two-column binary retrieval confusion-matrix adjudication.} Panel a: Spearman correlations across 40 clusters (\texttt{\nolinkurl{data/\allowbreak{}multiplicity_family.csv}}, 2,000 shared cluster permutations). Blue circles mark the 4 null descriptors in \texttt{null\_\allowbreak{}screen} (all agrees against 0, dashed zero line); the teal square marks the planted monotone signal (0.936 against 0.55 to 0.99, agrees); vertical bars show 95\% cluster-bootstrap intervals. Panel b: binary retrieval across 60 compounds (\texttt{\nolinkurl{data/\allowbreak{}retrieval_shortlist.csv}}, 12 true positives, 3 false positives, 4 false negatives, 41 true negatives): blue circles show \texttt{f1} (0.774 against 0.5 to 0.98, agrees), \texttt{precision}, and \texttt{recall} (0.75 against 0.45 to 0.98, agrees); teal square oracle (1 against 0.99 to 1, agrees); vermilion triangle random control (0.194 against 0 to 0.55, agrees).}
+\label{fig:F2}
+\end{figure}
+
+Across 40 clusters (Fig.~\ref{fig:F2}), all 4 collinear and independent null descriptors in \textit{null\_screen} remain unrejected at family-wise alpha 0.05. Individual null estimates read 0.205 (95\% CI -0.146 to 0.498, 40 clusters, p = 0.2, R\textsuperscript{2} = 0.0422; agrees) against 0, 0.228 (95\% CI -0.124 to 0.524, 40 clusters, p = 0.149, R\textsuperscript{2} = 0.0521; agrees) against 0, -0.0274 (95\% CI -0.335 to 0.318, 40 clusters, p = 0.878, R\textsuperscript{2} = 0.00075; agrees) against 0, and -0.138 (95\% CI -0.418 to 0.173, 40 clusters, p = 0.399, R\textsuperscript{2} = 0.0191; agrees) against 0. Beside the null family, the planted monotone signal recovers rank correlation 0.936 (95\% CI 0.865 to 0.966, 40 clusters, p = 0.0005, R\textsuperscript{2} = 0.876; agrees) against 0.55 to 0.99 (Table~\ref{tab:T2}). Family p adjustments travel alongside each row without altering interval-based claim verdicts.
+
+For virtual screening shortlists where rank correlation over inactive decoys obscures early retrieval \citep{truchon2007evaluating}, \textit{Claimcheck} provides two-column binary indicators \textit{f1}, \textit{precision}, and \textit{recall}. Every row emits exact confusion counts (\textit{tp}, \textit{fp}, \textit{fn}, \textit{tn}, \textit{precision}, \textit{recall}, \textit{specificity}, and \textit{fpr}). Across 60 compounds (Fig.~\ref{fig:F2}), shortlist selection yields 12 true positives, 3 false positives, 4 false negatives, and 41 true negatives. Adjudicated \textit{f1} reaches 0.774 (95\% CI 0.583 to 0.923, 60 compounds; agrees) against 0.5 to 0.98, and \textit{recall} reaches 0.75 (95\% CI 0.5 to 0.941, 60 compounds; agrees) against 0.45 to 0.98. Because the upper bootstrap bound of \textit{precision} touches 1 above its strict upper target, \textit{precision} reads 0.8 (95\% CI 0.579 to 1, 60 compounds; unverifiable) against 0.5 to 0.99. Self-truth oracle \textit{f1} scores 1 (95\% CI 1 to 1, 60 compounds; agrees) against 0.99 to 1, whereas a seeded random shortlist scores 0.194 (95\% CI 0 to 0.387, 60 compounds; agrees) against 0 to 0.55 (Table~\ref{tab:T2}).
+
+\subsection{PSDI-SHACL conformance and reader-level FAIR metadata readback}
+
+Checking plain W3C DCAT against vendored PSDI SHACL shapes exposes structural violations that \textit{claimcheck.psdi} eliminates (Fig.~\ref{fig:F3}). Consumer readback simultaneously catches valid manifests whose files do not resolve. Schema validation alone does not prove that a downstream researcher can load a published dataset \citep{wilkinson2016fair}. During our development, a valid Croissant manifest yielded 0 records because relative paths resolved from the metadata subfolder.
+
+To measure external catalogue conformance against rules written by domain maintainers, \textit{Claimcheck} vendors 68 kB of pinned PSDI SHACL shapes \citep{knublauch2017shacl,albertoni2024dcat3}. Checking plain \textit{claimcheck.dcat} output against those shapes produces 23 of 23 records, including closed-shape rejections of custom namespace terms and literal download URLs. Dedicated \textit{claimcheck.psdi} emission resolves 23 of 23 records (exact 95\% CI 0.852 to 1, p = 2.38e-07; agrees) against 0.75 to 1, leaving 0 real violations modulo 3 documented absent-identifier exemptions (Table~\ref{tab:T3}).
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Adjudicated PSDI-SHACL conformance, multi-format consumer readback, and two-sided Snakemake provenance and dashboard claims.} Live verdicts read from \textit{\nolinkurl{papers/claimcheck_benchmark/results/claims.json}}.}
+\label{tab:T3}
+\vspace{4pt}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash\hspace{0pt}}p{0.286\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.148\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.332\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.148\textwidth}}
+\toprule
+\textbf{Conformance or provenance check} & \textbf{Cohort} & \textbf{Estimate [95\% CI] verdict} & \textbf{Registered} \\
+\midrule
+plain-DCAT PSDI-SHACL fixes & 23 records & 23 of 23 [0.852, 1, p = 2.38e-07] agrees & 0.75 to 1 \\
+multi-format readback suite & 8 records & 7 of 8 [0.473, 0.997, p = 0.0703] unverifiable & 0.5 to 1 \\
+malformed metadata accepted & 8 records & 0 of 8 [0, 0.369, p = 0.00781] agrees & 0 to 0.5 \\
+planted provenance defects & 10 fixtures & 10 of 10 [0.692, 1, p = 0.00195] agrees & 0.6 to 1 \\
+clean workflow false flags & 8 fixtures & 0 of 8 [0, 0.369, p = 0.00781] agrees & 0 to 0.5 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+We next audited multi-format consumer readback (Fig.~\ref{fig:F3}). Croissant record loading \citep{akhtar2024croissant}, PSDI SHACL, RDF \textit{graph.ttl}, EVI axioms \citep{clark2014evidence}, RO-Crate 1.1 \citep{soilandreyes2022rocrate}, RFC-8259 \textit{null} ranges, and broken-URL refusal all pass. Plain DCAT relative literal dereferencing records the expected root-offset gap, yielding 7 of 8 records (exact 95\% CI 0.473 to 0.997, p = 0.0703; unverifiable) against 0.5 to 1. We also tested planted malformed twins with broken URLs, \textit{Infinity} JSON tokens, fake identifiers, closed VCards, and missing licenses. Additional malformed twins carry altered digests, fan-out joins, and \textit{eV}-to-\textit{kcal/mol} unit mismatches. Across those twins, \textit{Claimcheck} accepts 0 of 8 records (exact 95\% CI 0 to 0.369, p = 0.00781; agrees) against 0 to 0.5 (Table~\ref{tab:T3}).
+
+\subsection{Snakemake provenance grading, scrutiny guards, and default phosphor dashboards}
+
+Without writing duplicate run receipts, \textit{claimcheck.grading} decodes Snakemake metadata records to audit file provenance, while \textit{claimcheck.dashboard} builds phosphor-terminal HTML views by default (Fig.~\ref{fig:F1}, Fig.~\ref{fig:F3}). Snakemake already records input SHA-256 digests, rule names, commands, and timestamps in \textit{.snakemake/metadata/} \citep{molder2021snakemake}. The grader reads that store directly and assigns each artifact to 5 tiers (\textit{NONE}, \textit{DECLARED}, \textit{EXECUTED}, \textit{REPRODUCED}, \textit{VERIFIED}). It also checks whether \textit{results/graph.ttl} brings the experiment into the RDF corpus.
+
+In parallel, \textit{claimcheck.scrutiny} inspects ledgers and Markdown logs for three silent failure modes. These cover bound-pinned \textit{cannot\_fail} claims, inverted \textit{refuted\_control} baselines, and \textit{prose\_conflict} text with mismatched confidence intervals. Planted defect fixtures test unclaimed files, mutated inputs, timestamp edits, interrupted markers, vanished outputs, log tracebacks, missing columns, and all three scrutiny guards. Across those planted defects, \textit{Claimcheck} detects 10 of 10 fixtures (exact 95\% CI 0.692 to 1, p = 0.00195; agrees) against 0.6 to 1 (Table~\ref{tab:T3}).
+
+Every run of the shared \textit{check\_claims} and \textit{graph} Snakemake rules also writes HTML views (\textit{dashboard.html}) and proposals (\textit{proposals.json}) inside \textit{results/} by default. Built via \textit{claimcheck-dashboard} using only the Python standard library, each phosphor page embeds base64 plots, SVG interval cards, belief graphs, \textit{--serve} streaming, and \textit{--multi} indices. On clean Snakemake workflows, default dashboards, campaign indices, and live HTTP checks, false flags read 0 of 8 fixtures (exact 95\% CI 0 to 0.369, p = 0.00781; agrees) against 0 to 0.5 (Table~\ref{tab:T3}).
+
+\subsection{Mammalian cryptochrome CRY1 versus CRY2 selectivity and belief propagation}
+
+On mammalian cryptochromes CRY1 and CRY2, \textit{Claimcheck} refutes rigid-pocket homology, routes the caveat selectively, and verifies structural and chemical selectivity determinants (Fig.~\ref{fig:F4}, Extended Data Fig.~\ref{fig:ED1}). Mammalian CRY1 and CRY2 share 94.1\% sequence identity across 17 FAD-pocket sites and 100\% identity across 8 \textit{FFQQFFHC} lid sites \citep{miller2020isoform,miller2021structural,miller2022cry2}. Despite that near-complete conservation, small-molecule modulators achieve strong isoform selectivity.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.52\textheight,keepaspectratio]{figures/F4.png}
+\caption{\textbf{Mammalian CRY1 versus CRY2 lid-loop structural rearrangement and selective tryptophan rotamer partitioning.} Panel a: heavy-atom side-chain RMSD versus backbone C-alpha displacement across 25 sites comparing superposed apo mouse CRY1 (7D0M) and CRY2 (7D0N): blue circles mark 17 FAD-pocket sites and vermilion triangles mark 8 sequence-identical \texttt{FFQQFFHC} lid-loop sites, refuting zero backbone difference (1.77 \AA{} against 0 \AA{}, refuted) and confirming side-chain rearrangement (3.72 \AA{} against 1.5 to 10 \AA{}, agrees). Panel b: chain-mean Trp \texttt{W399} and \texttt{W417} \texttt{chi2} angles across 9 PDB structures (\texttt{CRY1-selective} blue circles below 0 deg, \texttt{CRY2-selective} vermilion squares above 0 deg; 9 of 9 PDB structures against 0.6 to 1, agrees).}
+\label{fig:F4}
+\end{figure}
+
+Across superposed apo CRY1 (7D0M) and CRY2 (7D0N) structures (Fig.~\ref{fig:F4}, Extended Data Fig.~\ref{fig:ED1}), \textit{Claimcheck} refutes zero C-alpha displacement difference between lid and pocket at 1.77 \AA{} (95\% CI 1.16 to 2.31, 25 sites; refuted) against 0 \AA{}. Lid-loop heavy-atom side chains rearrange above the primary pocket by 3.72 \AA{} (95\% CI 1.85 to 5.8, 25 sites; agrees) against 1.5 to 10 \AA{}. The rigid +2.0 \AA{} coordinate-translation ruler control recovers 3.34 \AA{} (95\% CI 2.98 to 3.72, 25 sites; agrees) against 2.5 to 4.5 \AA{}, satisfying distance-instrument scrutiny (Table~\ref{tab:T4}). Selective co-crystal ligands partition by negative \textit{W399} and positive \textit{W417} \textit{chi2} rotamers across 9 of 9 PDB structures (exact 95\% CI 0.664 to 1, p = 0.00391; agrees) against 0.6 to 1.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Adjudicated mammalian CRY1 and CRY2 structural rearrangement, tryptophan rotamer switch, and ChEMBL4257306 SAR claims.} Scored per dataset without cross-target averaging.}
+\label{tab:T4}
+\vspace{4pt}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash\hspace{0pt}}p{0.263\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.160\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.323\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.168\textwidth}}
+\toprule
+\textbf{Cryptochrome check} & \textbf{Cohort} & \textbf{Estimate [95\% CI] verdict} & \textbf{Registered} \\
+\midrule
+rigid lid C-alpha null & 25 sites & 1.77 \AA{} [1.16, 2.31] refuted & 0 \AA{} \\
+lid side-chain RMSD shift & 25 sites & 3.72 \AA{} [1.85, 5.8] agrees & 1.5 to 10 \AA{} \\
+selective Trp \textit{chi2} sign & 9 PDB structures & 9 of 9 [0.664, 1, p = 0.00391] agrees & 0.6 to 1 \\
++2.0 \AA{} translation ruler & 25 sites & 3.34 \AA{} [2.98, 3.72] agrees & 2.5 to 4.5 \AA{} \\
+difluorocarbazole null & 38 clusters & -0.0306 pEC50 [-0.27, 0.178] agrees & 0 pEC50 \\
+\textit{xlogp} vs heavy-atom AUROC & 38 clusters & 0.15 [0.0678, 0.247, p = 0.0005] agrees & -0.35 to 0.35 \\
+cyclic epimer sign test & 13 blocks & 13 of 13 [1, 1, p = 0.000244] agrees & 0.65 to 1 \\
+\textit{Per2-dLuc} vs \textit{FLAG3} offset & 9 compounds & 1.73 pEC50 [1.14, 2.3] agrees & 0.8 to 3 pEC50 \\
+\textit{pEC50} self-copy Spearman & 38 clusters & 1 [1, 1, p = 0.0005] agrees & 1 \\
+heavy-atom self AUROC diff & 38 clusters & 0 [0, 0, p = 1] agrees & 0 \\
+shuffled \textit{pEC50} control & 38 clusters & 0.0148 [-0.14, 0.137, p = 0.893] agrees & 0 \\
+uniform random AUROC & 38 clusters & 0.512 [0.45, 0.575, p = 0.864] agrees & 0.5 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+In the declared \textit{[belief]} graph, refuting \textit{BM\_CRY\_S1} automatically propagates a \textit{falsified} caveat onto \textit{rigid\_homology\_docking\_shortlist}. Because \textit{conformation\_selective\_triage} declares a \textit{supersedes} edge over rigid homology and rests on \textit{BM\_CRY\_S4} (agrees), \textit{isoform\_selective\_lead\_triage} inherits 0 falsified caveats. Across 247 ChEMBL4257306 carbazole modulators (Extended Data Fig.~\ref{fig:ED1}), core difluorination mean potency difference across tail clusters reads -0.0306 pEC50 (95\% CI -0.27 to 0.178, 38 clusters; agrees) against 0 pEC50. Paired \textit{roc\_auc\_difference} on identical compounds shows lipophilicity (\textit{xlogp}) beats heavy-atom count for sub-200 nM enrichment by 0.15 (95\% CI 0.0678 to 0.247, 38 clusters, p = 0.0005; agrees) against -0.35 to 0.35. Matched cyclic-headgroup epimers favour the \textit{(@@)} stereoisomer across 13 of 13 blocks (95\% CI 1 to 1, p = 0.000244; agrees) against 0.65 to 1. Functional \textit{Per2-dLuc} period lengthening exceeds bulk \textit{CRY1-FLAG3} stabilization by 1.73 pEC50 (95\% CI 1.14 to 2.3, 9 compounds; agrees) against 0.8 to 3 pEC50. Self-copy rank correlation reaches 1 (95\% CI 1 to 1, 38 clusters, p = 0.0005, R\textsuperscript{2} = 1; agrees) against 1, and paired AUROC self-difference reaches 0 (95\% CI 0 to 0, 38 clusters, p = 1; agrees) against 0. Shuffled potency control reads 0.0148 (95\% CI -0.14 to 0.137, 38 clusters, p = 0.893, R\textsuperscript{2} = 0.000218; agrees) against 0, and uniform random AUROC reads 0.512 (95\% CI 0.45 to 0.575, 38 clusters, p = 0.864; agrees) against 0.5 (Table~\ref{tab:T4}).
+
+\section{Discussion}
+Our benchmarks clarify three operational boundaries of \textit{Claimcheck}. First, cluster-bootstrap percentile intervals can under-cover nominal levels below 35 clusters \citep{hesterberg2015what}. To guard small cohorts, \textit{Claimcheck} refuses cohorts below 3 clusters as \textit{unverifiable} and uses exact Clopper-Pearson intervals on \textit{binomial\_count} and \textit{topn\_recovery}. For \textit{pooled\_sd} and \textit{pooled\_se}, it defaults to exact chi-square intervals below 35 groups.
+
+Second, as confirmed by our live readback audit (7 of 8 records), plain \textit{claimcheck.dcat} emits project-relative download literals that do not resolve from \textit{results/dcat.ttl} alone. Projects requiring strict external catalogue resolution should emit \textit{claimcheck.croissant} (which rewrites \textit{contentUrl} relative to the output directory), \textit{claimcheck.psdi} (which enforces full IRIs under SHACL), or root-anchored \textit{claimcheck.rocrate}.
+
+Third, Snakemake records input digests rather than output digests, so \textit{claimcheck.grading} detects post-run output edits via modification-time drift exceeding 1.0 s. Detecting edits with reset timestamps requires \textit{claimcheck.grading --reproduce}, which reruns the workflow in an isolated copy and compares SHA-256 digests.
+
+Two extensions build naturally on this architecture. First, wrapping Snakemake input and output digests in cryptographic \textit{in-toto} Dead Simple Signing Envelope (DSSE) attestations will bind verdicts to verifiable runner identities across multi-institution campaigns. Second, pairing automated literature table extraction with \textit{context.toml} scaffolding will verify published statistical claims against their source tables upon ingestion.
+
+\subsection*{Conclusion}
+The \textit{Claimcheck} core executes without third-party dependencies across 14 of 14 cases (0.6 to 1, agrees) and classifies three-valued cluster-resampled verdicts across 12 of 12 cases (0.6 to 1, agrees). Multiplicity-controlled permutation families separate null features from planted signal (0.936 vs 0.55 to 0.99, agrees), and binary shortlist adjudication pairs resampled \textit{f1} (0.774 vs 0.5 to 0.98, agrees) with exact confusion counts. Dedicated PSDI emission resolves 23 of 23 records (0.75 to 1, agrees), and provenance checks detect 10 of 10 fixtures (0.6 to 1, agrees). On mammalian CRY1 and CRY2, \textit{Claimcheck} quantifies lid-loop rearrangement (3.72 \AA{} vs 1.5 to 10 \AA{}, agrees) and selective tryptophan rotamer partitioning across 9 of 9 PDB structures (0.6 to 1, agrees).
+
+\section{Methods}
+\textbf{Cluster-resampled intervals and three-valued verdicts.} Given observations partitioned into $G$ declared independent units (\textit{resampling\_unit}), \textit{claimcheck.relate} draws $B =$ 2,000 cluster-bootstrap resamples seeded deterministically at 20260815. Each draw samples $G$ whole clusters with replacement and recomputes estimator $\hat{\theta}$ across all rows in the drawn clusters. From the bootstrap distribution, \textit{claimcheck.relate} extracts the central 95\% percentile interval $[\hat{\theta}_{\mathrm{lo}}, \hat{\theta}_{\mathrm{hi}}]$. A point claim $\theta_c$ (or closed/open range $[L, U]$) returns \textit{agrees} when $\theta_c \in [\hat{\theta}_{\mathrm{lo}}, \hat{\theta}_{\mathrm{hi}}]$ (or $[\hat{\theta}_{\mathrm{lo}}, \hat{\theta}_{\mathrm{hi}}] \subseteq [L, U]$) and interval width satisfies $\hat{\theta}_{\mathrm{hi}} - \hat{\theta}_{\mathrm{lo}} \le w_{\max}$ (default 1.0). It returns \textit{refuted} when $\theta_c$ lies outside the interval (or the interval lies disjoint from $[L, U]$), and \textit{unverifiable} when $G <$ 3, a unit is undeclared, width exceeds $w_{\max}$, or the interval straddles a range boundary.
+
+\textbf{Estimators, paired differences, and confusion matrices.} Rank and linear estimators cover \textit{pearson}, \textit{spearman}, and \textit{kendall} ($\tau_b$ with optional \textit{tie\_tol}), screening curves \textit{roc\_auc} and \textit{bedroc} \citep{truchon2007evaluating}, and paired three-column differences (\textit{roc\_auc\_difference}, \textit{bedroc\_difference}, \textit{spearman\_difference}, \textit{pearson\_difference}, \textit{mae\_difference}) computed on identical rows with unit-level column-swap p values (\textit{paired\_swap\_p}). Value estimators cover \textit{mean}, \textit{sd}, \textit{fraction}, \textit{var\_share}, \textit{mean\_diff}, \textit{sign\_test}, \textit{binomial\_count} and \textit{topn\_recovery} (exact Clopper-Pearson intervals \citep{clopper1934use}), \textit{pooled\_sd} and \textit{pooled\_se} (exact chi-square below 35 groups, cluster bootstrap above, beside \textit{pool\_check} Hartley $F_{\max}$ and Brown-Forsythe criteria), and two-well \textit{stratified\_dF}. Binary retrieval estimators (\textit{f1}, \textit{precision}, \textit{recall}) threshold indicators at 0.5, compute $\mathrm{F}_{\mathrm{score}} = 2\,\mathrm{TP} / (2\,\mathrm{TP} + \mathrm{FP} + \mathrm{FN})$, and attach exact confusion counts (\textit{tp}, \textit{fp}, \textit{fn}, \textit{tn}, \textit{precision}, \textit{recall}, \textit{specificity}, \textit{fpr}).
+
+\textbf{Cluster permutations and family-wise multiplicity.} Two-sided cluster permutation p values shuffle outcome values across whole clusters (2,000 draws by default, tie tolerance 1e-12). Claims sharing \textit{family = "$<$name$>$"} on aligned cluster orders share one joint permutation stream, yielding Holm step-down adjusted $p_{\mathrm{Holm}}$ \citep{holm1979simple} and Westfall-Young single-step $p_{\mathrm{maxT}} = (1 + \sum_d \mathbb{I}[\max_j |T_j^{(d)} - c_j| \ge |T_k - c_k|]) / (D + 1)$ \citep{westfall1993resampling}.
+
+\textbf{Belief propagation, FAIR readback, and Snakemake provenance.} In \textit{claimcheck.belief}, assertions over a closed vocabulary (7 statuses, 13 predicates, 7 node kinds) link recomputed verdicts (\textit{tested\_by}) to delivered artifacts (\textit{rests\_on}), halting doubt across \textit{supersedes} edges. Emitters generate Croissant 1.1 \citep{akhtar2024croissant}, W3C DCAT \citep{albertoni2024dcat3}, SHACL-checked PSDI DCAT \citep{knublauch2017shacl}, RDF Turtle (\textit{graph.ttl}), EVI axioms \citep{clark2014evidence}, and RO-Crate 1.1 \citep{soilandreyes2022rocrate}. In \textit{claimcheck.grading}, URL-safe base64 keys under \textit{.snakemake/metadata/} decode input SHA-256 digests, timestamps, logs, and default \textit{results/dashboard.html} / \textit{\nolinkurl{results/proposals.json}} side effects without writing duplicate receipts. We read every result in this document at build time from the claims.json files named in atom\_claims.tsv: 30 claims from 1 claims files. Protocol constants live in \nolinkurl{config/constants.toml} with each source path. The verdicts use these digests of claimcheck relate.py: 14410e9f48f4ab4f (claimcheck commit worktree; 1 file). \nolinkurl{Results/digests.tsv} lists each checker and context.toml digest. \nolinkurl{Results/tokens.tsv} lists every printed token and its source. Each rebuild re-reads every claims file and stops if any verdict changes.
+
+\section*{Data and Code Availability}
+The \textit{Claimcheck} package, CLI entry points (\textit{claimcheck} and \textit{claimcheck-dashboard}), tutorials, and test suite are available under the MIT license at https://github.com/BenCree/claimcheck (local checkout \nolinkurl{/home/ben/code/claimcheck}). Upstream benchmark tables and scripts reside in \nolinkurl{/home/ben/code/claimcheck/papers/claimcheck_benchmark}, and this publishing workflow resides in \nolinkurl{/home/ben/code/claimcheck/papers/claimcheck_foss_joss}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\clearpage
+\section*{Extended Data Figures}
+\setcounter{figure}{0}
+\renewcommand{\theHfigure}{ED.\arabic{figure}}
+\captionsetup[figure]{name={Extended Data Fig.},labelfont=bf,labelsep=pipe,font=small}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.80\textwidth,height=0.54\textheight,keepaspectratio]{figures/ED1.png}
+\caption{\textbf{Top 10 ChEMBL4257306 carbazole molecules and aligned CRY1 and CRY2 pocket-lid three-dimensional residue displacements.} Panel a: two-dimensional chemical depictions of the top 10 ChEMBL4257306 circadian period modulators ranked by \texttt{pEC50} across 247 uncensored compounds (38 clusters). Panel b: residue-by-residue three-dimensional side-chain RMSD (blue bars FAD pocket, vermilion bars \texttt{FFQQFFHC} lid loop) and C-alpha displacement (grey bars) between superposed apo CRY1 (7D0M) and CRY2 (7D0N) across 25 sites; no error bars on single crystal pairs.}
+\label{fig:ED1}
+\end{figure}
+
+\clearpage
+\section*{Supplementary Information}
+Generated ledger \nolinkurl{stage1_atoms/results/atoms.md} and token table \nolinkurl{results/tokens.tsv} record every upstream claim file, SHA-256 digest, and printed token value. The companion Journal of Open Source Software submission rendered from the identical token dictionary sits in \nolinkurl{results/joss/paper.md} and \nolinkurl{/home/ben/code/claimcheck/paper/paper.md}.
+
+\end{document}

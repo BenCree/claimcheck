@@ -1,0 +1,9 @@
+fixture_id,false_flag
+clean_01_all_quotable_in_system,0
+clean_02_default_dashboard_graded,0
+clean_03_validate_zero_errors,0
+clean_04_scrutiny_zero_warnings,0
+clean_05_origins_match_rules,0
+clean_06_dashboard_svg_no_emdash,0
+clean_07_multi_campaign_index,0
+clean_08_http_serve_status_api,0

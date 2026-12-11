@@ -1,0 +1,9 @@
+atom,claim_id,resolves,status,expected_status,status_as_expected
+CLEAN_STDLIB,BM_STDLIB_P1_core_modules_run_without_third_party_imports,1,ok,ok,1
+CLEAN_CAL,BM_CAL_P1_three_valued_interval_calibration_accuracy,1,ok,ok,1
+CLEAN_MULT_SIG,BM_MULT_SIG_P1_planted_signal_rank_recovery,1,ok,ok,1
+CLEAN_RET_F1,BM_RET_F1_P1_shortlist_f1_with_confusion_counts,1,ok,ok,1
+CLEAN_PSDI,BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved,1,ok,ok,1
+CLEAN_CONF,BM_CONF_P1_published_formats_validate_and_read_back,1,ok,ok,1
+CLEAN_PROV,BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER,1,ok,ok,1
+CLEAN_CRY_S4,BM_CRY_S4_selective_complexes_trp_rotamer,1,ok,ok,1

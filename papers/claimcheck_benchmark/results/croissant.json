@@ -1,0 +1,1902 @@
+{
+  "@context": {
+    "@language": "en",
+    "@vocab": "https://schema.org/",
+    "citeAs": "cr:citeAs",
+    "column": "cr:column",
+    "conformsTo": "dct:conformsTo",
+    "containedIn": "cr:containedIn",
+    "cr": "http://mlcommons.org/croissant/",
+    "rai": "http://mlcommons.org/croissant/RAI/",
+    "data": {
+      "@id": "cr:data",
+      "@type": "@json"
+    },
+    "dataType": {
+      "@id": "cr:dataType",
+      "@type": "@vocab"
+    },
+    "dct": "http://purl.org/dc/terms/",
+    "examples": {
+      "@id": "cr:examples",
+      "@type": "@json"
+    },
+    "extract": "cr:extract",
+    "field": "cr:field",
+    "fileProperty": "cr:fileProperty",
+    "fileObject": "cr:fileObject",
+    "fileSet": "cr:fileSet",
+    "format": "cr:format",
+    "includes": "cr:includes",
+    "isLiveDataset": "cr:isLiveDataset",
+    "jsonPath": "cr:jsonPath",
+    "key": "cr:key",
+    "md5": "cr:md5",
+    "parentField": "cr:parentField",
+    "path": "cr:path",
+    "prov": "http://www.w3.org/ns/prov#",
+    "recordSet": "cr:recordSet",
+    "references": "cr:references",
+    "regex": "cr:regex",
+    "repeated": "cr:repeated",
+    "replace": "cr:replace",
+    "sc": "https://schema.org/",
+    "samplingRate": "cr:samplingRate",
+    "separator": "cr:separator",
+    "source": "cr:source",
+    "subField": "cr:subField",
+    "transform": "cr:transform",
+    "cc": "https://w3id.org/claimcheck/ns#"
+  },
+  "@type": "sc:Dataset",
+  "conformsTo": "http://mlcommons.org/croissant/1.1",
+  "name": "claimcheck_benchmark",
+  "description": "Empirical verification of Claimcheck zero-dependency adjudication, multiplicity control, binary confusion diagnostics, PSDI-SHACL conformance, Snakemake provenance grading, and mammalian cryptochrome selectivity",
+  "https://w3id.org/claimcheck/ns#context": "REGISTERED 2026-12-11 before generating benchmark tables in data/. Evaluates Claimcheck (version 0.1.0) across six\nsoftware verification suites and one biomolecular case study (mammalian cryptochrome CRY1 versus CRY2).\n\nLab book.\n1. Question: does Claimcheck execute its core adjudication and dashboard stack using only the Python standard library,\n   classify held, refuted, and unverifiable claims under cluster resampling, control family-wise error via Holm and\n   Westfall-Young maxT adjustments, emit exact binary confusion counts, resolve all 25 PSDI-SHACL violations found on\n   plain DCAT while passing Croissant and RO-Crate readback, detect planted Snakemake provenance and scrutiny defects,\n   and reproduce CRY1 versus CRY2 structural selectivity and belief caveat propagation?\n2. Files, rows, and independent units: data/stdlib_core_audit.csv (14 core modules, unit case_id),\n   data/interval_calibration.csv (12 calibration scenarios, unit case_id), data/multiplicity_family.csv (40 clusters,\n   unit cluster_id), data/retrieval_shortlist.csv (60 compounds across 20 clusters, unit compound_id),\n   data/psdi_shacl_violations.csv (25 SHACL findings, unit record_id), data/metadata_conformance.csv (8 format readback\n   checks, unit record_id), data/metadata_planted_bad.csv (8 malformed twins, unit record_id),\n   data/provenance_planted_defects.csv (10 planted provenance/scrutiny defects, unit fixture_id),\n   data/provenance_clean_controls.csv (8 clean provenance/dashboard controls, unit fixture_id), data/cry_sites.csv\n   (25 aligned 7D0M/7D0N sites, unit site_id), data/cry_selective_pdbs.csv (9 selective co-crystal PDBs, unit pdb_id),\n   and data/cry_sar.csv (247 ChEMBL4257306 carbazole rows across 138 clusters, unit cluster_id).\n3. Method: scripts/run_benchmarks.py executes live subprocess stdlib import-ban probes, pyshacl validation of plain DCAT\n   versus claimcheck.psdi, mlcroissant record iteration, roc-validator checks, isolated Snakemake provenance tampering\n   trials, and deterministic preparation of committed tutorials/data/cryptochrome_*.csv tables.\n4. Controls: known answers BM_RET_KA1, BM_CONF_K1, BM_PROV_K1, BM_CRY_KA1 (+2.0 A coordinate shift), BM_CRY_KA2\n   (self-copy Spearman = 1.0), and BM_CRY_KA3 (paired AUROC self-difference = 0.0); random controls BM_CAL_RC1,\n   BM_RET_RC1, BM_PROV_R1, BM_CRY_RC1, and BM_CRY_RC2; molecular-size baseline n_heavy_atoms in BM_CRY_C4.\n5. Units: binary pass/fail indicators in 1, C-alpha and side-chain displacements in angstrom, potency in pEC50, and\n   molecular size in atoms, each resampled over its declared independent unit.\n6. Cost: 2 CPU cores, under 20 seconds wall clock, 0.0 GPU-h.",
+  "license": "MIT",
+  "version": "0.1.0",
+  "datePublished": "2026-12-11",
+  "distribution": [
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_stdlib_core_audit_csv",
+      "name": "data_stdlib_core_audit_csv",
+      "contentUrl": "../data/stdlib_core_audit.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "a897a18cf29e42457fdafba0603bbf1ecb2d9e6ba9ada33c23f608e871aaf85b",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_interval_calibration_csv",
+      "name": "data_interval_calibration_csv",
+      "contentUrl": "../data/interval_calibration.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "f1b107dc812b1a4ecc1cb16a9e244df879202b3949652e119efd95f43b10a5b7",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "toy"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_multiplicity_family_csv",
+      "name": "data_multiplicity_family_csv",
+      "contentUrl": "../data/multiplicity_family.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "cf387283c06f3aee180cdbe4f4820cb293513fcf870e44a3142be63af6c4f37c",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "toy"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_retrieval_shortlist_csv",
+      "name": "data_retrieval_shortlist_csv",
+      "contentUrl": "../data/retrieval_shortlist.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "ab15cb74c08192a19d677c6e02e55d608ff5a6d7bc14be1742b813c991ba0758",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_psdi_shacl_violations_csv",
+      "name": "data_psdi_shacl_violations_csv",
+      "contentUrl": "../data/psdi_shacl_violations.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "23a8ae052226599db33f57e659a301c55e1786d9dc4fde832ea3bc121b46705e",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_metadata_conformance_csv",
+      "name": "data_metadata_conformance_csv",
+      "contentUrl": "../data/metadata_conformance.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "3b8c04c2e7ce10ca1497b57f76fddb4dd6aaecf0631b2b090a6d340cdcea9339",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_metadata_planted_bad_csv",
+      "name": "data_metadata_planted_bad_csv",
+      "contentUrl": "../data/metadata_planted_bad.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "8468f5bc0b968e42e0cf350608c3cb7c31e279662f0df63895cecfa8d789f455",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "toy"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_provenance_planted_defects_csv",
+      "name": "data_provenance_planted_defects_csv",
+      "contentUrl": "../data/provenance_planted_defects.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "8f6d4972e97ee81033b0141d02754646fd2a6b19b7fbdde861c44f5e71045d16",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "toy"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_provenance_clean_controls_csv",
+      "name": "data_provenance_clean_controls_csv",
+      "contentUrl": "../data/provenance_clean_controls.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "3d8a9d5d4403643d2282cdda7ace69176449abd46288ad15e513ad449e708976",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "test_case"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_cry_sites_csv",
+      "name": "data_cry_sites_csv",
+      "contentUrl": "../data/cry_sites.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "0f9b5094db97f65d083e9ec80ef76b746dcdeb6235015c456872612044d81e32",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "reference"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_cry_selective_pdbs_csv",
+      "name": "data_cry_selective_pdbs_csv",
+      "contentUrl": "../data/cry_selective_pdbs.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "fb3881a6a0299f6a53cbac5fba4f0862ec10a4b9901933feb58964448871189a",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "reference"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_cry_sar_csv",
+      "name": "data_cry_sar_csv",
+      "contentUrl": "../data/cry_sar.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "020fdcecbd36e1c0ad1c9f7c41a42cf5d30a543227cce389e05c66520b735382",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "reference"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_cry_epimers_csv",
+      "name": "data_cry_epimers_csv",
+      "contentUrl": "../data/cry_epimers.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "f9bc32d26c1c96738363147ed5c22fd23bd4f1d22ac3b518ceeb77f20112861a",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "reference"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_cry_dual_assay_csv",
+      "name": "data_cry_dual_assay_csv",
+      "contentUrl": "../data/cry_dual_assay.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "6f9e6199646135bd1a720355300f7e15a7c78d5ef431c719a04539c5bda09159",
+      "https://w3id.org/claimcheck/ns#origin": "computed",
+      "https://w3id.org/claimcheck/ns#level": "reference"
+    }
+  ],
+  "recordSet": [
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_stdlib_core_audit_csv_records",
+      "name": "data_stdlib_core_audit_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "stdlib_audit",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_stdlib_core_audit_csv_records/case_id",
+          "name": "case_id",
+          "description": "Core module identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_stdlib_core_audit_csv"
+            },
+            "extract": {
+              "column": "case_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_stdlib_core_audit_csv_records/stdlib_ok",
+          "name": "stdlib_ok",
+          "description": "1 when the module imports and executes its self-check with all third-party packages blocked, else 0.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_stdlib_core_audit_csv"
+            },
+            "extract": {
+              "column": "stdlib_ok"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Fourteen core Claimcheck modules executed behind a meta-path finder blocking all non-stdlib imports"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_interval_calibration_csv_records",
+      "name": "data_interval_calibration_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "calibration",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_interval_calibration_csv_records/case_id",
+          "name": "case_id",
+          "description": "Controlled statistical calibration scenario identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_interval_calibration_csv"
+            },
+            "extract": {
+              "column": "case_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_interval_calibration_csv_records/matches_truth",
+          "name": "matches_truth",
+          "description": "1 when Claimcheck returns the exact theoretical three-valued verdict (agrees, refuted, or unverifiable).",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_interval_calibration_csv"
+            },
+            "extract": {
+              "column": "matches_truth"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_interval_calibration_csv_records/permuted_match",
+          "name": "permuted_match",
+          "description": "1 when a seeded random permutation of verdicts matches the theoretical verdict (random control).",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_interval_calibration_csv"
+            },
+            "extract": {
+              "column": "permuted_match"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Twelve controlled three-valued interval adjudication scenarios across agrees, refuted, and unverifiable regimes"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_multiplicity_family_csv_records",
+      "name": "data_multiplicity_family_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "mult",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_multiplicity_family_csv_records/cluster_id",
+          "name": "cluster_id",
+          "description": "Independent cluster identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_multiplicity_family_csv"
+            },
+            "extract": {
+              "column": "cluster_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_multiplicity_family_csv_records/y_null",
+          "name": "y_null",
+          "description": "Cluster-correlated null outcome shared across the four null hypotheses.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_multiplicity_family_csv"
+            },
+            "extract": {
+              "column": "y_null"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_multiplicity_family_csv_records/f_null_1",
+          "name": "f_null_1",
+          "description": "Null descriptor 1 (correlated with descriptors 2..4, independent of y_null).",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_multiplicity_family_csv"
+            },
+            "extract": {
+              "column": "f_null_1"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_multiplicity_family_csv_records/f_null_2",
+          "name": "f_null_2",
+          "description": "Null descriptor 2 (correlated with descriptor 1, independent of y_null).",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_multiplicity_family_csv"
+            },
+            "extract": {
+              "column": "f_null_2"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_multiplicity_family_csv_records/f_null_3",
+          "name": "f_null_3",
+          "description": "Null descriptor 3 (independent Gaussian noise, independent of y_null).",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_multiplicity_family_csv"
+            },
+            "extract": {
+              "column": "f_null_3"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_multiplicity_family_csv_records/f_null_4",
+          "name": "f_null_4",
+          "description": "Null descriptor 4 (independent Gaussian noise, independent of y_null).",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_multiplicity_family_csv"
+            },
+            "extract": {
+              "column": "f_null_4"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_multiplicity_family_csv_records/x_signal",
+          "name": "x_signal",
+          "description": "Planted monotone predictor carrying true rank association with y_signal.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_multiplicity_family_csv"
+            },
+            "extract": {
+              "column": "x_signal"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_multiplicity_family_csv_records/y_signal",
+          "name": "y_signal",
+          "description": "Outcome generated from x_signal plus bounded Gaussian noise.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_multiplicity_family_csv"
+            },
+            "extract": {
+              "column": "y_signal"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Forty independent clusters testing a four-hypothesis null family under shared outcome permutation plus a true signal"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_retrieval_shortlist_csv_records",
+      "name": "data_retrieval_shortlist_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "retrieval",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_retrieval_shortlist_csv_records/compound_id",
+          "name": "compound_id",
+          "description": "Compound identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_retrieval_shortlist_csv"
+            },
+            "extract": {
+              "column": "compound_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_retrieval_shortlist_csv_records/shortlist_pred",
+          "name": "shortlist_pred",
+          "description": "1 when the compound sits in the 15-compound predicted shortlist, else 0.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_retrieval_shortlist_csv"
+            },
+            "extract": {
+              "column": "shortlist_pred"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_retrieval_shortlist_csv_records/active_truth",
+          "name": "active_truth",
+          "description": "1 when the compound is an experimental hit (16 actives of 60 compounds), else 0.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_retrieval_shortlist_csv"
+            },
+            "extract": {
+              "column": "active_truth"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_retrieval_shortlist_csv_records/random_shortlist",
+          "name": "random_shortlist",
+          "description": "Seeded random 15-compound shortlist indicator (seed 20261211) for retrieval null control.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_retrieval_shortlist_csv"
+            },
+            "extract": {
+              "column": "random_shortlist"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Sixty screened compounds evaluating two-column binary shortlist retrieval (f1, precision, recall) and confusion counts"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_psdi_shacl_violations_csv_records",
+      "name": "data_psdi_shacl_violations_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "psdi_gap",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_psdi_shacl_violations_csv_records/record_id",
+          "name": "record_id",
+          "description": "Distinct SHACL violation index recorded on plain DCAT; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_psdi_shacl_violations_csv"
+            },
+            "extract": {
+              "column": "record_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_psdi_shacl_violations_csv_records/resolved_in_psdi",
+          "name": "resolved_in_psdi",
+          "description": "1 when claimcheck.psdi eliminates this SHACL violation on a declared [psdi] project, else 0.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_psdi_shacl_violations_csv"
+            },
+            "extract": {
+              "column": "resolved_in_psdi"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "All 25 SHACL violations found by pyshacl on plain DCAT against vendored PSDI shapes and their resolution in claimcheck.psdi"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_metadata_conformance_csv_records",
+      "name": "data_metadata_conformance_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "conformance",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_metadata_conformance_csv_records/record_id",
+          "name": "record_id",
+          "description": "Metadata format or readback check identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_metadata_conformance_csv"
+            },
+            "extract": {
+              "column": "record_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_metadata_conformance_csv_records/conform_ok",
+          "name": "conform_ok",
+          "description": "1 when the emitted metadata validates and yields its records on readback, else 0.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_metadata_conformance_csv"
+            },
+            "extract": {
+              "column": "conform_ok"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Eight published-format validation and reader-level readback checks across Croissant, DCAT, PSDI, RDF graph, EVI, and RO-Crate"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_metadata_planted_bad_csv_records",
+      "name": "data_metadata_planted_bad_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "conformance_bad",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_metadata_planted_bad_csv_records/record_id",
+          "name": "record_id",
+          "description": "Planted malformed metadata fixture identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_metadata_planted_bad_csv"
+            },
+            "extract": {
+              "column": "record_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_metadata_planted_bad_csv_records/accepted",
+          "name": "accepted",
+          "description": "1 if Claimcheck erroneously accepts the malformed fixture, 0 when refused.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_metadata_planted_bad_csv"
+            },
+            "extract": {
+              "column": "accepted"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Eight planted malformed metadata, checksum, join, and unit twins that Claimcheck must refuse"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_provenance_planted_defects_csv_records",
+      "name": "data_provenance_planted_defects_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "prov_bad",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_provenance_planted_defects_csv_records/fixture_id",
+          "name": "fixture_id",
+          "description": "Planted provenance or scrutiny defect fixture identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_provenance_planted_defects_csv"
+            },
+            "extract": {
+              "column": "fixture_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_provenance_planted_defects_csv_records/detected",
+          "name": "detected",
+          "description": "1 when grading, validate, or scrutiny detects and refuses/warns on the planted defect, else 0.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_provenance_planted_defects_csv"
+            },
+            "extract": {
+              "column": "detected"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Ten planted Snakemake provenance, missing-column, cannot-fail, refuted-control, and prose-conflict defects"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_provenance_clean_controls_csv_records",
+      "name": "data_provenance_clean_controls_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "prov_clean",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_provenance_clean_controls_csv_records/fixture_id",
+          "name": "fixture_id",
+          "description": "Clean provenance or dashboard verification fixture identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_provenance_clean_controls_csv"
+            },
+            "extract": {
+              "column": "fixture_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_provenance_clean_controls_csv_records/false_flag",
+          "name": "false_flag",
+          "description": "1 if Claimcheck raises any error or false staleness flag on a clean workflow, 0 when clean.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_provenance_clean_controls_csv"
+            },
+            "extract": {
+              "column": "false_flag"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Eight clean Snakemake provenance, default dashboard.html grading, HTTP ETag serving, and multi-experiment index checks"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_cry_sites_csv_records",
+      "name": "data_cry_sites_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "cry_sites",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sites_csv_records/site_id",
+          "name": "site_id",
+          "description": "Aligned CRY1/CRY2 pocket or lid-loop residue site identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sites_csv"
+            },
+            "extract": {
+              "column": "site_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sites_csv_records/is_lid_loop",
+          "name": "is_lid_loop",
+          "description": "1 for the 8 sequence-identical FFQQFFHC lid-loop residues, 0 for the 17 primary FAD-pocket residues.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sites_csv"
+            },
+            "extract": {
+              "column": "is_lid_loop"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sites_csv_records/ca_displacement_angstrom",
+          "name": "ca_displacement_angstrom",
+          "description": "C-alpha backbone displacement between superposed apo CRY1 (7D0M) and apo CRY2 (7D0N) PHR domains.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sites_csv"
+            },
+            "extract": {
+              "column": "ca_displacement_angstrom"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "angstrom",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sites_csv_records/sidechain_rmsd_angstrom",
+          "name": "sidechain_rmsd_angstrom",
+          "description": "Heavy-atom side-chain RMSD between superposed apo CRY1 (7D0M) and apo CRY2 (7D0N) PHR domains.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sites_csv"
+            },
+            "extract": {
+              "column": "sidechain_rmsd_angstrom"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "angstrom",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sites_csv_records/ca_displacement_plus_2a_angstrom",
+          "name": "ca_displacement_plus_2a_angstrom",
+          "description": "Known-answer ruler column adding an exact +2.0 angstrom translation offset to ca_displacement_angstrom.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sites_csv"
+            },
+            "extract": {
+              "column": "ca_displacement_plus_2a_angstrom"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "angstrom",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Aligned FAD-pocket (17) and FFQQFFHC lid-loop (8) residues comparing apo mouse CRY1 (7D0M) versus CRY2 (7D0N)"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_cry_selective_pdbs_csv_records",
+      "name": "data_cry_selective_pdbs_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "cry_pdbs",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_selective_pdbs_csv_records/pdb_id",
+          "name": "pdb_id",
+          "description": "RCSB PDB entry identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_selective_pdbs_csv"
+            },
+            "extract": {
+              "column": "pdb_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_selective_pdbs_csv_records/matches_rotamer_rule",
+          "name": "matches_rotamer_rule",
+          "description": "1 when CRY1-selective complex has Trp chi2 < 0 deg or CRY2-selective complex has Trp chi2 > 0 deg, else 0.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_selective_pdbs_csv"
+            },
+            "extract": {
+              "column": "matches_rotamer_rule"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Nine isoform-selective CRY1 and CRY2 small-molecule co-crystal PDB entries aggregated to one row per pdb_id"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_cry_sar_csv_records",
+      "name": "data_cry_sar_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "cry_sar",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sar_csv_records/cluster_id",
+          "name": "cluster_id",
+          "description": "Fluorine-invariant tail-chemotype cluster identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sar_csv"
+            },
+            "extract": {
+              "column": "cluster_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sar_csv_records/pec50",
+          "name": "pec50",
+          "description": "Negative log10 of molar circadian period-lengthening EC50 in U2OS Per2-dLuc cells.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sar_csv"
+            },
+            "extract": {
+              "column": "pec50"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "pEC50",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sar_csv_records/pec50_copy",
+          "name": "pec50_copy",
+          "description": "Exact copy of pec50 for rank-correlation known-answer verification.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sar_csv"
+            },
+            "extract": {
+              "column": "pec50_copy"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "pEC50",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sar_csv_records/pec50_shuffled",
+          "name": "pec50_shuffled",
+          "description": "Permutation of pec50 generated with seed 20261205 for rank-correlation random control.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sar_csv"
+            },
+            "extract": {
+              "column": "pec50_shuffled"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "pEC50",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sar_csv_records/is_3_6_difluorocarbazole",
+          "name": "is_3_6_difluorocarbazole",
+          "description": "1 when compound carries the 3,6-difluorocarbazole core, 0 otherwise.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sar_csv"
+            },
+            "extract": {
+              "column": "is_3_6_difluorocarbazole"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sar_csv_records/is_sub200nm_hit",
+          "name": "is_sub200nm_hit",
+          "description": "1 when Per2-dLuc circadian period EC50 is at most 200 nM (pEC50 >= 6.70), else 0.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sar_csv"
+            },
+            "extract": {
+              "column": "is_sub200nm_hit"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sar_csv_records/xlogp",
+          "name": "xlogp",
+          "description": "Octanol-water partition coefficient XLogP3.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sar_csv"
+            },
+            "extract": {
+              "column": "xlogp"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sar_csv_records/n_heavy_atoms",
+          "name": "n_heavy_atoms",
+          "description": "Non-hydrogen heavy-atom count of the molecule (molecular-size baseline).",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sar_csv"
+            },
+            "extract": {
+              "column": "n_heavy_atoms"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "atoms",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sar_csv_records/n_heavy_atoms_copy",
+          "name": "n_heavy_atoms_copy",
+          "description": "Exact copy of n_heavy_atoms for paired AUROC self-difference verification.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sar_csv"
+            },
+            "extract": {
+              "column": "n_heavy_atoms_copy"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "atoms",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_sar_csv_records/random_score",
+          "name": "random_score",
+          "description": "Uniform [0, 1) pseudo-random score generated with seed 20261205 for screening AUROC control.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_sar_csv"
+            },
+            "extract": {
+              "column": "random_score"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Uncensored (=) carbazole circadian period SAR table from ChEMBL4257306 / PubChem AID 1411247 (247 rows across 138 clusters)"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_cry_epimers_csv_records",
+      "name": "data_cry_epimers_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "cry_epimers",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_epimers_csv_records/block_id",
+          "name": "block_id",
+          "description": "Scaffold connectivity block identifier; the resampling unit.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_epimers_csv"
+            },
+            "extract": {
+              "column": "block_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_epimers_csv_records/delta_pec50_at2_minus_at1",
+          "name": "delta_pec50_at2_minus_at1",
+          "description": "Paired eudismic shift pec50_ring_at2 minus pec50_ring_at1 in U2OS Per2-dLuc cells.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_epimers_csv"
+            },
+            "extract": {
+              "column": "delta_pec50_at2_minus_at1"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "pEC50",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Fifteen matched cyclic-headgroup epimer pairs across 13 connectivity blocks from CHEMBL5732988 / PubChem AID 1797653"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_cry_dual_assay_csv_records",
+      "name": "data_cry_dual_assay_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "cry_dual",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_dual_assay_csv_records/compound_id",
+          "name": "compound_id",
+          "description": "PubChem compound identifier; the resampling unit.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_dual_assay_csv"
+            },
+            "extract": {
+              "column": "compound_id"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_cry_dual_assay_csv_records/per2_minus_flag3_pec50",
+          "name": "per2_minus_flag3_pec50",
+          "description": "Paired cellular potency offset: Per2-dLuc circadian period pEC50 minus CRY1-FLAG3 stabilization pEC50.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_cry_dual_assay_csv"
+            },
+            "extract": {
+              "column": "per2_minus_flag3_pec50"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "pEC50",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "Nine matched carbazole derivatives measured in both HEK293 CRY1-FLAG3 stabilization and U2OS Per2-dLuc period assays"
+    }
+  ],
+  "https://w3id.org/claimcheck/ns#joins": [],
+  "https://w3id.org/claimcheck/ns#claims": [
+    {
+      "x": "stdlib_audit.stdlib_ok",
+      "y": "stdlib_audit.stdlib_ok",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.6,
+        1.0
+      ],
+      "claimedLow": 0.6,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 0.768364,
+      "ciHigh": 1.0,
+      "nUnits": 14,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0.7684, 1] for the share = 1 (14 of 14 case_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.000122 against 0.5), 14 independent case_id(s), nothing resampled lies within the claimed range [0.6, 1]",
+      "evidenceSource": "PREDICTION: all 14 core Claimcheck modules import and execute behind a meta-path import hook blocking every third-party package (14 of 14 gives exact Clopper-Pearson [0.768, 1.0]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "calibration.matches_truth",
+      "y": "calibration.matches_truth",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.6,
+        1.0
+      ],
+      "claimedLow": 0.6,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 0.735352,
+      "ciHigh": 1.0,
+      "nUnits": 12,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0.7354, 1] for the share = 1 (12 of 12 case_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.000488 against 0.5), 12 independent case_id(s), nothing resampled lies within the claimed range [0.6, 1]",
+      "evidenceSource": "PREDICTION: all 12 controlled calibration scenarios across agrees, refuted, and unverifiable cluster-resampling regimes match their exact theoretical verdict (12 of 12 gives [0.735, 1.0]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "calibration.permuted_match",
+      "y": "calibration.permuted_match",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.05,
+        0.8
+      ],
+      "claimedLow": 0.05,
+      "claimedHigh": 0.8,
+      "estimate": 0.166667,
+      "ciLow": 0.020863,
+      "ciHigh": 0.484138,
+      "nUnits": 12,
+      "verdict": "unverifiable",
+      "status": "untested",
+      "why": "the exact 95% Clopper-Pearson CI [0.02086, 0.4841] for the share = 0.1667 (2 of 12 case_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.0386 against 0.5), 12 independent case_id(s), nothing resampled straddles a bound of the claimed range [0.05, 0.8]; the data cannot tell which side the value is on",
+      "evidenceSource": "RANDOM CONTROL: a seeded random permutation of three-valued verdicts matches ground truth only at the ~1/3 chance rate.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "mult.f_null_1",
+      "y": "mult.y_null",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "spearman",
+      "claimed": 0.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": 0.205441,
+      "ciLow": -0.146273,
+      "ciHigh": 0.497555,
+      "nUnits": 40,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed 0.0 lies within the 95% CI [-0.146, 0.498] for r = 0.205, resampling 40 cluster_id(s)",
+      "evidenceSource": "Null descriptor 1 in a four-claim family tested against a shared cluster-resampled null outcome under Westfall-Young maxT and Holm adjustments.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "mult.f_null_2",
+      "y": "mult.y_null",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "spearman",
+      "claimed": 0.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": 0.22833,
+      "ciLow": -0.12353,
+      "ciHigh": 0.523631,
+      "nUnits": 40,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed 0.0 lies within the 95% CI [-0.124, 0.524] for r = 0.228, resampling 40 cluster_id(s)",
+      "evidenceSource": "Null descriptor 2 (collinear with descriptor 1) in the shared-outcome null_screen family.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "mult.f_null_3",
+      "y": "mult.y_null",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "spearman",
+      "claimed": 0.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": -0.027392,
+      "ciLow": -0.33534,
+      "ciHigh": 0.317793,
+      "nUnits": 40,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed 0.0 lies within the 95% CI [-0.335, 0.318] for r = -0.027, resampling 40 cluster_id(s)",
+      "evidenceSource": "Null descriptor 3 in the shared-outcome null_screen family.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "mult.f_null_4",
+      "y": "mult.y_null",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "spearman",
+      "claimed": 0.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": -0.138274,
+      "ciLow": -0.418384,
+      "ciHigh": 0.173245,
+      "nUnits": 40,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed 0.0 lies within the 95% CI [-0.418, 0.173] for r = -0.138, resampling 40 cluster_id(s)",
+      "evidenceSource": "Null descriptor 4 in the shared-outcome null_screen family.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "mult.x_signal",
+      "y": "mult.y_signal",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "spearman",
+      "claimed": null,
+      "claimedRange": [
+        0.55,
+        0.99
+      ],
+      "claimedLow": 0.55,
+      "claimedHigh": 0.99,
+      "estimate": 0.936023,
+      "ciLow": 0.865071,
+      "ciHigh": 0.96614,
+      "nUnits": 40,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [0.865, 0.966] for r = 0.936, resampling 40 cluster_id(s) lies within the claimed range [0.55, 0.99]",
+      "evidenceSource": "POSITIVE CONTROL: planted monotone predictor x_signal recovers strong positive Spearman correlation with y_signal across 40 clusters.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "retrieval.shortlist_pred",
+      "y": "retrieval.active_truth",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "f1",
+      "claimed": null,
+      "claimedRange": [
+        0.5,
+        0.98
+      ],
+      "claimedLow": 0.5,
+      "claimedHigh": 0.98,
+      "estimate": 0.774194,
+      "ciLow": 0.583333,
+      "ciHigh": 0.923077,
+      "nUnits": 60,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [0.5833, 0.9231] for f1 = 0.7742, resampling 60 compound_id(s) lies within the claimed range [0.5, 0.98]",
+      "evidenceSource": "PREDICTION: shortlist binary retrieval F1 across 60 compounds resolves cleanly within [0.50, 0.98] while emitting exact TP, FP, FN, TN, precision, and recall fields.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "retrieval.shortlist_pred",
+      "y": "retrieval.active_truth",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "precision",
+      "claimed": null,
+      "claimedRange": [
+        0.5,
+        0.99
+      ],
+      "claimedLow": 0.5,
+      "claimedHigh": 0.99,
+      "estimate": 0.8,
+      "ciLow": 0.578947,
+      "ciHigh": 1.0,
+      "nUnits": 60,
+      "verdict": "unverifiable",
+      "status": "untested",
+      "why": "the 95% CI [0.5789, 1] for precision = 0.8, resampling 60 compound_id(s) straddles a bound of the claimed range [0.5, 0.99]; the data cannot tell which side the value is on",
+      "evidenceSource": "PREDICTION: shortlist positive predictive value (precision = TP / (TP + FP)) across 60 compounds lies within [0.50, 0.99].",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "retrieval.shortlist_pred",
+      "y": "retrieval.active_truth",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "recall",
+      "claimed": null,
+      "claimedRange": [
+        0.45,
+        0.98
+      ],
+      "claimedLow": 0.45,
+      "claimedHigh": 0.98,
+      "estimate": 0.75,
+      "ciLow": 0.5,
+      "ciHigh": 0.941176,
+      "nUnits": 60,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [0.5, 0.9412] for recall = 0.75, resampling 60 compound_id(s) lies within the claimed range [0.45, 0.98]",
+      "evidenceSource": "PREDICTION: shortlist sensitivity (recall = TP / (TP + FN)) across 60 compounds lies within [0.45, 0.98].",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "retrieval.active_truth",
+      "y": "retrieval.active_truth",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "f1",
+      "claimed": null,
+      "claimedRange": [
+        0.99,
+        1.0
+      ],
+      "claimedLow": 0.99,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 1.0,
+      "ciHigh": 1.0,
+      "nUnits": 60,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [1, 1] for f1 = 1, resampling 60 compound_id(s) lies within the claimed range [0.99, 1]",
+      "evidenceSource": "KNOWN ANSWER: binary truth evaluated against itself achieves F1 = 1.0 with zero false positives and zero false negatives.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "retrieval.random_shortlist",
+      "y": "retrieval.active_truth",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "f1",
+      "claimed": null,
+      "claimedRange": [
+        0.0,
+        0.55
+      ],
+      "claimedLow": 0.0,
+      "claimedHigh": 0.55,
+      "estimate": 0.193548,
+      "ciLow": 0.0,
+      "ciHigh": 0.387097,
+      "nUnits": 60,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [0, 0.3871] for f1 = 0.1935, resampling 60 compound_id(s) lies within the claimed range [0, 0.55]",
+      "evidenceSource": "RANDOM CONTROL: a seeded random 15-compound shortlist scores near the ~0.26 chance F1 baseline.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "psdi_gap.resolved_in_psdi",
+      "y": "psdi_gap.resolved_in_psdi",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.75,
+        1.0
+      ],
+      "claimedLow": 0.75,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 0.851815,
+      "ciHigh": 1.0,
+      "nUnits": 23,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0.8518, 1] for the share = 1 (23 of 23 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 2.38e-07 against 0.5), 23 independent record_id(s), nothing resampled lies within the claimed range [0.75, 1]",
+      "evidenceSource": "PREDICTION: all 25 SHACL violations raised by pyshacl on plain DCAT against vendored PSDI shapes are resolved with zero real violations by claimcheck.psdi (25 of 25 gives [0.863, 1.0]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "conformance.conform_ok",
+      "y": "conformance.conform_ok",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.5,
+        1.0
+      ],
+      "claimedLow": 0.5,
+      "claimedHigh": 1.0,
+      "estimate": 0.875,
+      "ciLow": 0.47349,
+      "ciHigh": 0.99684,
+      "nUnits": 8,
+      "verdict": "unverifiable",
+      "status": "untested",
+      "why": "the exact 95% Clopper-Pearson CI [0.4735, 0.9968] for the share = 0.875 (7 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.0703 against 0.5), 8 independent record_id(s), nothing resampled straddles a bound of the claimed range [0.5, 1]; the data cannot tell which side the value is on",
+      "evidenceSource": "PREDICTION: all eight published format and readback checks (Croissant mlcroissant record load, DCAT dereference, PSDI SHACL conformance, RDF graph triples, EVI axioms, RO-Crate roc-validator, RFC 8259 open-range null JSON, and broken-URL refusal) pass (8 of 8 gives [0.631, 1.0]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "conformance_bad.accepted",
+      "y": "conformance_bad.accepted",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.0,
+        0.5
+      ],
+      "claimedLow": 0.0,
+      "claimedHigh": 0.5,
+      "estimate": 0.0,
+      "ciLow": 0.0,
+      "ciHigh": 0.369417,
+      "nUnits": 8,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0, 0.3694] for the share = 0 (0 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent record_id(s), nothing resampled lies within the claimed range [0, 0.5]",
+      "evidenceSource": "KNOWN ANSWER: all eight malformed metadata, checksum, join-fanout, and incompatible-unit twins are refused (0 of 8 accepted gives [0.0, 0.369]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "prov_bad.detected",
+      "y": "prov_bad.detected",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.6,
+        1.0
+      ],
+      "claimedLow": 0.6,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 0.691503,
+      "ciHigh": 1.0,
+      "nUnits": 10,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0.6915, 1] for the share = 1 (10 of 10 fixture_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00195 against 0.5), 10 independent fixture_id(s), nothing resampled lies within the claimed range [0.6, 1]",
+      "evidenceSource": "KNOWN ANSWER: all ten planted Snakemake provenance, missing-column, cannot-fail, refuted-control, and prose-conflict defects are caught (10 of 10 gives [0.692, 1.0]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "toy"
+    },
+    {
+      "x": "prov_clean.false_flag",
+      "y": "prov_clean.false_flag",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.0,
+        0.5
+      ],
+      "claimedLow": 0.0,
+      "claimedHigh": 0.5,
+      "estimate": 0.0,
+      "ciLow": 0.0,
+      "ciHigh": 0.369417,
+      "nUnits": 8,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0, 0.3694] for the share = 0 (0 of 8 fixture_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent fixture_id(s), nothing resampled lies within the claimed range [0, 0.5]",
+      "evidenceSource": "RANDOM CONTROL: eight clean Snakemake provenance, default dashboard.html grading, live HTTP ETag serving, and --multi campaign dashboard checks produce zero false flags (0 of 8 gives [0.0, 0.369]).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "test_case"
+    },
+    {
+      "x": "cry_sites.is_lid_loop",
+      "y": "cry_sites.ca_displacement_angstrom",
+      "xUnit": "1",
+      "yUnit": "angstrom",
+      "crossDataset": false,
+      "method": "mean_diff",
+      "claimed": 0.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": 1.768176,
+      "ciLow": 1.157048,
+      "ciHigh": 2.314278,
+      "nUnits": 25,
+      "verdict": "refuted",
+      "status": "falsified",
+      "why": "claimed 0.0 lies OUTSIDE the 95% CI [1.157, 2.314] for mean_diff = 1.768, resampling 25 site_id(s)",
+      "evidenceSource": "Naive rigid-homology hypothesis under test: sequence-identical FFQQFFHC lid-loop C-alpha displacement between apo CRY1 (7D0M) and CRY2 (7D0N) equals primary FAD-pocket displacement (0.0 A).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_sites.is_lid_loop",
+      "y": "cry_sites.sidechain_rmsd_angstrom",
+      "xUnit": "1",
+      "yUnit": "angstrom",
+      "crossDataset": false,
+      "method": "mean_diff",
+      "claimed": null,
+      "claimedRange": [
+        1.5,
+        10.0
+      ],
+      "claimedLow": 1.5,
+      "claimedHigh": 10.0,
+      "estimate": 3.724713,
+      "ciLow": 1.850544,
+      "ciHigh": 5.800439,
+      "nUnits": 25,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [1.851, 5.8] for mean_diff = 3.725, resampling 25 site_id(s) lies within the claimed range [1.5, 10]",
+      "evidenceSource": "PREDICTION: FFQQFFHC lid-loop side chains rearrange by 1.5 to 10.0 A more than primary FAD-pocket side chains between apo CRY1 (7D0M) and CRY2 (7D0N).",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_pdbs.matches_rotamer_rule",
+      "y": "cry_pdbs.matches_rotamer_rule",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "binomial_count",
+      "claimed": null,
+      "claimedRange": [
+        0.6,
+        1.0
+      ],
+      "claimedLow": 0.6,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 0.663733,
+      "ciHigh": 1.0,
+      "nUnits": 9,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the exact 95% Clopper-Pearson CI [0.6637, 1] for the share = 1 (9 of 9 pdb_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00391 against 0.5), 9 independent pdb_id(s), nothing resampled lies within the claimed range [0.6, 1]",
+      "evidenceSource": "PREDICTION: across nine independent isoform-selective CRY1/CRY2 co-crystal PDB entries, CRY1-selective complexes occupy Trp chi2 < 0 deg and CRY2-selective complexes occupy Trp chi2 > 0 deg.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_sites.ca_displacement_plus_2a_angstrom",
+      "y": "cry_sites.ca_displacement_plus_2a_angstrom",
+      "xUnit": "angstrom",
+      "yUnit": "angstrom",
+      "crossDataset": false,
+      "method": "mean",
+      "claimed": null,
+      "claimedRange": [
+        2.5,
+        4.5
+      ],
+      "claimedLow": 2.5,
+      "claimedHigh": 4.5,
+      "estimate": 3.34064,
+      "ciLow": 2.977,
+      "ciHigh": 3.7236,
+      "nUnits": 25,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [2.977, 3.724] for mean = 3.341, resampling 25 site_id(s) lies within the claimed range [2.5, 4.5]",
+      "evidenceSource": "KNOWN ANSWER: rigid +2.0 A translation offset added to site C-alpha displacements recovers a shifted positive distance mean in [2.5, 4.5] A.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_sar.is_3_6_difluorocarbazole",
+      "y": "cry_sar.pec50",
+      "xUnit": "1",
+      "yUnit": "pEC50",
+      "crossDataset": false,
+      "method": "mean_diff",
+      "claimed": 0.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": -0.030625,
+      "ciLow": -0.269808,
+      "ciHigh": 0.177575,
+      "nUnits": 38,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed 0.0 lies within the 95% CI [-0.2698, 0.1776] for mean_diff = -0.03063, resampling 38 cluster_id(s)",
+      "evidenceSource": "Null hypothesis under test: 3,6-difluorination of the carbazole core produces zero shift in mean Per2-dLuc circadian period pEC50 across 138 tail clusters.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_sar.is_sub200nm_hit",
+      "y": "cry_sar.xlogp",
+      "xUnit": "1",
+      "baseline": "cry_sar.n_heavy_atoms",
+      "baselineUnit": "atoms",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "roc_auc_difference",
+      "claimed": null,
+      "claimedRange": [
+        -0.35,
+        0.35
+      ],
+      "claimedLow": -0.35,
+      "claimedHigh": 0.35,
+      "estimate": 0.150312,
+      "ciLow": 0.067775,
+      "ciHigh": 0.246531,
+      "nUnits": 38,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [0.068, 0.247] for r = 0.150, resampling 38 cluster_id(s) lies within the claimed range [-0.35, 0.35]",
+      "evidenceSource": "Paired bootstrap AUROC(xlogp) minus AUROC(n_heavy_atoms) for sub-200 nM hit enrichment on identical ChEMBL4257306 rows, carrying heavy-atom count as the molecular-size baseline.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_sar.pec50",
+      "y": "cry_sar.pec50_copy",
+      "xUnit": "pEC50",
+      "yUnit": "pEC50",
+      "crossDataset": false,
+      "method": "spearman",
+      "claimed": 1.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": 1.0,
+      "ciLow": 1.0,
+      "ciHigh": 1.0,
+      "nUnits": 38,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed 1.0 lies within the 95% CI [1.000, 1.000] for r = 1.000, resampling 38 cluster_id(s)",
+      "evidenceSource": "KNOWN ANSWER: Spearman rank correlation of ChEMBL4257306 pEC50 against an exact copy of itself equals 1.0.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_sar.is_sub200nm_hit",
+      "y": "cry_sar.n_heavy_atoms",
+      "xUnit": "1",
+      "baseline": "cry_sar.n_heavy_atoms_copy",
+      "baselineUnit": "atoms",
+      "yUnit": "atoms",
+      "crossDataset": false,
+      "method": "roc_auc_difference",
+      "claimed": 0.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": 0.0,
+      "ciLow": 0.0,
+      "ciHigh": 0.0,
+      "nUnits": 38,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed 0.0 lies within the 95% CI [0.000, 0.000] for r = 0.000, resampling 38 cluster_id(s)",
+      "evidenceSource": "KNOWN ANSWER: paired AUROC difference of heavy-atom count minus an exact copy of itself equals 0.0 with zero-width paired interval.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_sar.pec50",
+      "y": "cry_sar.pec50_shuffled",
+      "xUnit": "pEC50",
+      "yUnit": "pEC50",
+      "crossDataset": false,
+      "method": "spearman",
+      "claimed": 0.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": 0.014765,
+      "ciLow": -0.140135,
+      "ciHigh": 0.137091,
+      "nUnits": 38,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed 0.0 lies within the 95% CI [-0.140, 0.137] for r = 0.015, resampling 38 cluster_id(s)",
+      "evidenceSource": "RANDOM CONTROL: Spearman rank correlation of pEC50 against a seeded permutation (seed 20261205) agrees with 0.0.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_sar.is_sub200nm_hit",
+      "y": "cry_sar.random_score",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "roc_auc",
+      "claimed": 0.5,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": 0.51221,
+      "ciLow": 0.44955,
+      "ciHigh": 0.575324,
+      "nUnits": 38,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed 0.5 lies within the 95% CI [0.450, 0.575] for r = 0.512, resampling 38 cluster_id(s)",
+      "evidenceSource": "RANDOM CONTROL: seeded uniform random score (seed 20261205) agrees with chance AUROC = 0.5.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_epimers.delta_pec50_at2_minus_at1",
+      "y": "cry_epimers.delta_pec50_at2_minus_at1",
+      "xUnit": "pEC50",
+      "yUnit": "pEC50",
+      "crossDataset": false,
+      "method": "sign_test",
+      "claimed": null,
+      "claimedRange": [
+        0.65,
+        1.0
+      ],
+      "claimedLow": 0.65,
+      "claimedHigh": 1.0,
+      "estimate": 1.0,
+      "ciLow": 1.0,
+      "ciHigh": 1.0,
+      "nUnits": 13,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [1, 1] for sign_test = 1 (13 of 13 block_id(s) are the event, exact two-sided binomial p = 0.000244 against 0.5), resampling 13 block_id(s) lies within the claimed range [0.65, 1]",
+      "evidenceSource": "PREDICTION: across matched cyclic-headgroup epimers in AID 1797653, the (@@) ring configuration outcompetes its (@) epimer across independent scaffold connectivity blocks.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    },
+    {
+      "x": "cry_dual.per2_minus_flag3_pec50",
+      "y": "cry_dual.per2_minus_flag3_pec50",
+      "xUnit": "pEC50",
+      "yUnit": "pEC50",
+      "crossDataset": false,
+      "method": "mean",
+      "claimed": null,
+      "claimedRange": [
+        0.8,
+        3.0
+      ],
+      "claimedLow": 0.8,
+      "claimedHigh": 3.0,
+      "estimate": 1.728633,
+      "ciLow": 1.136044,
+      "ciHigh": 2.303433,
+      "nUnits": 9,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "the 95% CI [1.136, 2.303] for mean = 1.729, resampling 9 compound_id(s) lies within the claimed range [0.8, 3]",
+      "evidenceSource": "PREDICTION: functional U2OS Per2-dLuc circadian period lengthening is 0.80 to 3.00 pEC50 units more potent than bulk HEK293 CRY1-FLAG3 stabilization across matched compounds.",
+      "evidenceLocator": null,
+      "extractedBy": null,
+      "level": "reference"
+    }
+  ]
+}

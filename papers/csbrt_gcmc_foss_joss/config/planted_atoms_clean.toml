@@ -1,0 +1,49 @@
+# Eight clean atom claim references across all six upstream claims.json files (FOSS_AT_R1, PUB-PIPE-3).
+
+[[ref]]
+atom = "CLEAN_ADOPT_P1"
+id = "P1_all_waterset_targets_pass_csbrt_validation"
+file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/csbrt_workflow_adoption/results/claims.json"
+expect = "ok"
+
+[[ref]]
+atom = "CLEAN_PVR_KA1"
+id = "KA1_openmm_wall_mechanics_zero_gcmc_bias_KNOWN_ANSWER"
+file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json"
+expect = "ok"
+
+[[ref]]
+atom = "CLEAN_PVR_KA2C"
+id = "KA2c_2026-12-10_analytical_partition_gci_recovery_KNOWN_ANSWER"
+file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json"
+expect = "ok"
+
+[[ref]]
+atom = "CLEAN_SLICE_P1B"
+id = "SLICE0_P1b_2026_12_10_seed00_12cells_md_flux_separation_POSTHOC"
+file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json"
+expect = "ok"
+
+[[ref]]
+atom = "CLEAN_F08_P1"
+id = "P1_f08_stage2_22win_rescues_cmpd9_to_cmpd7_overlap"
+file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_interactions_and_gci_story/results/claims.json"
+expect = "ok"
+
+[[ref]]
+atom = "CLEAN_HO_H3"
+id = "H3_gcmc_seeded_mae_beats_unseeded_dry_on_dewet_structural"
+file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/results/claims.json"
+expect = "ok"
+
+[[ref]]
+atom = "CLEAN_VER_Q"
+id = "VER0B_CHARGE_KA1_openmm_charge_readback_neutral_KNOWN_ANSWER"
+file = "/home/ben/code/shared/data/cry1_cry2_verified_structures/results/claims.json"
+expect = "ok"
+
+[[ref]]
+atom = "CLEAN_CRY1_GCI"
+id = "CRY1_GCI_P1_rex_adams_b_monotone_isotherm"
+file = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/results/claims.json"
+expect = "ok"

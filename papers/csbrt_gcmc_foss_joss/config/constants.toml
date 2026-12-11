@@ -1,0 +1,294 @@
+# Protocol settings, software versions, mathematical constants, and fixed input specifications for csbrt_foss_article (PUB-TOK-1..2).
+# Every entry cites its exact source file; no experimental measurement is stored here.
+
+[CSBRT_VERSION]
+value = "0.1.0"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/pyproject.toml :: [project] version"
+
+[CSBRT_LICENSE]
+value = "MIT"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/pyproject.toml :: [project] license"
+
+[CSBRT_COMMIT]
+value = "c258e9f"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/.git :: HEAD commit"
+
+[PYTHON_MIN]
+value = "Python >= 3.11"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/pyproject.toml :: requires-python"
+
+[PYTHON_ENV]
+value = "Python 3.12"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/environment.yml :: python=3.12"
+
+[CUDA_PIN]
+value = "CUDA 12.8"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/environment.yml :: cuda-version=12.8"
+
+[OPENFE_VER]
+value = "OpenFE 1.10.0"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/environment.yml :: openfe >=1.10"
+
+[OPENMM_VER]
+value = "OpenMM >= 8.1"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/environment.yml :: openmm >=8.1"
+
+[LOCH_VER]
+value = "Loch 2026.1.0"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/environment.yml :: loch=2026.1.0"
+
+[SIRE_VER]
+value = "Sire 2026.1.0"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/environment.yml :: sire=2026.1.0"
+
+[OPENFF_VER]
+value = "OpenFF 2.2.0"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: openff-2.2.0"
+
+[FEPPLUS_VER]
+value = "FEP+ 21-4"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: published FEP+ 21-4"
+
+[OPENFE_REF_YEAR]
+value = "OpenFE 2024"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: published OpenFE 2024"
+
+[TEMP_K]
+value = "300.0 K"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: TEMPERATURE_K = 300.0"
+
+[KT_KCAL]
+value = "0.596 kcal/mol"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_common.py :: kt_kcal_per_mol(300.0)"
+
+[MU_HYD]
+value = "-6.09 kcal/mol"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: MU_HYDRATION_DEFAULT = -6.09"
+
+[V_STD]
+value = "30.345 cubic Å"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: GCI_STANDARD_VOLUME_ANGSTROM3 = 30.345"
+
+[GCI_SPHERE_R]
+value = "4.0 Å"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/LOG.md :: R = 4.00 A sphere"
+
+[B_EQUIL_4A]
+value = "-8.04"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_common.py :: equilibrium_b(radius_angstrom=4.0, mu_hydration_kcal_per_mol=-6.09)"
+
+[GCI_N_WIN]
+value = "36"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/LOG.md :: 36-window Adams B schedule"
+
+[GCI_B_MIN]
+value = "-30.0"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/LOG.md :: B from -30.0 to -4.0"
+
+[GCI_B_MAX]
+value = "-4.0"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/LOG.md :: B from -30.0 to -4.0"
+
+[MAX_ACTIVE_CTX]
+value = "4"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: --max-active-contexts default 4"
+
+[VRAM_CAP]
+value = "3 GiB"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: docstring < 3 GiB VRAM"
+
+[GL_POINTS]
+value = "64"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: np.polynomial.legendre.leggauss(64)"
+
+[WALL_K_KJ]
+value = "80,000 kJ/(mol nm²)"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: k_wall_kj = 80000.0"
+
+[WALL_K_KCAL]
+value = "191.20 kcal/(mol Å²)"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/LOG.md :: 191.20 kcal/(mol*A^2)"
+
+[CAPTURE_MARGIN]
+value = "0.36 Å"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: capture_margin_a = 0.36"
+
+[CAPTURE_BARRIER]
+value = "20 kT"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: >= 20 kT thermal capture buffer"
+
+[N0_BIAS_KCAL]
+value = "-0.413 kcal/mol"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: -kT ln 2 = -0.4132 kcal/mol at 300 K"
+
+[SWAPS_PER_CYCLE]
+value = "64"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: swaps_per_cycle = 64"
+
+[GCMC_ATTEMPTS_CYCLE]
+value = "400"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: GCI_ATTEMPTS = 400"
+
+[MD_TIMESTEP]
+value = "2.0 fs"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: TIMESTEP_FS = 2.0"
+
+[SEED_BITS]
+value = "31-bit"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/seeding.py :: MAX_SEED = 2147483647"
+
+[SUBSEEDS_PER_WALKER]
+value = "5"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: _derive_walker_subseeds"
+
+[SHELL_HANDOFF_R]
+value = "10.0 Å"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/prepare_fep.py :: hydration_shell_radius_angstrom default 10.0 A"
+
+[S0_ATTEMPTS]
+value = "2,000"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: 2,000 attempts/cycle"
+
+[S0_CADENCE]
+value = "0.2 ps"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: 0.2 ps cadence"
+
+[S0_TIME]
+value = "0.5 ns"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: 0.5 ns Loch GCMC"
+
+[S0_MIN_MOVES]
+value = "50"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: >= 50 accepted moves"
+
+[OPENFE_HMR_DT]
+value = "4.0 fs"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: 4.0 fs HMR at 3.0 amu"
+
+[STAGE1_WIN]
+value = "11"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: 11 lambda windows"
+
+[STAGE2_RING_WIN]
+value = "22"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_interactions_and_gci_story/context.toml :: 22-window 5.0 ns/window Stage-2 schedule"
+
+[STAGE2_WIN_TIME]
+value = "5.0 ns"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: 5.0 ns/window"
+
+[STAGE2_REPS]
+value = "5"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: R=5 replicates"
+
+[HSP90_MODES]
+value = "3"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/prepare_fep.py :: OPENFE_WATER_MODES"
+
+[HSP90_TASKS_ACCEPTED]
+value = "193"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/data/full_campaign_edges.csv :: sum of n_accepted columns (65 + 63 + 65)"
+
+[OVERLAP_FLOOR]
+value = "0.03"
+source = "/home/ben/code/claimcheck/docs/RULES.md :: Mey et al. LiveCoMS 2020 first off-diagonal overlap >= 0.03"
+
+[PH_CRY]
+value = "pH 7.0"
+source = "/home/ben/code/shared/data/cry1_cry2_verified_structures/context.toml :: pH 7.0 explicit-hydrogen repository"
+
+[VER_NPT_TIME]
+value = "1.0 ns"
+source = "/home/ben/code/shared/data/cry1_cry2_verified_structures/context.toml :: 1.0 ns NPT-equilibrated"
+
+[CRY_NONLABILE_CUT]
+value = "2.8 Å"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/context.toml :: >= 2.8 A from every co-crystallized ligand"
+
+[CRY_AGG_NS]
+value = "21.6 ns"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/data/nonlabile_gci_site_summary.csv :: aggregate_md_ns = 21.60"
+
+[CRY_GHOSTS]
+value = "100"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/cry1_cry2_nonlabile_water_gci/context.toml :: 100 ghosts"
+
+[PVR_SYSTEMS]
+value = "6"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/LOG.md :: 6 systems x 2 boundary modes"
+
+[PVR_SEEDS_FULL]
+value = "8"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/LOG.md :: 8 independent seeds per target"
+
+[PVR_TASKS_STAGED]
+value = "96"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/LOG.md :: perm_vs_rest_96_tasks.tsv"
+
+[PVR_AGG_NS]
+value = "14.4 ns"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/LOG.md :: 14.4 ns coupled MD"
+
+[ANALYTIC_TOL_GCI]
+value = "0.08 kcal/mol"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json :: KA2c_2026-12-10 tolerance"
+
+[ANALYTIC_TOL_MBAR]
+value = "0.05 kcal/mol"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/permeable_vs_restrained_water_network/results/claims.json :: KA2d_2026-12-10 tolerance"
+
+[CI_PCT]
+value = "95%"
+source = "/home/ben/code/claimcheck/docs/RULES.md :: 95% interval standard"
+
+[MATH_ZERO]
+value = "0"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: empty-sphere occupancy N = 0 and inactive active-mask flag 0.0"
+
+[MATH_ONE]
+value = "1"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: unit probability ceiling and active-mask flag 1.0"
+
+[MATH_HALF]
+value = "0.5"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: harmonic 1/2 prefactor and 0.5 insertion/deletion proposal probability"
+
+[MATH_TWO]
+value = "2"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: factor-of-2 N >= 1 overweight without virtual-deletion mask"
+
+[MATH_FOUR_THIRDS]
+value = "4/3"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_common.py :: sphere_volume_angstrom3 (4/3)*pi*r^3"
+
+[JOSS_DATE]
+value = "11 December 2026"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/csbrt_foss_article/context.toml :: date_published 2026-12-11"
+
+[HSP90_BURIED_WAT]
+value = "3"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: 3 restored buried 3RLP waters"
+
+[HSP90_DEWET_EDGES]
+value = "6"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: 6 dewet_structural"
+
+[HSP90_LABILE_EDGES]
+value = "3"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: 3 labile"
+
+[HSP90_INTACT_EDGES]
+value = "4"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/hsp90_3rlp_openfe/context.toml :: 4 intact_structural"
+
+[RECEPTOR_ATOM_SCALE]
+value = "60,000"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_rex.py :: 60k+ atom receptors"
+
+[JOSS_AFFIL_IDX]
+value = "1"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/experiments/free-energy/csbrt_foss_article/context.toml :: primary affiliation index"
+
+[MATH_THREE]
+value = "3"
+source = "/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt/src/csbrt/gci_common.py :: cubic radial exponent r^3"

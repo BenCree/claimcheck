@@ -173,3 +173,58 @@ def test_f1_is_registered_as_a_value_method():
     from claimcheck.relate import ESTIMATORS
     assert "f1" in ESTIMATORS
     assert ESTIMATORS["f1"][1] == "value"
+    assert "precision" in ESTIMATORS
+    assert ESTIMATORS["precision"][1] == "value"
+    assert "recall" in ESTIMATORS
+    assert ESTIMATORS["recall"][1] == "value"
+
+
+def test_f1_precision_recall_emit_confusion_matrix_counts(tmp_path):
+    """Every f1, precision, and recall row carries exact tp, fp, fn, tn, precision, recall, specificity, and fpr."""
+    rows = [
+        # TP = 6
+        *(("u" + str(i), 1, 1) for i in range(6)),
+        # FP = 2
+        *(("u" + str(6 + i), 1, 0) for i in range(2)),
+        # FN = 3
+        *(("u" + str(8 + i), 0, 1) for i in range(3)),
+        # TN = 9
+        *(("u" + str(11 + i), 0, 0) for i in range(9)),
+    ]
+    (tmp_path / "d.csv").write_text(
+        "unit,predicted,truth\n" + "\n".join(f"{u},{p},{t}" for u, p, t in rows) + "\n"
+    )
+    rels = (
+        '[[relationships]]\nid = "c_f1"\nx = "d.predicted"\ny = "d.truth"\n'
+        'kind = "value"\nmethod = "f1"\nresampling_unit = "unit"\nclaimed_range = [0.2, 0.99]\n\n'
+        '[[relationships]]\nid = "c_prec"\nx = "d.predicted"\ny = "d.truth"\n'
+        'kind = "value"\nmethod = "precision"\nresampling_unit = "unit"\nclaimed_range = [0.2, 1.0]\n\n'
+        '[[relationships]]\nid = "c_prec_bad"\nx = "d.predicted"\ny = "d.truth"\n'
+        'kind = "value"\nmethod = "precision"\nresampling_unit = "unit"\nclaimed_range = [0.0, 0.2]\n\n'
+        '[[relationships]]\nid = "c_rec"\nx = "d.predicted"\ny = "d.truth"\n'
+        'kind = "value"\nmethod = "recall"\nresampling_unit = "unit"\nclaimed_range = [0.2, 1.0]\n\n'
+        '[[relationships]]\nid = "c_rec_bad"\nx = "d.predicted"\ny = "d.truth"\n'
+        'kind = "value"\nmethod = "recall"\nresampling_unit = "unit"\nclaimed_range = [0.0, 0.1]\n'
+    )
+    (tmp_path / "context.toml").write_text(
+        '[project]\nname = "f1_cm"\n\n[[datasets]]\nid = "d"\norigin = "computed"\n'
+        'files = ["d.csv"]\n\n' + VARS + "\n" + rels
+    )
+    out = {r["id"]: r for r in check(tmp_path)["relationships"]}
+    for cid in ("c_f1", "c_prec", "c_rec"):
+        row = out[cid]
+        assert row["tp"] == 6
+        assert row["fp"] == 2
+        assert row["fn"] == 3
+        assert row["tn"] == 9
+        assert row["precision"] == pytest.approx(6.0 / 8.0)
+        assert row["recall"] == pytest.approx(6.0 / 9.0)
+        assert row["specificity"] == pytest.approx(9.0 / 11.0)
+        assert row["fpr"] == pytest.approx(2.0 / 11.0)
+        assert row["verdict"] == AGREES
+    assert out["c_f1"]["estimate"] == pytest.approx(12.0 / 17.0)
+    assert out["c_prec"]["estimate"] == pytest.approx(6.0 / 8.0)
+    assert out["c_rec"]["estimate"] == pytest.approx(6.0 / 9.0)
+    assert out["c_prec_bad"]["verdict"] == REFUTED
+    assert out["c_rec_bad"]["verdict"] == REFUTED
+

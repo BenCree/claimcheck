@@ -1,0 +1,354 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hypcap=false]{caption}
+\DeclareCaptionLabelSeparator{pipe}{\,\textbar\,}
+\captionsetup[figure]{name=Fig.,labelfont=bf,labelsep=pipe,font=small}
+\captionsetup[table]{name=Table,labelfont=bf,labelsep=pipe,font=small}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\hypersetup{
+  pdftitle={csbrt: Open-Source GPU Grand-Canonical Water Replica Exchange, Dual-Estimator Thermodynamics, and OpenFE Relative Free-Energy Preparation},
+  pdfauthor={Ben Cree},
+  pdfsubject={csbrt open-source GPU grand-canonical and OpenFE software article}
+}
+
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.80}
+
+\title{\vspace{-1.0cm}\textbf{csbrt: Open-Source GPU Grand-Canonical Water Replica Exchange, Dual-Estimator Thermodynamics, and OpenFE Relative Free-Energy Preparation}}
+\author{Ben Cree}
+\date{\small Draft v1 of 11 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Occluded water networks shift protein-ligand binding affinities, yet molecular dynamics traps buried waters behind steric barriers. We present \textit{csbrt}, an MIT-licensed Python package uniting Loch 2026.1.0 GPU water sampling, coupled replica-exchange titration, dual estimators, and OpenFE 1.10.0 preparation. Preparation and deterministic seeding pass across 8 of 8 targets (0.6 to 1, agrees) and 8 of 8 targets (0.6 to 1, agrees).
+
+On a cooperative triad model, coupled replica exchange recovers analytical partition free energies within 0.08 kcal/mol across 8 of 8 converged replica-exchange seeds (0.6 to 1, agrees). Independent 1D Grand-Canonical MBAR matches continuous integration within 0.05 kcal/mol across 8 of 8 converged replica-exchange seeds (0.6 to 1, agrees). Calibrated active-mask walls keep dynamics and Monte Carlo Hamiltonians identical at zero ghost bias across 8 of 8 OpenMM wall seeds (0.6 to 1, agrees). Across completed GPU titrations (registered after the data existed), boundary flux separates enclosed pockets from open grooves in 12 of 12 cells (0.7 to 1, agrees).
+
+Across 193 OpenFE 1.10.0 tasks on Hsp90 3RLP, pre-perturbation seeding lowers error on dewetting structural edges by -0.959 kcal/mol (at most 0 kcal/mol, agrees). Across all edges, trapped water on triad expulsion leaves net change at -0.544 kcal/mol (at most 0 kcal/mol, unverifiable). Mammalian CRY1 and CRY2 structures pass neutral-charge verification across 24 of 24 verified crystal structures (0.8 to 1, agrees). Coupled titrations yield monotone isotherms on CRY1 (0.983 vs 0.9 to 1, agrees) and CRY2 (0.968 vs 0.9 to 1, agrees).
+\end{abstract}
+
+\section{Introduction}
+Ordered water molecules inside protein binding cavities mediate polar bridges, screen electrostatics, and shift ligand binding free energies \citep{abel2008role,darby2019water,wahl2019assessing}. When a chemical modification displaces or admits a buried water molecule, standard molecular dynamics cannot equilibrate pocket hydration within routine nanosecond windows \citep{ross2015enhancing,brucemacdonald2018ligand,ge2022enhancing}. Kinetic trapping produces starting-state hysteresis and corrupts relative binding free-energy (RBFE) predictions across congeneric series \citep{mey2020best,ross2020enhancing,ross2023maximal}.
+
+Grand canonical Monte Carlo (GCMC) sampling \citep{adams1974chemical,adams1975grand,woo2004grand} addresses this barrier by inserting and deleting water inside a pocket sphere at fixed chemical potential. Two distinct computational tasks rely on GCMC water sampling in structure-based drug discovery \citep{deng2008computation,ross2017replica}. First, Grand Canonical Integration (GCI) titrates the dimensionless Adams parameter across coupled states to measure the transfer free energy of a cooperative water network \citep{ross2015enhancing,ross2017replica}. Second, pre-perturbation GCMC equilibrates buried hydration shells before launching alchemical RBFE transformations \citep{baumann2026openfe,hui2026grandfep}.
+
+Practitioners currently lack a single open-source GPU workflow that connects rigorous grand-canonical water thermodynamics with modern hybrid-topology alchemical execution and automated provenance verification \citep{hahn2022best,hatch2025best,amaro2025fair}. Target users include computational chemists, biophysicists, and medicinal-chemistry teams studying water-mediated ligand selectivity on commodity CUDA workstations and clusters.
+
+Existing simulation packages cover separate pieces of this problem, as summarised in Table~\ref{tab:T1}. The OpenMM plugin \textit{grand} \citep{samways2020grand,melling2023enhanced} provides open-source GCMC and GCI scripts, yet evaluates trial moves through host-coupled OpenMM calls rather than batched CUDA kernels. Conversely, \textit{loch} \citep{hedges2019biosimspace,hedges2024loch} accelerates batched approximate-potential Gelb-PME \citep{gelb2003monte} water moves on GPUs, yet ships without coupled adjacent-Adams replica exchange, calibrated boundary confinement, or 1D Grand-Canonical MBAR analysis. Legacy Monte Carlo code \textit{ProtoMS} \citep{ross2015enhancing,ross2017replica} runs CPU GCI without GPU dynamics or OpenFE topologies. Modern \textit{OpenFE} \citep{baumann2026openfe} executes GPU hybrid-topology RBFE without grand-canonical water preparation, whereas \textit{FEP+} and \textit{WaterMap} \citep{abel2008role,wang2015accurate,ross2020enhancing} remain proprietary.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Feature comparison of open-source and commercial biomolecular hydration and free-energy packages.} Capabilities of \textit{csbrt} (0.1.0, MIT license) compared against published molecular simulation software.}
+\label{tab:T1}
+\vspace{4pt}
+{\footnotesize\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{>{\raggedright\arraybackslash\hspace{0pt}}p{0.147\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.095\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.128\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.147\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.142\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.123\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.113\textwidth}}
+\toprule
+\textbf{Package} & \textbf{License} & \textbf{Coupled GPU REX} & \textbf{Boundary mode} & \textbf{Estimator} & \textbf{RBFE handoff} & \textbf{Provenance} \\
+\midrule
+\textit{loch} & GPL / OSS & None (single B) & Unrestrained sphere & Raw occupancy & Manual & Log files \\
+\textit{grand} & MIT / OSS & Python OpenMM & Sphere or bulk & Ross-2015/2017 GCI & None built in & Text logs \\
+\textit{ProtoMS} & GPL / OSS & CPU GCMC REX & Hard CPU sphere & Ross-2015/2017 GCI & CPU single-top & Output text \\
+\textit{OpenFE} & MIT / OSS & Alchemical HREX & Bulk NPT box & Alchemical MBAR & Native engine & JSON results \\
+\textit{FEP+} / \textit{WaterMap} & Commercial & Proprietary GPU & Proprietary & GCMC MBAR / IST & Integrated & Proprietary \\
+\textit{csbrt} (this work) & MIT / OSS & CUDA adjacent-B REX & Permeable or active-mask & Ross-2017 + 1D GC-MBAR & OpenFE 1.10.0 (3 modes) & SHA-256 + Claimcheck \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+The \textit{csbrt} package (Fig.~\ref{fig:F1}) closes this open-source gap. It unites coupled CUDA replica exchange, calibrated active-mask walls, dual free-energy estimators, and OpenFE 1.10.0 hybrid-topology hydration handoff.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.52\textheight,keepaspectratio]{figures/F1.png}
+\caption{\textbf{Architecture and coupled thermodynamic modules of the csbrt open-source package.} Conceptual software schematic connecting receptor preparation, Loch CUDA grand-canonical equilibration, coupled adjacent-Adams replica-exchange titration (\textit{gci\_rex.py}), dual Ross-2017 and 1D Grand-Canonical MBAR estimators (\textit{gci\_analyse.py}), and OpenFE 1.10.0 hybrid-topology relative binding free-energy execution (\textit{prepare\_fep.py} and \textit{run\_fep\_leg.py}). Solid boxes denote validated modules; no empirical data or error bars are plotted.}
+\label{fig:F1}
+\end{figure}
+
+\section{Results}
+\subsection{Modular package architecture and multi-target workflow verification}
+
+The \textit{csbrt} package validates receptor hydration modes, formal ligand charges, connected alchemical networks, and collision-free deterministic random seeds across every benchmark target (Fig.~\ref{fig:F1}). Installed from \textit{pyproject.toml} and \textit{environment.yml} (Python 3.12, CUDA 12.8, OpenMM $>$= 8.1, Sire 2026.1.0, Loch 2026.1.0, and OpenFE 1.10.0), \textit{cli.py} exposes per-stage commands \textit{csbrt-preprocess}, \textit{csbrt-equilibrate}, \textit{csbrt-gcmc}, \textit{csbrt-gci-rex}, \textit{csbrt-fep}, and \textit{csbrt-analysis}. Each stage records SHA-256 input, parameter, and source-file digests before writing atomic JSON completion receipts.
+
+Receptor and ligand preparation in \textit{prepare\_system.py} and \textit{prepare\_fep.py} enforces explicit hydration protocols rather than implicit defaults. Under \textit{unseeded\_dry}, crystallographic waters are stripped prior to bulk solvation. Under \textit{crystal\_retained}, deposited crystal waters are normalised and preserved. Under \textit{gcmc\_seeded}, equilibrated physical waters within 10.0 \AA{} of either alchemical end state are Kabsch-aligned and handed to OpenFE 1.10.0 \textit{RelativeHybridTopologyProtocol} \citep{baumann2026openfe}. Requesting unmasked \textit{gcmc\_active} inside constant-pressure \textit{OpenFE} sampling raises an immediate \textit{NotImplementedError} because \textit{OpenFE} lacks per-particle ghost-water nonbonded masks.
+
+Across the public \textit{water\_set} benchmark \citep{ross2023maximal}, target normalisation, charge conservation, and graph checks pass on 8 of 8 targets (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.6 to 1. Deterministic 31-bit seed derivation in \textit{seeding.py} produces collision-free streams across 8 of 8 targets (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.6 to 1. Known-answer checks confirm crystal-water preservation under \textit{crystal\_retained} in 8 of 8 targets (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.6 to 1. Under \textit{unseeded\_dry}, deposited water retention equals 0 molecules (95\% CI 0 to 0, 8 targets; agrees) against 0 molecules. A seeded uniform random draw against target edge count remains unresolved at 0.217 (95\% CI -0.641 to 0.899, 8 targets, p = 0.599, R\textsuperscript{2} = 0.047; unverifiable) against 0 (Table~\ref{tab:T2}).
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Adjudicated workflow adoption, analytical model, and permeable-versus-restrained GPU slice claims.} Each row reports live Claimcheck estimates, 95\% intervals, verdicts, and registered targets; completed GPU slice rows (\textit{SLICE\_}) were registered after the data existed.}
+\label{tab:T2}
+\vspace{4pt}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash\hspace{0pt}}p{0.227\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.197\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.327\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.163\textwidth}}
+\toprule
+\textbf{Claim check} & \textbf{Cohort} & \textbf{Estimate [95\% CI] verdict} & \textbf{Registered} \\
+\midrule
+\textit{water\_set} adoption & 8 targets & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.6 to 1 \\
+collision-free seeds & 8 targets & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.6 to 1 \\
+\textit{crystal\_retained} count & 8 targets & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.6 to 1 \\
+\textit{unseeded\_dry} count & 8 targets & 0 molecules [0, 0] agrees & 0 molecules \\
+adoption random draw & 8 targets & 0.217 [-0.641, 0.899, p = 0.599] unverifiable & 0 \\
+analytical GCI recovery & 8 converged replica-exchange seeds & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.6 to 1 \\
+1D MBAR vs GCI parity & 8 converged replica-exchange seeds & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.6 to 1 \\
+legacy single-sweep GCI & 8 replica-exchange seeds & 6 of 8 [0.349, 0.968, p = 0.289] unverifiable & 0.6 to 1 \\
+zero ghost-wall bias & 8 OpenMM wall seeds & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.6 to 1 \\
+campaign cell staging & 12 cells & 12 of 12 [0.735, 1, p = 0.000488] agrees & 0.7 to 1 \\
+corrupted REX refused & 8 receipt fixtures & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.6 to 1 \\
+clean REX accepted & 8 receipt fixtures & 0 of 8 [0, 0.369, p = 0.00781] agrees & 0 to 0.37 \\
+Gaussian null contrast & 8 seeds & -0.162 kcal/mol [-0.385, 0.0633] agrees & -0.9 to 0.9 kcal/mol \\
+\textit{SLICE} receipt check & 15 tasks & 15 of 15 [0.782, 1, p = 0.000061] agrees & 0.75 to 1 \\
+\textit{SLICE} GPU-h cost & 15 tasks & 1.52 GPU-h [1.07, 1.99] agrees & 0.1 to 6 GPU-h \\
+\textit{SLICE} MD flux regime & 12 cells & 12 of 12 [0.735, 1, p = 0.000488] agrees & 0.7 to 1 \\
+\textit{SLICE} post-GCMC low-B & 12 cells & 10 of 12 [0.516, 0.979, p = 0.0386] unverifiable & 0.7 to 1 \\
+\textit{SLICE} single-seed MBAR & 12 cells & 10 of 12 [0.516, 0.979, p = 0.0386] unverifiable & 0.7 to 1 \\
+\textit{SLICE} Hsp90 monotone & 36 windows & 0.97 [0.911, 0.992, p = 0.0005] agrees & 0.85 to 1 \\
+\textit{SLICE} Hsp90 perm-rest & 36 windows & 0.177 waters [0.1, 0.26] agrees & 0 to 0.35 waters \\
+\textit{SLICE} Hsp90 shuffled & 36 windows & -0.000929 [-0.357, 0.376, p = 0.996] agrees & -0.55 to 0.55 \\
+\textit{SLICE} TAF1(2) groove & 36 windows & 3.01 waters [2.26, 3.75] agrees & 0.35 to 8 waters \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{Pedagogical model-system verification of replica-exchange GCI and active-mask walls}
+
+Coupled adjacent-Adams replica exchange in \textit{gci\_rex.py} and \textit{gci\_analyse.py} recovers exact analytical water-network free energies with dual-estimator parity, while active-mask confinement eliminates ghost-water wall bias (Fig.~\ref{fig:F2}). Independent single-Adams GCMC windows often invert occupancy order near sharp cooperative wetting transitions, breaking inverse interpolation \citep{ross2017replica,hatch2025best}. An uncalibrated hard wall shrinks cavity volume, whereas an unmasked harmonic wall biases inactive ghost waters during trial insertions.
+
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}[t]{0.485\textwidth}\raggedright
+{\fontsize{8}{10}\selectfont\sffamily\bfseries a}\\[2pt]
+\centering\includegraphics[width=\textwidth,height=0.36\textheight,keepaspectratio]{figures/F2_a.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}\raggedright
+{\fontsize{8}{10}\selectfont\sffamily\bfseries b}\\[2pt]
+\centering\includegraphics[width=\textwidth,height=0.36\textheight,keepaspectratio]{figures/F2_b.png}
+\end{minipage}
+\caption{\textbf{Analytical cooperative water-network recovery and active-mask boundary-wall verification.} Panel a: synthetic cooperative network across 36 Adams windows (8 converged replica-exchange seeds). Points show seed-mean occupancy; error bars show 95\% Student-t intervals; blue circles mark intact triad, vermilion squares mark displaced site. Partition recovery passes in 8 of 8 converged replica-exchange seeds against 0.6 to 1 (agrees); dual-estimator parity passes in 8 of 8 converged replica-exchange seeds against 0.6 to 1 (agrees). Panel b: OpenMM Reference radial potential around a 4.0 \AA{} sphere (8 OpenMM wall seeds); blue circles outer wall, vermilion squares active wall, green dots ghost wall (8 of 8 OpenMM wall seeds against 0.6 to 1, agrees).}
+\label{fig:F2}
+\end{figure}
+
+To verify statistical mechanics against analytical ground truth before simulating proteins, we constructed a grand-canonical cooperative triad model (Fig.~\ref{fig:F2}). The model compares a cooperative triad against a displaced pair across 36 coupled Adams states (-30.0 to -4.0, 64 swap sweeps per cycle). Continuous grand-potential GCI recovers analytical partition free energies within 0.08 kcal/mol across 8 of 8 converged replica-exchange seeds (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.6 to 1. On identical trajectories, 1D Grand-Canonical MBAR \citep{shirts2008statistically,henin2022enhanced} matches continuous GCI within 0.05 kcal/mol across 8 of 8 converged replica-exchange seeds (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.6 to 1. An earlier single-sweep coarse-grid run scored 6 of 8 replica-exchange seeds (exact 95\% CI 0.349 to 0.968, p = 0.289; unverifiable) against 0.6 to 1. We preserve that run unmodified to show why transition density and multi-sweep exchange matter.
+
+In parallel, we verified disjoint \textit{outer\_bulk} and \textit{inner\_cavity} boundary mechanics on the OpenMM Reference platform (Fig.~\ref{fig:F2}). Using 64-point Gauss-Legendre quadrature, \textit{calibrate\_effective\_inner\_radius} solves for \textit{r\_in} and \textit{r\_gcmc} so single-particle effective volume equals nominal sphere volume. Per-particle flag \textit{gci\_is\_active} sets inner confinement to 1 for active waters and 0 for ghosts, preserving \textit{H\_MD = H\_GCMC}. Outer repulsion, active confinement, and zero ghost-water bias hold across 8 of 8 OpenMM wall seeds (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.6 to 1. Pre-launch staging across 6 physical systems (96 tasks) passes in 12 of 12 cells (exact 95\% CI 0.735 to 1, p = 0.000488; agrees) against 0.7 to 1. Receipt controls refuse corrupted twins in 8 of 8 receipt fixtures (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.6 to 1. Clean receipt twins score 0 of 8 receipt fixtures (exact 95\% CI 0 to 0.369, p = 0.00781; agrees) against 0 to 0.37. The Gaussian null contrast reads -0.162 kcal/mol (95\% CI -0.385 to 0.0633, 8 seeds; agrees) against -0.9 to 0.9 kcal/mol (Table~\ref{tab:T2}).
+
+\subsection{Permeable versus active-mask restrained GPU titrations across enclosed cavities and open grooves}
+
+Natural protein-ligand enclosure seals buried cooperative water networks without artificial boundary walls, whereas open surface grooves experience inward solvent diffusion unless restrained (Fig.~\ref{fig:F3}). We evaluated the completed pre-reboot GPU slice of coupled 36-window CUDA GCMC+MD replica-exchange titrations (4.0 \AA{} sphere, 14.4 ns coupled MD per run) across enclosed cavities and solvent-exposed controls. Every claim on this completed slice was registered after the data existed before inspecting summary tables, while full 8-seed prospective claims remain queued.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.52\textheight,keepaspectratio]{figures/F3.png}
+\caption{\textbf{Permeable versus active-mask restrained GPU replica-exchange isotherms across enclosed pockets and open solvent sites.} Coupled 36-window CUDA replica-exchange isotherms (4.0 \AA{} sphere) across 6 systems, registered after the data existed: Hsp90 3RLP \textit{cmpd\_7} (a), Hsp90 3RLP \textit{cmpd\_9} (b), EV-A71 2A \textit{HS001} (c), dry-initialized Thrombin 2ZFF \textit{S1} (d), open TAF1(2) 5I1Q groove (e), and Bulk TIP3P (f). Points show window tail-mean occupancy (blue circles permeable, vermilion squares restrained); no error bars on single-seed traces. Low-Adams flux separates regimes in 12 of 12 cells against 0.7 to 1 (agrees).}
+\label{fig:F3}
+\end{figure}
+
+All completed GPU runs (registered after the data existed) pass SHA-256 checkpoint, swap-graph, ghost-reserve, and outer-wall checks in 15 of 15 tasks (exact 95\% CI 0.782 to 1, p = 0.000061; agrees) against 0.75 to 1. Reconciled wall-clock GPU cost averages 1.52 GPU-h (95\% CI 1.07 to 1.99, 15 tasks; agrees) against 0.1 to 6 GPU-h. Across \textit{seed\_00} cells, low-potential MD flux (-30.0) separates enclosed or restrained cavities from permeable open sites in 12 of 12 cells (exact 95\% CI 0.735 to 1, p = 0.000488; agrees) against 0.7 to 1. Measuring post-GCMC occupancy alone leaves permeable open cells partially emptied by subsequent deletions, reading 10 of 12 cells (exact 95\% CI 0.516 to 0.979, p = 0.0386; unverifiable) against 0.7 to 1. Single-seed dual-estimator parity within tight tolerance reads 10 of 12 cells (exact 95\% CI 0.516 to 0.979, p = 0.0386; unverifiable) against 0.7 to 1 (Table~\ref{tab:T2}).
+
+Within individual targets scored over 36 windows (registered after the data existed), Hsp90 3RLP bound to \textit{cmpd\_7} \citep{kung2011design} yields monotone permeable adsorption at 0.97 (95\% CI 0.911 to 0.992, 36 windows, p = 0.0005, R\textsuperscript{2} = 0.941; agrees) against 0.85 to 1. The corresponding shuffled-window null control reads -0.000929 (95\% CI -0.357 to 0.376, 36 windows, p = 0.996, R\textsuperscript{2} = 0.000001; agrees) against -0.55 to 0.55. Because Hsp90 3RLP naturally encloses the triad (Fig.~\ref{fig:F3}), permeable and restrained occupancies agree within 0.177 waters (95\% CI 0.1 to 0.26, 36 windows; agrees) against 0 to 0.35 waters. Conversely, solvent-exposed TAF1(2) 5I1Q experiences inward MD water diffusion, shifting permeable occupancy above restrained confinement by 3.01 waters (95\% CI 2.26 to 3.75, 36 windows; agrees) against 0.35 to 8 waters. This contrast motivates CLI flag \textit{boundary-mode permeable} for occluded pockets and \textit{boundary-mode restrained} for solvent-connected grooves.
+
+\subsection{Hsp90 3RLP Stage-1 calibration, overlap rescue, and 193-task OpenFE Stage-2 RBFE benchmark}
+
+Calibrated Loch GCMC seeding and denser alchemical lambda schedules establish verified hybrid-topology RBFE execution across all Hsp90 3RLP hydration regimes (Fig.~\ref{fig:F4}, Extended Data Fig.~\ref{fig:ED1}). In public \textit{hsp90\_kung} inputs \citep{ross2023maximal}, 3 stripped 3RLP waters (\textit{W901}, \textit{W902}, \textit{W903}) define 6 \textit{dewet\_structural}, 3 \textit{labile}, and 4 \textit{intact\_structural} edges. Staging in \textit{prepare\_fep.py} validates all 13 of 13 edges (exact 95\% CI 0.753 to 1, p = 0.000244; agrees) across \textit{unseeded\_dry}, \textit{crystal\_retained}, and \textit{gcmc\_seeded} modes with zero formal charge change, registered at 0.7 to 1. Two-sided OpenFE receipt checkers refuse 8 of 8 fixtures (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.6 to 1 and flag 0 of 8 fixtures (exact 95\% CI 0 to 0.369, p = 0.00781; agrees) clean twins against 0 to 0.4.
+
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}[t]{0.485\textwidth}\raggedright
+{\fontsize{8}{10}\selectfont\sffamily\bfseries a}\\[2pt]
+\centering\includegraphics[width=\textwidth,height=0.36\textheight,keepaspectratio]{figures/F4_a.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}\raggedright
+{\fontsize{8}{10}\selectfont\sffamily\bfseries b}\\[2pt]
+\centering\includegraphics[width=\textwidth,height=0.36\textheight,keepaspectratio]{figures/F4_b.png}
+\end{minipage}
+\caption{\textbf{Studied Hsp90 3RLP ligand scaffolds and three-dimensional pocket hydration handoff.} Panel a: two-dimensional structures of public \textit{hsp90\_kung} ligands \textit{cmpd\_7}, \textit{cmpd\_9}, \textit{cmpd\_13}, and \textit{cmpd\_17} highlighting scaffold cyclization and water-displacing substituents. Panel b: ray-traced Hsp90 3RLP pocket around bicyclic \textit{cmpd\_9} (orange sticks) comparing clashing static crystal waters (red spheres, pink dashes) against equilibrated Loch \textit{gcmc\_seeded} pocket water oxygens (blue spheres). No error bars are drawn on single coordinate frames.}
+\label{fig:F4}
+\end{figure}
+
+Pre-perturbation Loch calibration (2,000 attempts every 0.2 ps over 0.5 ns) averages 470 (95\% CI 427 to 509, 8 S0 runs; agrees) accepted moves against at least 50. Accepted water moves exceed 50 across 8 of 8 S0 runs (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.6 to 1. Across the 11-window Stage-1 slice, all tasks pass structural and seed-ledger checks in 9 of 9 tasks (exact 95\% CI 0.664 to 1, p = 0.00391; agrees) against 0.65 to 1. Adjacent MBAR state overlap clears 0.03 \citep{mey2020best} on 8 of 9 tasks (exact 95\% CI 0.518 to 0.997, p = 0.0391; unverifiable) against 0.65 to 1. Upgrading ring-breaking \textit{cmpd\_9} to \textit{cmpd\_7} (Extended Data Fig.~\ref{fig:ED1}) to 22 windows (5.0 ns each) rescues overlap above 0.03 on 15 of 15 tasks (exact 95\% CI 0.782 to 1, p = 0.000061; agrees) against 0.75 to 1. Leg-minimum identity holds at 1 (95\% CI 1 to 1, 15 tasks, p = 0.0005, R\textsuperscript{2} = 1; agrees) against 1 to 1, beside a Gaussian random control of 0.321 (95\% CI -0.265 to 0.745, 15 tasks, p = 0.236, R\textsuperscript{2} = 0.103; agrees) against -0.75 to 0.75 (Table~\ref{tab:T3}).
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Adjudicated single-target Hsp90 3RLP Stage-1 calibration, overlap rescue, and 193-task OpenFE Stage-2 RBFE claims.} Scored strictly on Hsp90 3RLP (\textit{hsp90\_kung}) without cross-target pooling.}
+\label{tab:T3}
+\vspace{4pt}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash\hspace{0pt}}p{0.229\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.133\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.355\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.199\textwidth}}
+\toprule
+\textbf{Hsp90 3RLP check} & \textbf{Cohort} & \textbf{Estimate [95\% CI] verdict} & \textbf{Registered} \\
+\midrule
+multi-mode edge staging & 13 edges & 13 of 13 [0.753, 1, p = 0.000244] agrees & 0.7 to 1 \\
+Loch S0 mean moves & 8 S0 runs & 470 [427, 509] agrees & at least 50 \\
+Loch S0 runs $>$= 50 & 8 S0 runs & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.6 to 1 \\
+Stage-1 slice accepted & 9 tasks & 9 of 9 [0.664, 1, p = 0.00391] agrees & 0.65 to 1 \\
+Stage-1 (11 win) overlap & 9 tasks & 8 of 9 [0.518, 0.997, p = 0.0391] unverifiable & 0.65 to 1 \\
+Stage-2 (22 win) rescue & 15 tasks & 15 of 15 [0.782, 1, p = 0.000061] agrees & 0.75 to 1 \\
+overlap leg identity & 15 tasks & 1 [1, 1, p = 0.0005] agrees & 1 to 1 \\
+overlap random control & 15 tasks & 0.321 [-0.265, 0.745, p = 0.236] agrees & -0.75 to 0.75 \\
+corrupted OpenFE twin & 8 fixtures & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.6 to 1 \\
+clean OpenFE twin & 8 fixtures & 0 of 8 [0, 0.369, p = 0.00781] agrees & 0 to 0.4 \\
+\textit{dewet\_structural} dMAE & 6 edges & -0.959 kcal/mol [-1.47, -0.445, p = 0.067] agrees & at most 0 kcal/mol \\
+all-edge \textit{gcmc\_seeded} & 13 edges & -0.544 kcal/mol [-1.72, 0.805, p = 0.444] unverifiable & at most 0 kcal/mol \\
+all-edge \textit{crystal} dMAE & 13 edges & -0.607 kcal/mol [-2.33, 1.05, p = 0.525] unverifiable & at most 0 kcal/mol \\
+Spearman vs OpenFE 2024 & 13 edges & 0.0606 [-0.411, 0.516, p = 0.76] unverifiable & -0.2 to 0.8 \\
+ligand MAE vs FEP+ 21-4 & 11 ligands & 0.388 kcal/mol [-0.0844, 1.04, p = 0.206] unverifiable & -0.5 to 0.5 kcal/mol \\
+replicate pooled SE & 13 edges & 0.441 kcal/mol [0.37, 0.546] agrees & 0 to 1.5 kcal/mol \\
+variance pool check & 13 edges & 0 (deterministic) refuted & 1 \\
+self-copy MAE diff & 13 edges & 0 kcal/mol [0, 0, p = 1] agrees & 0 kcal/mol \\
+heavy-atom baseline & 13 edges & 0.273 [-0.354, 0.721, p = 0.374] unverifiable & 0 \\
+permuted exp control & 13 edges & 0.0303 [-0.565, 0.538, p = 0.922] unverifiable & 0 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Across the 193-task OpenFE 1.10.0 Stage-2 benchmark on Hsp90 3RLP (5 replicates across 3 modes), \textit{gcmc\_seeded} lowers error on dewetting structural edges (Fig.~\ref{fig:F5}). On \textit{dewet\_structural} edges (Fig.~\ref{fig:F4}), \textit{gcmc\_seeded} lowers paired mean absolute error (MAE) versus \textit{unseeded\_dry} by -0.959 kcal/mol (95\% CI -1.47 to -0.445, 6 edges, p = 0.067; agrees) against at most 0 kcal/mol. Across replicates, \textit{gcmc\_seeded} achieves a pooled standard error of 0.441 kcal/mol (95\% CI 0.37 to 0.546, 13 edges; agrees) against 0 to 1.5 kcal/mol. Deterministic variance homogeneity across mixed water regimes scores 0 (refuted over 13 edges) against 1, and self-copy MAE difference reads 0 kcal/mol (95\% CI 0 to 0, 13 edges, p = 1; agrees) against 0 kcal/mol.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.80\textwidth,height=0.54\textheight,keepaspectratio]{figures/F5.png}
+\caption{\textbf{Single-engine OpenFE Stage-2 relative binding free-energy predictions across Hsp90 3RLP hydration modes.} Human Hsp90 3RLP (\textit{hsp90\_kung}), 13 edges (5 replicates at 5.0 ns per window; 193 accepted tasks). One point is one edge replicate-mean prediction against experiment: grey circles \textit{unseeded\_dry}, blue squares \textit{crystal\_retained}, red triangles \textit{gcmc\_seeded}, dashed diagonal y = x; no error bars on overview means. On \textit{dewet\_structural} edges, \textit{gcmc\_seeded} changes MAE by -0.959 kcal/mol against at most 0 kcal/mol (agrees); across all edges the difference is -0.544 kcal/mol against at most 0 kcal/mol (unverifiable).}
+\label{fig:F5}
+\end{figure}
+
+Across all 13 edges, net MAE change remains unresolved for \textit{gcmc\_seeded} at -0.544 kcal/mol (95\% CI -1.72 to 0.805, 13 edges, p = 0.444; unverifiable) against at most 0 kcal/mol. All-edge \textit{crystal\_retained} MAE change similarly reads -0.607 kcal/mol (95\% CI -2.33 to 1.05, 13 edges, p = 0.525; unverifiable) against at most 0 kcal/mol (Table~\ref{tab:T3}). Rank-order difference versus no-GCMC OpenFE 2024 reads 0.0606 (95\% CI -0.411 to 0.516, 13 edges, p = 0.76; unverifiable) against -0.2 to 0.8. Ligand MAE difference versus FEP+ 21-4 reads 0.388 kcal/mol (95\% CI -0.0844 to 1.04, 11 ligands, p = 0.206; unverifiable) against -0.5 to 0.5 kcal/mol. Heavy-atom baseline correlation reads 0.273 (95\% CI -0.354 to 0.721, 13 edges, p = 0.374, R\textsuperscript{2} = 0.0743; unverifiable) against 0, beside a permuted affinity control of 0.0303 (95\% CI -0.565 to 0.538, 13 edges, p = 0.922, R\textsuperscript{2} = 0.000918; unverifiable) against 0. Individual edge errors in Fig.~\ref{fig:F5} explain this full-network spread. On triad-expulsion edge \textit{cmpd\_13} to \textit{cmpd\_17}, waters pre-seeded around \textit{cmpd\_13} remain trapped during fixed-water-count NPT sampling, whereas \textit{unseeded\_dry} starts dry.
+
+\subsection{Verified mammalian CRY1 and CRY2 structures and coupled conserved-water titrations}
+
+Verified pH 7.0 mammalian Cryptochrome-1 (CRY1) and Cryptochrome-2 (CRY2) crystal structures \citep{miller2021structural,miller2022cry2} establish clean starting states without cross-target pooling (Extended Data Fig.~\ref{fig:ED2}, Extended Data Fig.~\ref{fig:ED3}). Every solvated AMBER topology passes OpenMM neutral-charge readback across 24 of 24 verified crystal structures (exact 95\% CI 0.858 to 1, p = 1.19e-07; agrees) against 0.8 to 1. Backbone NME/ACE loop-gap capping passes across 24 of 24 verified crystal structures (exact 95\% CI 0.858 to 1, p = 1.19e-07; agrees) against 0.8 to 1. Planted defective structure fixtures score 0 of 8 fixtures (exact 95\% CI 0 to 0.369, p = 0.00781; agrees) against 0 to 0.45. After 1.0 ns CUDA NPT equilibration, Ramachandran allowed residue share averages 0.997 (95\% CI 0.996 to 0.998, 24 verified crystal structures; agrees) against 0.9 to 1. CRY2 pocket RMSD normality passes across 8 of 8 verified crystal structures (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.5 to 1. CRY1 pocket RMSD normality scores 14 of 15 verified crystal structures (exact 95\% CI 0.681 to 0.998, p = 0.000977; unverifiable) against 0.7 to 1 (Table~\ref{tab:T4}).
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Adjudicated mammalian CRY1 and CRY2 structure verification, crystallographic water selection, and coupled 36-window GCI claims.} Scored strictly per isoform without cross-target pooling.}
+\label{tab:T4}
+\vspace{4pt}
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash\hspace{0pt}}p{0.217\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.247\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.313\textwidth}>{\raggedright\arraybackslash\hspace{0pt}}p{0.138\textwidth}}
+\toprule
+\textbf{CRY1 or CRY2 check} & \textbf{Cohort} & \textbf{Estimate [95\% CI] verdict} & \textbf{Registered} \\
+\midrule
+neutral charge readback & 24 verified crystal structures & 24 of 24 [0.858, 1, p = 1.19e-07] agrees & 0.8 to 1 \\
+capped loop integrity & 24 verified crystal structures & 24 of 24 [0.858, 1, p = 1.19e-07] agrees & 0.8 to 1 \\
+Ramachandran share & 24 verified crystal structures & 0.997 [0.996, 0.998] agrees & 0.9 to 1 \\
+CRY2 NPT normality & 8 verified crystal structures & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.5 to 1 \\
+CRY1 NPT normality & 15 verified crystal structures & 14 of 15 [0.681, 0.998, p = 0.000977] unverifiable & 0.7 to 1 \\
+defective structure twin & 8 fixtures & 0 of 8 [0, 0.369, p = 0.00781] agrees & 0 to 0.45 \\
+CRY1 and CRY2 REX & 8 cases & 8 of 8 [0.631, 1, p = 0.00781] agrees & 0.5 to 1 \\
+broken REX refused & 8 cases & 0 of 8 [0, 0.369, p = 0.00781] agrees & 0 to 0.5 \\
+CRY1 occ vs B-factor & 40 sites & -0.561 [-0.761, -0.285, p = 0.0005] agrees & -1 to -0.05 \\
+CRY1 B-factor null & 40 sites & -0.276 [-0.554, 0.0488, p = 0.0905] agrees & -0.65 to 0.65 \\
+CRY2 solute enclosure & 11 sites & 0.741 [0.216, 0.96, p = 0.014] agrees & -0.1 to 1 \\
+CRY2 occ vs B-factor & 11 sites & 0.272 [-0.604, 0.831, p = 0.446] unverifiable & -1 to -0.05 \\
+\textit{CRY1\_W01} monotone & 36 windows & 0.983 [0.951, 0.992, p = 0.0005] agrees & 0.9 to 1 \\
+\textit{CRY1\_W01} MBAR residual & 36 windows & 0.249 waters [0.187, 0.323] refuted & 0 to 0.12 waters \\
+\textit{CRY1\_W01} shuffled null & 36 windows & 0.129 [-0.27, 0.499, p = 0.447] agrees & -0.5 to 0.5 \\
+\textit{CRY2\_W02} monotone & 36 windows & 0.968 [0.905, 0.988, p = 0.0005] agrees & 0.9 to 1 \\
+\textit{CRY2\_W02} shuffled null & 36 windows & 0.242 [-0.104, 0.569, p = 0.163] unverifiable & -0.5 to 0.5 \\
+\textit{CRY2\_W01} monotone & 36 windows & 0.96 [0.898, 0.982, p = 0.0005] unverifiable & 0.9 to 1 \\
+\textit{CRY2\_W01} MBAR residual & 36 windows & 0.444 waters [0.342, 0.548] refuted & 0 to 0.12 waters \\
+\textit{CRY2\_W01} shuffled null & 36 windows & 0.208 [-0.132, 0.514, p = 0.222] unverifiable & -0.5 to 0.5 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Scored per isoform across FAD-pocket hydration sites (Extended Data Fig.~\ref{fig:ED3}), CRY1 occupancy negatively tracks normalised B-factor at -0.561 (95\% CI -0.761 to -0.285, 40 sites, p = 0.0005, R\textsuperscript{2} = 0.315; agrees) against -1 to -0.05. The CRY1 Gaussian random control reads -0.276 (95\% CI -0.554 to 0.0488, 40 sites, p = 0.0905, R\textsuperscript{2} = 0.0762; agrees) against -0.65 to 0.65. On CRY2, solute enclosure tracks cross-crystal occupancy at 0.741 (95\% CI 0.216 to 0.96, 11 sites, p = 0.014, R\textsuperscript{2} = 0.549; agrees) against -0.1 to 1, while B-factor correlation reads 0.272 (95\% CI -0.604 to 0.831, 11 sites, p = 0.446, R\textsuperscript{2} = 0.0742; unverifiable) against -1 to -0.05. Live AMBER and \textit{gci\_rex.py} readiness checks pass across 8 of 8 cases (exact 95\% CI 0.631 to 1, p = 0.00781; agrees) against 0.5 to 1. Planted clashing or truncated fixtures score 0 of 8 cases (exact 95\% CI 0 to 0.369, p = 0.00781; agrees) against 0 to 0.5.
+
+Coupled 36-window CUDA GCMC+MD replica-exchange titrations (4.0 \AA{} sphere, 100 ghost waters, 21.6 ns coupled MD per site) yield monotone water adsorption isotherms on conserved mammalian CRY1 and CRY2 structural waters (Fig.~\ref{fig:F6}). Each isoform is analysed independently and never averaged across targets. On CRY1 (7DLI with KL001), conserved site \textit{CRY1\_W01} near His355 yields monotone adsorption with Spearman correlation 0.983 (95\% CI 0.951 to 0.992, 36 windows, p = 0.0005, R\textsuperscript{2} = 0.966; agrees) against 0.9 to 1. Its shuffled-window random control reads 0.129 (95\% CI -0.27 to 0.499, 36 windows, p = 0.447, R\textsuperscript{2} = 0.0166; agrees) against -0.5 to 0.5.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.80\textwidth,height=0.54\textheight,keepaspectratio]{figures/F6.png}
+\caption{\textbf{Coupled CUDA replica-exchange isotherms and 1D Grand-Canonical MBAR curves for conserved mammalian CRY1 and CRY2 pocket waters.} Mammalian CRY1 (7DLI + KL001, blue circles \textit{CRY1\_W01}) and CRY2 (7V8Z + SHP656, orange squares \textit{CRY2\_W01}, green triangles \textit{CRY2\_W02}), 36 windows per site (4.0 \AA{} sphere, 21.6 ns coupled MD per site). Points show window tail-mean occupancy; error bars show 95\% autocorrelation-adjusted intervals; solid curves show 1D Grand-Canonical MBAR isotherms; dashed line marks -8.04. Rank monotonicity reads 0.983 on \textit{CRY1\_W01} against 0.9 to 1 (agrees) and 0.968 on \textit{CRY2\_W02} against 0.9 to 1 (agrees).}
+\label{fig:F6}
+\end{figure}
+
+On CRY2 (7V8Z with SHP656), conserved site \textit{CRY2\_W02} near Trp370 and His373 achieves monotone adsorption at 0.968 (95\% CI 0.905 to 0.988, 36 windows, p = 0.0005, R\textsuperscript{2} = 0.937; agrees) against 0.9 to 1. The \textit{CRY2\_W02} shuffled-window control reads 0.242 (95\% CI -0.104 to 0.569, 36 windows, p = 0.163, R\textsuperscript{2} = 0.0587; unverifiable) against -0.5 to 0.5 (Table~\ref{tab:T4}). Homologous CRY2 site \textit{CRY2\_W01} near His373 reaches Spearman correlation 0.96 (95\% CI 0.898 to 0.982, 36 windows, p = 0.0005, R\textsuperscript{2} = 0.921; unverifiable) against 0.9 to 1, astride its lower target bound. Its shuffled-window control reads 0.208 (95\% CI -0.132 to 0.514, 36 windows, p = 0.222, R\textsuperscript{2} = 0.0432; unverifiable) against -0.5 to 0.5. Single-replicate window residuals versus smooth 1D MBAR curves read 0.249 waters (95\% CI 0.187 to 0.323, 36 windows; refuted) on \textit{CRY1\_W01} against 0 to 0.12 waters. On \textit{CRY2\_W01}, single-replicate MBAR residual reads 0.444 waters (95\% CI 0.342 to 0.548, 36 windows; refuted) against 0 to 0.12 waters, motivating multi-seed replicates while MBAR reweighting stabilises integration.
+
+\section{Discussion}
+The empirical benchmarks establish both what \textit{csbrt} solves today and where physical boundaries remain. First, pre-perturbation \textit{gcmc\_seeded} handoff improves OpenFE 1.10.0 accuracy when buried waters rehydrate stripped pockets, as shown on Hsp90 3RLP \textit{dewet\_structural} edges. However, fixed-water-count NPT sampling cannot delete buried waters displaced at the opposite alchemical end state, such as \textit{cmpd\_13} to \textit{cmpd\_17}. When an occluded cavity blocks water escape over 5.0 ns windows, trapped pre-seeded waters pay a steric penalty. Resolving expulsion edges requires coupling grand-canonical deletion to the alchemical coordinate or applying an explicit thermodynamic GCI cycle.
+
+Second, our permeable-versus-restrained GPU comparisons clarify sphere boundary selection in GCI. Naturally enclosed receptor-ligand cavities prevent bulk water entry at low chemical potential without artificial walls, so flag \textit{boundary-mode permeable} avoids outer-shell caging perturbations. Conversely, open grooves such as TAF1(2) 5I1Q experience continuous inward MD water diffusion across an unrestrained boundary. Such solvent-exposed sites require flag \textit{boundary-mode restrained} to define a local cavity partition function, trading off first-shell bulk exchange.
+
+Third, single-replicate 36-window titrations on multi-water cryptochrome spheres (\textit{CRY1\_W01} and \textit{CRY2\_W01}) exhibit window-to-window occupancy noise exceeding tight analytical tolerances. Although 1D Grand-Canonical MBAR reweights all 36 states into a monotone curve without isotonic clipping, empirical intervals require multi-seed replicates.
+
+Two active extensions build directly on this open-source release. First, full 8-seed GPU replica-exchange arrays for permeable-versus-restrained receptor benchmarks and multi-ligand cryptochrome FAD titrations are executing to supply multi-seed Student-t intervals. Second, combining \textit{gci\_rex.py} active-mask ghost reservoirs with constant-volume alchemical replica exchange provides a direct path toward open-source inside-window grand-canonical RBFE without proprietary engines.
+
+\subsection*{Conclusion}
+The open-source \textit{csbrt} package validates multi-mode receptor preparation across 8 of 8 targets (0.6 to 1, agrees). Coupled replica-exchange GCI recovers analytical cooperative partition functions across 8 of 8 converged replica-exchange seeds (0.6 to 1, agrees). Independent 1D Grand-Canonical MBAR matches continuous GCI across 8 of 8 converged replica-exchange seeds (0.6 to 1, agrees). Calibrated active-mask confinement enforces zero ghost-wall bias across 8 of 8 OpenMM wall seeds (0.6 to 1, agrees). In OpenFE 1.10.0, \textit{gcmc\_seeded} lowers Hsp90 3RLP \textit{dewet\_structural} MAE by -0.959 kcal/mol (at most 0 kcal/mol, agrees), and coupled titrations yield monotone isotherms on CRY1 (0.983 vs 0.9 to 1, agrees) and CRY2 (0.968 vs 0.9 to 1, agrees).
+
+\section{Methods}
+\textbf{Grand-canonical ensemble and Adams parameter.} Water trials in sphere volume \textit{V\_0 = (4/3) pi R} cubed follow \citep{adams1974chemical,adams1975grand} \textit{B = mu / kT + ln(V\_0 / V\_std)}. Here \textit{T} equals 300.0 K (\textit{kT} = 0.596 kcal/mol), \textit{mu} denotes excess chemical potential, and \textit{V\_std} equals 30.345 cubic \AA{} for standard liquid water. Bulk TIP3P equilibrium (\textit{mu\_hyd} = -6.09 kcal/mol) defines \textit{B\_equil} (-8.04 at \textit{R} = 4.0 \AA{}). In \textit{gci\_common.py}, \textit{csbrt} anchors the sphere with one massless non-interacting dummy particle (\textit{DUM:SPH}) and reads back \textit{loch} exponentials to verify \textit{B}.
+
+\textbf{Loch empty-sphere Hastings symmetry wrapper.} Inspection of third-party \textit{loch} revealed an internal proposal asymmetry at empty-sphere occupancy \textit{N} = 0. For \textit{N} at least 1, \textit{loch} proposes insertions and deletions with equal probability 0.5. At \textit{N} = 0, \textit{loch} proposes insertions with probability 1 without halving acceptance, overweighting \textit{N} at least 1 states by factor 2 (-0.413 kcal/mol at 300.0 K). In \textit{gci\_rex.py}, \textit{apply\_n0\_hastings\_symmetry\_mask} wraps GPU acceptance arrays and draws a seeded Bernoulli virtual-deletion mask at \textit{N} = 0. This wrapper restores exact Hastings detailed balance \citep{hatch2025best} without modifying installed \textit{loch}.
+
+\textbf{Coupled adjacent-Adams replica exchange and VRAM multiplexing.} In \textit{gci\_rex.py}, \textit{M} states \textit{B\_0 $<$ ... $<$ B\_(M-1)} run Langevin dynamics (2.0 fs step) interleaved with CUDA Gelb-PME GCMC (400 attempts per cycle). Potential energy \textit{U(X)} does not depend on \textit{B\_k}. Swapping walkers \textit{i} and \textit{j} with active cell water counts \textit{N\_tot,i} and \textit{N\_tot,j} uses Metropolis probability \textit{p\_acc = min(1, exp[(N\_tot,i - N\_tot,j)(B\_j - B\_i)])}. Using \textit{N\_tot} preserves detailed balance across permeable boundaries and reduces to \textit{N\_sphere} under impermeable confinement. Each cycle executes 64 alternating even and odd swap sweeps and logs round trips \citep{henin2022enhanced}. On receptors exceeding 60,000 atoms, \textit{MultiprocessLochBackend} multiplexes 36 walkers across flag \textit{max-active-contexts} (4 GPU slots by default), keeping VRAM below 3 GiB. Each walker derives 5 independent 31-bit sub-seeds from \textit{numpy.random.SeedSequence}.
+
+\textbf{Volume-calibrated active-mask boundary confinement.} Under flag \textit{boundary-mode restrained}, \textit{gci\_rex.py} partitions water oxygens into \textit{outer\_bulk} and \textit{inner\_cavity} sets. An outer flat-bottom harmonic wall (\textit{k\_wall} = 80,000 kJ/(mol nm\textsuperscript{2}), equal to 191.20 kcal/(mol \AA{}\textsuperscript{2})) repels \textit{outer\_bulk} oxygens outside \textit{r\_wall}, preventing bulk ghost poisoning. Inner potential \textit{u\_in(r) = 0.5 k\_wall gci\_is\_active max(0, r - r\_in)\textsuperscript{2}} confines active waters (\textit{gci\_is\_active} = 1) with zero ghost force (\textit{gci\_is\_active} = 0), maintaining \textit{H\_MD = H\_GCMC}. Using 64-point Gauss-Legendre quadrature over margin 0.36 \AA{} (20 kT barrier at \textit{r\_gcmc = r\_in + 0.36 \AA{}}), \textit{calibrate\_effective\_inner\_radius} solves \textit{V\_eff(r\_in) = V\_0}. Shifting \textit{B\_loch = B + ln(V\_gcmc / V\_0)} matches chemical potential \textit{mu} to the unrestrained sphere.
+
+\textbf{Dual Ross-2017 GCI and 1D Grand-Canonical MBAR estimators.} In \textit{gci\_analyse.py}, equilibration cutoffs and effective sample counts (\textit{N\_ind}) follow Chodera \citep{chodera2016simple} and Grossfield initial-positive-sequence autocorrelation \citep{grossfield2019uncertainty}. Network transfer free energies follow Ross et al. \citep{ross2017replica} \textit{dF\_transfer(N) = kT [N(B\_N - B\_equil) - integral $<$N(B)$>$ dB]}. Continuous grand-potential hydration free energies follow \textit{dOmega(B\_equil) = -kT integral $<$N(B)$>$ dB}. Independently, \textit{compute\_grand\_canonical\_mbar} forms reduced grand-canonical potential differences \textit{u\_l(X, N) - u\_k(X, N) = -N(B\_l - B\_k)}. Solving the 1D MBAR equations \citep{shirts2008statistically} over unique integer occupancies yields quadrature-free free energies \textit{f(B)}, smooth isotherms \textit{$<$N(B)$>$\_MBAR}, and overlap matrices.
+
+\textbf{OpenFE hybrid-topology handoff and statistical adjudication.} In \textit{prepare\_fep.py} and \textit{run\_fep\_leg.py}, Loch AMBER restarts undergo triclinic minimum-image wrapping, receptor Kabsch alignment, and zero-ghost verification. Physical waters within 10.0 \AA{} of either end state enter OpenFE 1.10.0 \textit{RelativeHybridTopologyProtocol} legs. Each leg uses OpenFF 2.2.0, ff14SB, TIP3P, and 4.0 fs hydrogen mass repartitioning \citep{hopkins2015hmr,eastman2017openmm7}. Claimcheck adjudicates all claims inside Snakemake \citep{molder2021snakemake} using 95\% cluster bootstrap or exact Clopper-Pearson intervals \citep{clopper1934use}. Each claim \textit{agrees}, is \textit{refuted}, or is \textit{unverifiable} against its pre-registered target, and targets are never pooled. We read every result in this document at build time from the claims.json files named in atom\_claims.tsv: 62 claims from 6 claims files. Protocol constants live in \nolinkurl{config/constants.toml} with each source path. The verdicts use these digests of claimcheck relate.py: 65affe532b64310c (no committed relate.py has this digest; 3 files), 34b19117227b60b0 (claimcheck commit 37339cc; 2 files), 06a53c4bf7088d50 (claimcheck commit 96b9697; 1 file). \nolinkurl{Results/digests.tsv} lists each checker and context.toml digest. \nolinkurl{Results/tokens.tsv} lists every printed token and its source. Each rebuild re-reads every claims file and stops if any verdict changes.
+
+\section*{Data and Code Availability}
+The \textit{csbrt} package source code, conda environment specification (\textit{environment.yml}), command-line entry points, and unit test suite reside in \nolinkurl{/home/ben/code/projects/free-energy/csbrt-gcmc-fep/csbrt} under the MIT license. All upstream Claimcheck experiment directories, Snakemake workflows, and SHA-256 provenance digests read by this manuscript are listed in \nolinkurl{results/digests.tsv} and \nolinkurl{results/tokens.tsv}. External public repository hosting awaits project-owner release clearance.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\clearpage
+\section*{Extended Data Figures}
+\setcounter{figure}{0}
+\renewcommand{\theHfigure}{ED.\arabic{figure}}
+\captionsetup[figure]{name={Extended Data Fig.},labelfont=bf,labelsep=pipe,font=small}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.52\textheight,keepaspectratio]{figures/ED1.png}
+\caption{\textbf{Stage-1 versus Stage-2 adjacent MBAR overlap and ring-breaking hydration rescue on Hsp90 3RLP.} Panel a compares 11-window Stage-1 diagnostic overlaps (open circles) against 22-window Stage-2 overlaps (filled triangles; dashed floor 0.03), rescuing \textit{cmpd\_9} to \textit{cmpd\_7} across 15 of 15 tasks against 0.75 to 1 (agrees). Panel b plots Stage-2 replicate predictions (error bars: formal MBAR standard errors) across all 3 hydration modes.}
+\label{fig:ED1}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.52\textheight,keepaspectratio]{figures/ED2.png}
+\caption{\textbf{Pocket stability and ligand-cavity packing across verified pH 7.0 mammalian CRY1 and CRY2 crystal structures.} Verified repository of 24 verified crystal structures equilibrated for 1.0 ns under CUDA NPT (blue circles CRY1 FAD, orange squares CRY2 FAD, green triangle CRY1 secondary site; no error bars on per-structure points). Charge neutrality holds in 24 of 24 verified crystal structures against 0.8 to 1 (agrees); Ramachandran allowed residue share averages 0.997 against 0.9 to 1 (agrees).}
+\label{fig:ED2}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.52\textheight,keepaspectratio]{figures/ED3.png}
+\caption{\textbf{Per-isoform non-labile crystallographic water selection across mammalian CRY1 and CRY2 FAD pockets.} Clustered crystallographic hydration sites scored separately on CRY1 (panel a, 40 sites) and CRY2 (panel b, 11 sites); blue circles clear all holo ligands by at least 2.8 \AA{}, vermilion triangles clash; no error bars. On CRY1, occupancy tracks normalized B-factor at -0.561 against -1 to -0.05 (agrees).}
+\label{fig:ED3}
+\end{figure}
+
+\clearpage
+\section*{Supplementary Information}
+The generated ledger \nolinkurl{stage1_atoms/results/atoms.md} and token table \nolinkurl{results/tokens.tsv} record every upstream claim file, SHA-256 digest, and printed token value. A companion Journal of Open Source Software submission generated from the identical token dictionary sits in \nolinkurl{results/joss/paper.md}, results/joss/paper.bib, and results/joss/paper.tex.
+
+\end{document}

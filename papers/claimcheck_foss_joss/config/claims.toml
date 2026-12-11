@@ -1,0 +1,152 @@
+# Claim key bindings and pinned verdicts for claimcheck_foss_joss (PUB-TOK-4).
+# Every key listed here is printed in templates/claimcheck_foss_article.md.tmpl and verified against ../claimcheck_benchmark/results/claims.json.
+
+[[claim]]
+key = "BM_STDLIB"
+id = "BM_STDLIB_P1_core_modules_run_without_third_party_imports"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CAL"
+id = "BM_CAL_P1_three_valued_interval_calibration_accuracy"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CAL_RC1"
+id = "BM_CAL_RC1_permuted_verdict_labels_CONTROL"
+expect = "unverifiable"
+
+[[claim]]
+key = "BM_MULT_N1"
+id = "BM_MULT_N1_null_family_feature_1"
+expect = "agrees"
+
+[[claim]]
+key = "BM_MULT_N2"
+id = "BM_MULT_N2_null_family_feature_2"
+expect = "agrees"
+
+[[claim]]
+key = "BM_MULT_N3"
+id = "BM_MULT_N3_null_family_feature_3"
+expect = "agrees"
+
+[[claim]]
+key = "BM_MULT_N4"
+id = "BM_MULT_N4_null_family_feature_4"
+expect = "agrees"
+
+[[claim]]
+key = "BM_MULT_SIG"
+id = "BM_MULT_SIG_P1_planted_signal_rank_recovery"
+expect = "agrees"
+
+[[claim]]
+key = "BM_RET_F1"
+id = "BM_RET_F1_P1_shortlist_f1_with_confusion_counts"
+expect = "agrees"
+
+[[claim]]
+key = "BM_RET_PREC"
+id = "BM_RET_PREC_P2_shortlist_precision"
+expect = "unverifiable"
+
+[[claim]]
+key = "BM_RET_REC"
+id = "BM_RET_REC_P3_shortlist_recall"
+expect = "agrees"
+
+[[claim]]
+key = "BM_RET_KA1"
+id = "BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "BM_RET_RC1"
+id = "BM_RET_RC1_random_shortlist_f1_CONTROL"
+expect = "agrees"
+
+[[claim]]
+key = "BM_PSDI"
+id = "BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CONF"
+id = "BM_CONF_P1_published_formats_validate_and_read_back"
+expect = "unverifiable"
+
+[[claim]]
+key = "BM_CONF_K1"
+id = "BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "BM_PROV_K1"
+id = "BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "BM_PROV_R1"
+id = "BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_S1"
+id = "BM_CRY_S1_naive_lid_equals_pocket_ca_shift"
+expect = "refuted"
+
+[[claim]]
+key = "BM_CRY_S2"
+id = "BM_CRY_S2_lid_loop_sidechain_rearrangement"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_S4"
+id = "BM_CRY_S4_selective_complexes_trp_rotamer"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_KA1"
+id = "BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_C1"
+id = "BM_CRY_C1_difluorocarbazole_potency_null"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_C4"
+id = "BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_KA2"
+id = "BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_KA3"
+id = "BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_RC1"
+id = "BM_CRY_RC1_shuffled_pec50_spearman_CONTROL"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_RC2"
+id = "BM_CRY_RC2_random_score_roc_auc_CONTROL"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_E1"
+id = "BM_CRY_E1_cyclic_headgroup_epimer_sign_test"
+expect = "agrees"
+
+[[claim]]
+key = "BM_CRY_A1"
+id = "BM_CRY_A1_per2_period_exceeds_flag3_stabilization"
+expect = "agrees"

@@ -1,0 +1,318 @@
+# Claim key bindings and pinned verdicts for csbrt_foss_article (PUB-TOK-4).
+# Every key listed here is printed in templates/csbrt_foss_article.md.tmpl and verified against live results/claims.json.
+
+# --- csbrt_workflow_adoption ---
+[[claim]]
+key = "ADOPT_P1"
+id = "P1_all_waterset_targets_pass_csbrt_validation"
+expect = "agrees"
+
+[[claim]]
+key = "ADOPT_P2"
+id = "P2_seed_derivation_is_deterministic_and_collision_free"
+expect = "agrees"
+
+[[claim]]
+key = "ADOPT_KA1"
+id = "KA1_crystal_retained_preserves_deposited_water_count_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "ADOPT_KA2"
+id = "KA2_unseeded_dry_retains_zero_receptor_waters_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "ADOPT_RC1"
+id = "RC1_random_draw_does_not_track_edge_count_RANDOM_CONTROL"
+expect = "unverifiable"
+
+# --- permeable_vs_restrained_water_network (pre-registered mechanics & analytical models) ---
+[[claim]]
+key = "PVR_KA0"
+id = "KA0_all_12_campaign_cells_staged_and_verified_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "PVR_KA1"
+id = "KA1_openmm_wall_mechanics_zero_gcmc_bias_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "PVR_KA2C"
+id = "KA2c_2026-12-10_analytical_partition_gci_recovery_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "PVR_KA2D"
+id = "KA2d_2026-12-10_mbar_vs_grand_gci_dual_estimator_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "PVR_KA2"
+id = "KA2_analytical_cooperative_network_gci_KNOWN_ANSWER"
+expect = "unverifiable"
+
+[[claim]]
+key = "PVR_KA3"
+id = "KA3_corrupted_rex_receipts_refused_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "PVR_FT1"
+id = "FT1_clean_rex_receipts_accepted_CONTROL"
+expect = "agrees"
+
+[[claim]]
+key = "PVR_RC0"
+id = "RC0_gaussian_null_network_contrast_CONTROL"
+expect = "agrees"
+
+# --- permeable_vs_restrained_water_network (completed GPU slice, post_hoc == true) ---
+[[claim]]
+key = "SLICE_KA1"
+id = "SLICE0_KA1_prereboot_15_tasks_pass_receipt_check_POSTHOC_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "SLICE_COST1"
+id = "SLICE0_COST1_prereboot_15_tasks_mean_gpu_hours_POSTHOC"
+expect = "agrees"
+
+[[claim]]
+key = "SLICE_P1B"
+id = "SLICE0_P1b_2026_12_10_seed00_12cells_md_flux_separation_POSTHOC"
+expect = "agrees"
+
+[[claim]]
+key = "SLICE_P1"
+id = "SLICE0_P1_seed00_12cells_boundary_regime_separation_POSTHOC"
+expect = "unverifiable"
+
+[[claim]]
+key = "SLICE_KA2"
+id = "SLICE0_KA2_seed00_12cells_gci_matches_mbar_POSTHOC_KNOWN_ANSWER"
+expect = "unverifiable"
+
+[[claim]]
+key = "SLICE_H1"
+id = "SLICE0_H1_hsp90_cmpd7_adams_b_monotone_isotherm_POSTHOC"
+expect = "agrees"
+
+[[claim]]
+key = "SLICE_H2"
+id = "SLICE0_H2_hsp90_cmpd7_perm_vs_rest_window_mae_POSTHOC"
+expect = "agrees"
+
+[[claim]]
+key = "SLICE_HRC1"
+id = "SLICE0_HRC1_hsp90_shuffled_windows_null_POSTHOC_CONTROL"
+expect = "agrees"
+
+[[claim]]
+key = "SLICE_T1"
+id = "SLICE0_T1_taf12_groove_perm_vs_rest_window_divergence_POSTHOC"
+expect = "agrees"
+
+# --- hsp90_3rlp_openfe (Stage-1) & hsp90_3rlp_interactions_and_gci_story (F08 rescue) ---
+[[claim]]
+key = "HO_P1"
+id = "P1_all_13_edges_and_3_openfe_modes_staged_with_zero_charge_change"
+expect = "agrees"
+
+[[claim]]
+key = "HO_W10"
+id = "W10_openfe_s0_mean_accepted_moves_at_least_50"
+expect = "agrees"
+
+[[claim]]
+key = "HO_W11"
+id = "W11_all_8_s0_runs_exceed_50_accepted_moves"
+expect = "agrees"
+
+[[claim]]
+key = "HO_S1"
+id = "S1_all_9_openfe_slice_tasks_accepted"
+expect = "agrees"
+
+[[claim]]
+key = "HO_O1"
+id = "O1_all_9_openfe_slice_tasks_exceed_0p03_adjacent_overlap"
+expect = "unverifiable"
+
+[[claim]]
+key = "HO_KA1"
+id = "KA1_openfe_acceptance_check_refuses_corrupted_twin_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "HO_KA2"
+id = "KA2_openfe_acceptance_check_accepts_clean_twin_CONTROL"
+expect = "agrees"
+
+[[claim]]
+key = "F08_P1"
+id = "P1_f08_stage2_22win_rescues_cmpd9_to_cmpd7_overlap"
+expect = "agrees"
+
+[[claim]]
+key = "F08_KA1"
+id = "KA1_recomputed_joint_overlap_matches_min_leg_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "F08_RC1"
+id = "RC1_random_gaussian_vs_stage2_overlap_RANDOM_CONTROL"
+expect = "agrees"
+
+# --- hsp90_3rlp_openfe (Stage-2 193-task OpenFE RBFE campaign) ---
+[[claim]]
+key = "HO_H3"
+id = "H3_gcmc_seeded_mae_beats_unseeded_dry_on_dewet_structural"
+expect = "agrees"
+
+[[claim]]
+key = "HO_H1"
+id = "H1_gcmc_seeded_mae_beats_unseeded_dry_across_13_edges"
+expect = "unverifiable"
+
+[[claim]]
+key = "HO_H2"
+id = "H2_crystal_retained_mae_beats_unseeded_dry_across_13_edges"
+expect = "unverifiable"
+
+[[claim]]
+key = "HO_H4"
+id = "H4_gcmc_seeded_spearman_vs_openfe_2024_and_fepplus"
+expect = "unverifiable"
+
+[[claim]]
+key = "HO_H5"
+id = "H5_ligand_mae_vs_published_fepplus_21_4"
+expect = "unverifiable"
+
+[[claim]]
+key = "HO_PSE"
+id = "P_pool_se_gcmc_seeded_across_replicates"
+expect = "agrees"
+
+[[claim]]
+key = "HO_PCHK"
+id = "P_pool_check_gcmc_seeded_across_replicates"
+expect = "refuted"
+
+[[claim]]
+key = "HO_KA3"
+id = "KA3_self_copy_mae_diff_zero_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "HO_STD"
+id = "STD_heavy_atoms_against_exp_ddg"
+expect = "unverifiable"
+
+[[claim]]
+key = "HO_RCF"
+id = "RC_full_permuted_exp_ddg_RANDOM_CONTROL"
+expect = "unverifiable"
+
+# --- cry1_cry2_verified_structures & cry1_cry2_nonlabile_water_gci ---
+[[claim]]
+key = "VER_Q"
+id = "VER0B_CHARGE_KA1_openmm_charge_readback_neutral_KNOWN_ANSWER"
+expect = "agrees"
+
+[[claim]]
+key = "VER_GAP"
+id = "VER0B_NOGAP_P1_all_24_structures_have_no_uncapped_backbone_gaps"
+expect = "agrees"
+
+[[claim]]
+key = "VER_RAM"
+id = "VER0B_DIHED_P5_mean_ramachandran_allowed_share"
+expect = "agrees"
+
+[[claim]]
+key = "VER_C2"
+id = "VER0B_CRY2_RMSD_P3_cry2_fad_8_pass_npt_normality"
+expect = "agrees"
+
+[[claim]]
+key = "VER_C1"
+id = "VER0B_CRY1_RMSD_P2_cry1_fad_15_pass_npt_normality"
+expect = "unverifiable"
+
+[[claim]]
+key = "VER_FT1"
+id = "VER0B_BAD_FT1_planted_defective_structures_refused_CONTROL"
+expect = "agrees"
+
+[[claim]]
+key = "CRY_RDY_KA"
+id = "GCI_READY_KA1_cry1_and_cry2_amber_and_rex_validation_passes"
+expect = "agrees"
+
+[[claim]]
+key = "CRY_RDY_RC"
+id = "GCI_READY_RC1_planted_broken_rex_and_clashing_spheres_refused"
+expect = "agrees"
+
+[[claim]]
+key = "CRY1_BF"
+id = "CRY1_P1_cross_crystal_occupancy_negatively_tracks_normalized_bfactor"
+expect = "agrees"
+
+[[claim]]
+key = "CRY1_BFRC"
+id = "CRY1_RC1_cross_crystal_occupancy_vs_random_gaussian_null"
+expect = "agrees"
+
+[[claim]]
+key = "CRY2_ENC"
+id = "CRY2_STD1_solute_enclosure_tracks_cross_crystal_occupancy"
+expect = "agrees"
+
+[[claim]]
+key = "CRY2_BF"
+id = "CRY2_P1_cross_crystal_occupancy_negatively_tracks_normalized_bfactor"
+expect = "unverifiable"
+
+[[claim]]
+key = "CRY1_GCI_P1"
+id = "CRY1_GCI_P1_rex_adams_b_monotone_isotherm"
+expect = "agrees"
+
+[[claim]]
+key = "CRY1_GCI_KA1"
+id = "CRY1_GCI_KA1_rex_matches_analytic_grand_canonical_isotherm"
+expect = "refuted"
+
+[[claim]]
+key = "CRY1_GCI_RC1"
+id = "CRY1_GCI_RC1_rex_adams_b_vs_shuffled_windows_null"
+expect = "agrees"
+
+[[claim]]
+key = "CRY2_W02_P1"
+id = "CRY2_W02_GCI_P1_rex_adams_b_monotone_isotherm"
+expect = "agrees"
+
+[[claim]]
+key = "CRY2_W02_RC1"
+id = "CRY2_W02_GCI_RC1_rex_adams_b_vs_shuffled_windows_null"
+expect = "unverifiable"
+
+[[claim]]
+key = "CRY2_W01_P1"
+id = "CRY2_GCI_P1_rex_adams_b_monotone_isotherm"
+expect = "unverifiable"
+
+[[claim]]
+key = "CRY2_W01_KA1"
+id = "CRY2_GCI_KA1_rex_matches_analytic_grand_canonical_isotherm"
+expect = "refuted"
+
+[[claim]]
+key = "CRY2_W01_RC1"
+id = "CRY2_GCI_RC1_rex_adams_b_vs_shuffled_windows_null"
+expect = "unverifiable"

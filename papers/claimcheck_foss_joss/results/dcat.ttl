@@ -1,0 +1,196 @@
+@prefix cc: <https://w3id.org/claimcheck/ns#> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix spdx: <http://spdx.org/rdf/terms#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/claimcheck/dataset/claimcheck_foss_joss> a dcat:Dataset ;
+    dct:description """REGISTERED 2026-12-11 before the first build of results/claimcheck_foss_article.md and results/joss/paper.md. Publishing
+experiment (PUB-PIPE-1, PUB-PIPE-2, and PUB-PIPE-3 of /home/ben/code/shared/lib/publishing/PUBLISHING_RULES.md). Builds
+both the full Claimcheck open-source software manuscript (results/claimcheck_foss_article.{md,tex,pdf},
+results/claimcheck_foss_article_latex.tar.gz) and the companion Journal of Open Source Software submission
+(results/joss/{paper.md,paper.bib,paper.tex,paper.pdf}, mirrored to /home/ben/code/claimcheck/paper/) from one shared
+atomic claim ledger (stage1_atoms/results/atom_claims.tsv) and token dictionary (config/claims.toml, config/constants.toml).
+Adjudicates document integrity only; upstream scientific and software benchmarks are adjudicated in
+/home/ben/code/claimcheck/papers/claimcheck_benchmark.
+
+Lab book.
+1. Question: do the Claimcheck software manuscript and companion JOSS submission resolve every claim reference uniquely
+   from live results/claims.json files, print zero untokenized numbers, stay within registered word budgets, rest closing
+   claims only on agreeing verdicts, and compile in four passes without undefined references?
+2. Data and units: upstream ../claimcheck_benchmark/results/claims.json; computed tables stage1_atoms/data/claim_refs.csv
+   (atom), stage1_atoms/data/sections.csv (section), stage1_atoms/data/closing.csv (atom), data/planted_atoms_bad.csv
+   (8 atoms), data/planted_atoms_clean.csv (8 atoms), data/keys.csv (key), data/numbers.csv (section), data/sections.csv
+   (section), data/planted_bad.csv (10 fixtures), data/planted_clean.csv (8 fixtures), data/bundle_checks.csv
+   (8 record_id checks), and data/bundle_planted_bad.csv (8 record_id failing twins).
+3. Method: Stage 1 runs /home/ben/code/shared/lib/publishing/build_atoms.py; Stage 2 and Stage 4 run
+   /home/ben/code/shared/lib/publishing/build_paper.py, scripts/build_joss_submission.py, isolated mktemp -d four-pass
+   pdflatex/bibtex builds, and root paper/ synchronization.
+4. Controls: 8 + 8 atom-reference fixtures (CC_AT_K1, CC_AT_R1), 10 + 8 prose and token fixtures in config/planted.toml
+   (CC_K1, CC_R1), and 8 + 8 compiled-bundle verification fixtures (CC_BUNDLE_P1, CC_BUNDLE_K1).
+5. Units: dimensionless 0/1 binary indicators averaged over their declared independent resampling units.
+6. Cost: 2 CPU cores, under 90 seconds wall clock, 0.0 GPU-h.""" ;
+    dct:identifier "claimcheck_foss_joss" ;
+    dct:issued "2026-12-11" ;
+    dct:license "CC-BY-4.0" ;
+    dct:title "Do the Claimcheck FOSS software manuscript and companion JOSS submission resolve every claim uniquely, print only tokenized numbers, fit word budgets, and compile cleanly to PDF?" ;
+    dcat:distribution <https://w3id.org/claimcheck/distribution/data_bundle_checks.csv>,
+        <https://w3id.org/claimcheck/distribution/data_bundle_planted_bad.csv>,
+        <https://w3id.org/claimcheck/distribution/data_keys.csv>,
+        <https://w3id.org/claimcheck/distribution/data_numbers.csv>,
+        <https://w3id.org/claimcheck/distribution/data_planted_atoms_bad.csv>,
+        <https://w3id.org/claimcheck/distribution/data_planted_atoms_clean.csv>,
+        <https://w3id.org/claimcheck/distribution/data_planted_bad.csv>,
+        <https://w3id.org/claimcheck/distribution/data_planted_clean.csv>,
+        <https://w3id.org/claimcheck/distribution/data_sections.csv>,
+        <https://w3id.org/claimcheck/distribution/stage1_atoms_data_claim_refs.csv>,
+        <https://w3id.org/claimcheck/distribution/stage1_atoms_data_closing.csv>,
+        <https://w3id.org/claimcheck/distribution/stage1_atoms_data_sections.csv> ;
+    cc:claimsChecked 12 ;
+    cc:claimsRefuted 0 ;
+    cc:claimsUnverifiable 0 .
+
+<https://w3id.org/claimcheck/checksum/data_bundle_checks.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "8f8bd9678141acac7defbb0c89488709e60a6cc5c167c0e0cdb1e2cb3094539c" .
+
+<https://w3id.org/claimcheck/checksum/data_bundle_planted_bad.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "a26af5575a7577e1cef30d18d80fa52a638bfc307447c35eaee37a8536f77e86" .
+
+<https://w3id.org/claimcheck/checksum/data_keys.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "57cd7aa4e1f141eb9da0ae83110a988485c3e7fe5dc507c5b6bd8304f63220bc" .
+
+<https://w3id.org/claimcheck/checksum/data_numbers.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "c7c05063e1dff3e35d39311a5115d0edcdd9ab8a35058166fec15da1d09b26dc" .
+
+<https://w3id.org/claimcheck/checksum/data_planted_atoms_bad.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "4065234450f274c7738cdb6deede87a3b3abef609e122f44747e2be29968fd58" .
+
+<https://w3id.org/claimcheck/checksum/data_planted_atoms_clean.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "d0207d1eafbf9b503d5781454e28993344eb2ce60e1efb826cca497f2e7fe57c" .
+
+<https://w3id.org/claimcheck/checksum/data_planted_bad.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "9cd85f759b2ec62f8f30abe433b5e03d5b28e0e92fb41db93d36b0b763636130" .
+
+<https://w3id.org/claimcheck/checksum/data_planted_clean.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "c0e9919de877ae371c79dfe89a9f29e9f15e5ef783f1920e855ed8da6cd03127" .
+
+<https://w3id.org/claimcheck/checksum/data_sections.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "6926a87c65d7768e01f43b434326bbb894ccf92d5244f52e9a52cae20ead142b" .
+
+<https://w3id.org/claimcheck/checksum/stage1_atoms_data_claim_refs.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "1bf5a7675f99b673d87f7f542c07ff17cc7bf83c2e4b72ec9e6b03c033f685e3" .
+
+<https://w3id.org/claimcheck/checksum/stage1_atoms_data_closing.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "1dbc62315db375e5621f69121bef9739104d7a3fc2ef6beaeefd17dc73a2457b" .
+
+<https://w3id.org/claimcheck/checksum/stage1_atoms_data_sections.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "53f3b84087f111f20880c6264fa2dfa355ab0028334fc8784ab3d4403ad3e6aa" .
+
+<https://w3id.org/claimcheck/distribution/data_bundle_checks.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "bundle_checks.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_bundle_checks.csv> ;
+    dcat:byteSize "282"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/bundle_checks.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_bundle_planted_bad.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "bundle_planted_bad.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_bundle_planted_bad.csv> ;
+    dcat:byteSize "571"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/bundle_planted_bad.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_keys.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "keys.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_keys.csv> ;
+    dcat:byteSize "1758"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/keys.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_numbers.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "numbers.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_numbers.csv> ;
+    dcat:byteSize "12723"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/numbers.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_planted_atoms_bad.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "planted_atoms_bad.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_planted_atoms_bad.csv> ;
+    dcat:byteSize "850"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/planted_atoms_bad.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_planted_atoms_clean.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "planted_atoms_clean.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_planted_atoms_clean.csv> ;
+    dcat:byteSize "672"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/planted_atoms_clean.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_planted_bad.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "planted_bad.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_planted_bad.csv> ;
+    dcat:byteSize "305"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/planted_bad.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_planted_clean.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "planted_clean.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_planted_clean.csv> ;
+    dcat:byteSize "176"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/planted_clean.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_sections.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "sections.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_sections.csv> ;
+    dcat:byteSize "255"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/sections.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/stage1_atoms_data_claim_refs.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "claim_refs.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/stage1_atoms_data_claim_refs.csv> ;
+    dcat:byteSize "2240"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../stage1_atoms/data/claim_refs.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/stage1_atoms_data_closing.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "closing.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/stage1_atoms_data_closing.csv> ;
+    dcat:byteSize "746"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../stage1_atoms/data/closing.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/stage1_atoms_data_sections.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "sections.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/stage1_atoms_data_sections.csv> ;
+    dcat:byteSize "256"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../stage1_atoms/data/sections.csv" ;
+    dcat:mediaType "text/csv" .
+

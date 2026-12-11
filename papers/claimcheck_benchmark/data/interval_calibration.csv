@@ -1,0 +1,13 @@
+case_id,expected_verdict,observed_verdict,matches_truth,permuted_match
+cal_01,agrees,agrees,1,0
+cal_02,refuted,refuted,1,0
+cal_03,unverifiable,unverifiable,1,0
+cal_04,unverifiable,unverifiable,1,0
+cal_05,unverifiable,unverifiable,1,0
+cal_06,agrees,agrees,1,1
+cal_07,agrees,agrees,1,0
+cal_08,agrees,agrees,1,0
+cal_09,agrees,agrees,1,0
+cal_10,unverifiable,unverifiable,1,0
+cal_11,refuted,refuted,1,0
+cal_12,refuted,refuted,1,1

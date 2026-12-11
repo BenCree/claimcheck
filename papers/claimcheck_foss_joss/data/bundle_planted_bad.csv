@@ -1,0 +1,9 @@
+record_id,accepted,refusal_reason
+bad_joss_typed_digit,0,lint_failed:typed_number:42
+bad_joss_missing_yaml_key,0,invalid_joss_yaml:Missing required JOSS YAML field: bibliography
+bad_joss_missing_bib_entry,0,missing_bib_keys:missing2099key
+bad_truncated_pdf_bytes,0,invalid_or_truncated_pdf
+bad_undefined_latex_warning,0,undefined_latex_reference_or_citation
+bad_incomplete_tarball,0,missing_tar_member:claimcheck_foss_article.bbl
+bad_missing_figure_sidecar,0,missing_or_empty_sidecar:BROKEN_F
+bad_unresolved_token_md,0,unresolved_or_raw_comment_left_in_markdown

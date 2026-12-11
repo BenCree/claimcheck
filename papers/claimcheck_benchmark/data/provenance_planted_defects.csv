@@ -1,0 +1,11 @@
+fixture_id,detected
+defect_01_unclaimed_none,1
+defect_02_moved_input_stale,1
+defect_03_postrun_mtime_stale,1
+defect_04_incomplete_declared,1
+defect_05_deleted_output_vanished,1
+defect_06_fatal_traceback_crashed,1
+defect_07_missing_column_validate,1
+defect_08_scrutiny_cannot_fail,1
+defect_09_scrutiny_refuted_control,1
+defect_10_scrutiny_prose_conflict,1

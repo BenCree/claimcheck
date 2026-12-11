@@ -1,0 +1,80 @@
+# Two-sided 8+8 planted controls for Stage 2 prose and token verification (FOSS_PV_K1 and FOSS_PV_R1, PUB-PIPE-3).
+
+[[key]]
+key = "PLANT_WRONG_EXPECT"
+id = "KA1_openmm_wall_mechanics_zero_gcmc_bias_KNOWN_ANSWER"
+expect = "refuted"
+
+[[bad]]
+id = "typed_number"
+kind = "typed_number"
+text = "The schedule samples 36 coupled Adams windows."
+
+[[bad]]
+id = "number_word"
+kind = "number_word"
+text = "The benchmark evaluates thirteen edges per hydration mode."
+
+[[bad]]
+id = "unresolved_key"
+kind = "token"
+text = "Analytical recovery passes in {{fullk:NO_SUCH_KEY}}."
+
+[[bad]]
+id = "verdict_changed"
+kind = "token"
+text = "Wall mechanics verification reads {{fullk:PLANT_WRONG_EXPECT}}."
+
+[[bad]]
+id = "typed_verdict"
+kind = "typed_verdict"
+text = "The analytical partition check agrees across every seed."
+
+[[bad]]
+id = "em_dash"
+kind = "em_dash"
+text = "The inner cavity wall — gated by active mask — carries zero ghost bias."
+
+[[bad]]
+id = "banned_word"
+kind = "banned_word"
+text = "Researchers can leverage csbrt to streamline hydration analysis."
+
+[[bad]]
+id = "over_limit_abstract"
+kind = "over_limit"
+text = "<!-- section:abstract -->"
+repeat = 305
+repeat_word = "word"
+
+[[clean]]
+id = "clean_adoption"
+text = "Workflow validation passes across {{fullk:ADOPT_P1}}, registered at {{reg:ADOPT_P1}}."
+
+[[clean]]
+id = "clean_analytical"
+text = "Partition recovery holds on {{fullk:PVR_KA2C}}, registered at {{reg:PVR_KA2C}}."
+
+[[clean]]
+id = "clean_mbar"
+text = "Dual-estimator parity holds on {{fullk:PVR_KA2D}}, registered at {{reg:PVR_KA2D}}."
+
+[[clean]]
+id = "clean_wall"
+text = "Active-mask wall mechanics pass in {{fullk:PVR_KA1}}, registered at {{reg:PVR_KA1}}."
+
+[[clean]]
+id = "clean_slice_posthoc"
+text = "Boundary flux separates regimes in {{fullk:SLICE_P1B}}, registered at {{reg:SLICE_P1B}} and {{ph:SLICE_P1B}}."
+
+[[clean]]
+id = "clean_hsp90"
+text = "On dewetting structural edges of Hsp90 3RLP, grand-canonical seeding shifts MAE by {{full:HO_H3}} against {{reg:HO_H3}}."
+
+[[clean]]
+id = "clean_cry1"
+text = "On mammalian CRY1, window occupancy rank correlation is {{full:CRY1_GCI_P1}} against {{reg:CRY1_GCI_P1}}."
+
+[[clean]]
+id = "clean_constants"
+text = "Simulations run at {{c:TEMP_K}} using {{c:LOCH_VER}} and {{c:OPENFE_VER}}."

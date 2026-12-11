@@ -1,0 +1,237 @@
+@prefix cc: <https://w3id.org/claimcheck/ns#> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix spdx: <http://spdx.org/rdf/terms#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/claimcheck/dataset/claimcheck_benchmark> a dcat:Dataset ;
+    dct:description """REGISTERED 2026-12-11 before generating benchmark tables in data/. Evaluates Claimcheck (version 0.1.0) across six
+software verification suites and one biomolecular case study (mammalian cryptochrome CRY1 versus CRY2).
+
+Lab book.
+1. Question: does Claimcheck execute its core adjudication and dashboard stack using only the Python standard library,
+   classify held, refuted, and unverifiable claims under cluster resampling, control family-wise error via Holm and
+   Westfall-Young maxT adjustments, emit exact binary confusion counts, resolve all 25 PSDI-SHACL violations found on
+   plain DCAT while passing Croissant and RO-Crate readback, detect planted Snakemake provenance and scrutiny defects,
+   and reproduce CRY1 versus CRY2 structural selectivity and belief caveat propagation?
+2. Files, rows, and independent units: data/stdlib_core_audit.csv (14 core modules, unit case_id),
+   data/interval_calibration.csv (12 calibration scenarios, unit case_id), data/multiplicity_family.csv (40 clusters,
+   unit cluster_id), data/retrieval_shortlist.csv (60 compounds across 20 clusters, unit compound_id),
+   data/psdi_shacl_violations.csv (25 SHACL findings, unit record_id), data/metadata_conformance.csv (8 format readback
+   checks, unit record_id), data/metadata_planted_bad.csv (8 malformed twins, unit record_id),
+   data/provenance_planted_defects.csv (10 planted provenance/scrutiny defects, unit fixture_id),
+   data/provenance_clean_controls.csv (8 clean provenance/dashboard controls, unit fixture_id), data/cry_sites.csv
+   (25 aligned 7D0M/7D0N sites, unit site_id), data/cry_selective_pdbs.csv (9 selective co-crystal PDBs, unit pdb_id),
+   and data/cry_sar.csv (247 ChEMBL4257306 carbazole rows across 138 clusters, unit cluster_id).
+3. Method: scripts/run_benchmarks.py executes live subprocess stdlib import-ban probes, pyshacl validation of plain DCAT
+   versus claimcheck.psdi, mlcroissant record iteration, roc-validator checks, isolated Snakemake provenance tampering
+   trials, and deterministic preparation of committed tutorials/data/cryptochrome_*.csv tables.
+4. Controls: known answers BM_RET_KA1, BM_CONF_K1, BM_PROV_K1, BM_CRY_KA1 (+2.0 A coordinate shift), BM_CRY_KA2
+   (self-copy Spearman = 1.0), and BM_CRY_KA3 (paired AUROC self-difference = 0.0); random controls BM_CAL_RC1,
+   BM_RET_RC1, BM_PROV_R1, BM_CRY_RC1, and BM_CRY_RC2; molecular-size baseline n_heavy_atoms in BM_CRY_C4.
+5. Units: binary pass/fail indicators in 1, C-alpha and side-chain displacements in angstrom, potency in pEC50, and
+   molecular size in atoms, each resampled over its declared independent unit.
+6. Cost: 2 CPU cores, under 20 seconds wall clock, 0.0 GPU-h.""" ;
+    dct:hasVersion "0.1.0" ;
+    dct:identifier "claimcheck_benchmark" ;
+    dct:issued "2026-12-11" ;
+    dct:license "MIT" ;
+    dct:publisher <https://w3id.org/claimcheck/agent/publisher> ;
+    dct:title "Empirical verification of Claimcheck zero-dependency adjudication, multiplicity control, binary confusion diagnostics, PSDI-SHACL conformance, Snakemake provenance grading, and mammalian cryptochrome selectivity" ;
+    dcat:distribution <https://w3id.org/claimcheck/distribution/data_cry_dual_assay.csv>,
+        <https://w3id.org/claimcheck/distribution/data_cry_epimers.csv>,
+        <https://w3id.org/claimcheck/distribution/data_cry_sar.csv>,
+        <https://w3id.org/claimcheck/distribution/data_cry_selective_pdbs.csv>,
+        <https://w3id.org/claimcheck/distribution/data_cry_sites.csv>,
+        <https://w3id.org/claimcheck/distribution/data_interval_calibration.csv>,
+        <https://w3id.org/claimcheck/distribution/data_metadata_conformance.csv>,
+        <https://w3id.org/claimcheck/distribution/data_metadata_planted_bad.csv>,
+        <https://w3id.org/claimcheck/distribution/data_multiplicity_family.csv>,
+        <https://w3id.org/claimcheck/distribution/data_provenance_clean_controls.csv>,
+        <https://w3id.org/claimcheck/distribution/data_provenance_planted_defects.csv>,
+        <https://w3id.org/claimcheck/distribution/data_psdi_shacl_violations.csv>,
+        <https://w3id.org/claimcheck/distribution/data_retrieval_shortlist.csv>,
+        <https://w3id.org/claimcheck/distribution/data_stdlib_core_audit.csv> ;
+    dcat:keyword "confidence-intervals",
+        "croissant",
+        "cryptochrome",
+        "provenance",
+        "reproducibility",
+        "shacl",
+        "snakemake" ;
+    cc:claimsChecked 30 ;
+    cc:claimsRefuted 1 ;
+    cc:claimsUnverifiable 3 .
+
+<https://w3id.org/claimcheck/agent/publisher> a foaf:Agent ;
+    foaf:name "Center for Computational Science, RIKEN" .
+
+<https://w3id.org/claimcheck/checksum/data_cry_dual_assay.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "6f9e6199646135bd1a720355300f7e15a7c78d5ef431c719a04539c5bda09159" .
+
+<https://w3id.org/claimcheck/checksum/data_cry_epimers.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "f9bc32d26c1c96738363147ed5c22fd23bd4f1d22ac3b518ceeb77f20112861a" .
+
+<https://w3id.org/claimcheck/checksum/data_cry_sar.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "020fdcecbd36e1c0ad1c9f7c41a42cf5d30a543227cce389e05c66520b735382" .
+
+<https://w3id.org/claimcheck/checksum/data_cry_selective_pdbs.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "fb3881a6a0299f6a53cbac5fba4f0862ec10a4b9901933feb58964448871189a" .
+
+<https://w3id.org/claimcheck/checksum/data_cry_sites.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "0f9b5094db97f65d083e9ec80ef76b746dcdeb6235015c456872612044d81e32" .
+
+<https://w3id.org/claimcheck/checksum/data_interval_calibration.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "f1b107dc812b1a4ecc1cb16a9e244df879202b3949652e119efd95f43b10a5b7" .
+
+<https://w3id.org/claimcheck/checksum/data_metadata_conformance.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "3b8c04c2e7ce10ca1497b57f76fddb4dd6aaecf0631b2b090a6d340cdcea9339" .
+
+<https://w3id.org/claimcheck/checksum/data_metadata_planted_bad.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "8468f5bc0b968e42e0cf350608c3cb7c31e279662f0df63895cecfa8d789f455" .
+
+<https://w3id.org/claimcheck/checksum/data_multiplicity_family.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "cf387283c06f3aee180cdbe4f4820cb293513fcf870e44a3142be63af6c4f37c" .
+
+<https://w3id.org/claimcheck/checksum/data_provenance_clean_controls.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "3d8a9d5d4403643d2282cdda7ace69176449abd46288ad15e513ad449e708976" .
+
+<https://w3id.org/claimcheck/checksum/data_provenance_planted_defects.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "8f6d4972e97ee81033b0141d02754646fd2a6b19b7fbdde861c44f5e71045d16" .
+
+<https://w3id.org/claimcheck/checksum/data_psdi_shacl_violations.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "23a8ae052226599db33f57e659a301c55e1786d9dc4fde832ea3bc121b46705e" .
+
+<https://w3id.org/claimcheck/checksum/data_retrieval_shortlist.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "ab15cb74c08192a19d677c6e02e55d608ff5a6d7bc14be1742b813c991ba0758" .
+
+<https://w3id.org/claimcheck/checksum/data_stdlib_core_audit.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "a897a18cf29e42457fdafba0603bbf1ecb2d9e6ba9ada33c23f608e871aaf85b" .
+
+<https://w3id.org/claimcheck/distribution/data_cry_dual_assay.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "cry_dual_assay.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_cry_dual_assay.csv> ;
+    dcat:byteSize "296"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/cry_dual_assay.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_cry_epimers.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "cry_epimers.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_cry_epimers.csv> ;
+    dcat:byteSize "623"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/cry_epimers.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_cry_sar.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "cry_sar.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_cry_sar.csv> ;
+    dcat:byteSize "17765"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/cry_sar.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_cry_selective_pdbs.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "cry_selective_pdbs.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_cry_selective_pdbs.csv> ;
+    dcat:byteSize "414"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/cry_selective_pdbs.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_cry_sites.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "cry_sites.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_cry_sites.csv> ;
+    dcat:byteSize "1090"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/cry_sites.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_interval_calibration.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "interval_calibration.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_interval_calibration.csv> ;
+    dcat:byteSize "425"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/interval_calibration.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_metadata_conformance.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "metadata_conformance.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_metadata_conformance.csv> ;
+    dcat:byteSize "256"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/metadata_conformance.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_metadata_planted_bad.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "metadata_planted_bad.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_metadata_planted_bad.csv> ;
+    dcat:byteSize "242"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/metadata_planted_bad.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_multiplicity_family.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "multiplicity_family.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_multiplicity_family.csv> ;
+    dcat:byteSize "2544"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/multiplicity_family.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_provenance_clean_controls.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "provenance_clean_controls.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_provenance_clean_controls.csv> ;
+    dcat:byteSize "289"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/provenance_clean_controls.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_provenance_planted_defects.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "provenance_planted_defects.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_provenance_planted_defects.csv> ;
+    dcat:byteSize "355"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/provenance_planted_defects.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_psdi_shacl_violations.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "psdi_shacl_violations.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_psdi_shacl_violations.csv> ;
+    dcat:byteSize "2832"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/psdi_shacl_violations.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_retrieval_shortlist.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "retrieval_shortlist.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_retrieval_shortlist.csv> ;
+    dcat:byteSize "897"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/retrieval_shortlist.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/distribution/data_stdlib_core_audit.csv> a dcat:Distribution ;
+    dct:provenance "Produced by a rule in this project's Snakemake workflow; the inputs, code and environment are in its metadata record." ;
+    dct:title "stdlib_core_audit.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/checksum/data_stdlib_core_audit.csv> ;
+    dcat:byteSize "356"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/stdlib_core_audit.csv" ;
+    dcat:mediaType "text/csv" .
+

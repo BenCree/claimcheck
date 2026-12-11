@@ -1,0 +1,108 @@
+# claimcheck_benchmark: Empirical software verification and mammalian cryptochrome selectivity benchmark
+# grounding every quantitative token of papers/claimcheck_foss_joss and root paper/paper.md.
+
+import os as _os
+import sys as _sys
+from pathlib import Path as _Path
+
+_REPO = _Path(workflow.basedir).parents[1]
+_sys.path.insert(0, str(_REPO))
+from claimcheck.workflow import RULES as _CLAIMCHECK_RULES
+
+PY = _os.environ.get("CLAIMCHECK_PY") or _sys.executable
+
+include: _CLAIMCHECK_RULES
+
+BENCH_DATA = [
+    "data/stdlib_core_audit.csv",
+    "data/interval_calibration.csv",
+    "data/multiplicity_family.csv",
+    "data/retrieval_shortlist.csv",
+    "data/psdi_shacl_violations.csv",
+    "data/metadata_conformance.csv",
+    "data/metadata_planted_bad.csv",
+    "data/provenance_planted_defects.csv",
+    "data/provenance_clean_controls.csv",
+    "data/cry_sites.csv",
+    "data/cry_selective_pdbs.csv",
+    "data/cry_sar.csv",
+    "data/cry_epimers.csv",
+    "data/cry_dual_assay.csv",
+]
+
+PUB_FIGS = [
+    "figures/F2_calibration_and_multiplicity.png",
+    "figures/F2_calibration_and_multiplicity.commentary.md",
+    "figures/F3_conformance_and_provenance.png",
+    "figures/F3_conformance_and_provenance.commentary.md",
+    "figures/F4_cryptochrome_selectivity_and_belief.png",
+    "figures/F4_cryptochrome_selectivity_and_belief.commentary.md",
+    "figures/F5_cryptochrome_ligands_and_lid_geometry.png",
+    "figures/F5_cryptochrome_ligands_and_lid_geometry.commentary.md",
+]
+
+
+rule all:
+    input:
+        BENCH_DATA,
+        PUB_FIGS,
+        "results/claims.json",
+        "results/belief.json",
+        "results/croissant.json",
+        "results/graph.ttl",
+        "results/dcat.ttl",
+        "logs/pytest.log",
+
+
+rule run_benchmarks:
+    input:
+        script="scripts/run_benchmarks.py",
+        chains="../../tutorials/data/cryptochrome_rcsb_chains.csv",
+        sites="../../tutorials/data/cryptochrome_pocket_vs_lid_7d0m_7d0n.csv",
+        sar="../../tutorials/data/cryptochrome_chembl4257306_sar.csv",
+        epimers="../../tutorials/data/cryptochrome_aid1797653_epimers.csv",
+        dual="../../tutorials/data/cryptochrome_dual_assay_flag3_vs_per2.csv",
+    output:
+        "data/stdlib_core_audit.csv",
+        "data/interval_calibration.csv",
+        "data/multiplicity_family.csv",
+        "data/retrieval_shortlist.csv",
+        "data/psdi_shacl_violations.csv",
+        "data/metadata_conformance.csv",
+        "data/metadata_planted_bad.csv",
+        "data/provenance_planted_defects.csv",
+        "data/provenance_clean_controls.csv",
+        "data/cry_sites.csv",
+        "data/cry_selective_pdbs.csv",
+        "data/cry_sar.csv",
+        "data/cry_epimers.csv",
+        "data/cry_dual_assay.csv",
+    log:
+        "logs/run_benchmarks.log",
+    shell:
+        f"PYTHONPATH={_REPO} {PY} {{input.script}} > {{log}} 2>&1"
+
+
+rule make_pub_figures:
+    input:
+        script="scripts/make_figures.py",
+        claims="results/claims.json",
+        belief="results/belief.json",
+        data=BENCH_DATA,
+    output:
+        PUB_FIGS,
+    log:
+        "logs/make_figures.log",
+    shell:
+        f"PYTHONPATH={_REPO} {PY} {{input.script}} > {{log}} 2>&1"
+
+
+rule unit_tests:
+    input:
+        test_file="tests/test_benchmark.py",
+        claims="results/claims.json",
+        figs=PUB_FIGS,
+    output:
+        "logs/pytest.log",
+    shell:
+        f"PYTHONDONTWRITEBYTECODE=1 PYTHONPATH={_REPO} {PY} -m pytest {{input.test_file}} -q -p no:cacheprovider > {{output}} 2>&1"

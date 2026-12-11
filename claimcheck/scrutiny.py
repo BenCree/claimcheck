@@ -169,7 +169,7 @@ METHOD_RANGE: dict[str, tuple[float | None, float | None]] = {
     "spearman_difference": (-2.0, 2.0),
     "pearson_difference": (-2.0, 2.0),
     "mae_difference": (None, None),
-    "fraction": (0.0, 1.0), "f1": (0.0, 1.0), "sign_test": (0.0, 1.0),
+    "fraction": (0.0, 1.0), "f1": (0.0, 1.0), "precision": (0.0, 1.0), "recall": (0.0, 1.0), "sign_test": (0.0, 1.0),
     "binomial_count": (0.0, 1.0), "topn_recovery": (0.0, 1.0),
     "var_share": (0.0, None),
     "sd": (0.0, None), "pooled_sd": (0.0, None), "pooled_se": (0.0, None),

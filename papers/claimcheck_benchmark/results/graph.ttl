@@ -1,0 +1,1039 @@
+@prefix cr: <http://mlcommons.org/croissant/> .
+@prefix evi: <https://w3id.org/EVI#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sc: <https://schema.org/> .
+@prefix tl: <https://w3id.org/claimcheck/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/claim/1> a evi:Claim ;
+    rdfs:comment "claimed 0.0 lies OUTSIDE the 95% CI [1.157, 2.314] for mean_diff = 1.768, resampling 25 site_id(s)" ;
+    evi:supports <https://w3id.org/claimcheck/node/rigid_homology_docking> ;
+    tl:object <https://w3id.org/claimcheck/node/sequence_identity_implies_rigid_lid> ;
+    tl:predicate "depends_on" ;
+    tl:status "falsified" ;
+    tl:subject <https://w3id.org/claimcheck/node/rigid_homology_docking> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/claim/2> a evi:Claim ;
+    rdfs:comment "Miller et al., Nat. Chem. Biol. 2020 (DOI: 10.1038/s41589-020-0505-1); Miller et al., PNAS 2021 (DOI: 10.1073/pnas.2026191118)" ;
+    evi:supports <https://w3id.org/claimcheck/node/conformation_selective_triage>,
+        <https://w3id.org/claimcheck/node/rigid_homology_docking> ;
+    tl:object <https://w3id.org/claimcheck/node/rigid_homology_docking> ;
+    tl:predicate "supersedes" ;
+    tl:status "published" ;
+    tl:subject <https://w3id.org/claimcheck/node/conformation_selective_triage> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/claim/3> a evi:Claim ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.6637, 1] for the share = 1 (9 of 9 pdb_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00391 against 0.5), 9 independent pdb_id(s), nothing resampled lies within the claimed range [0.6, 1]" ;
+    evi:supports <https://w3id.org/claimcheck/node/conformation_selective_triage> ;
+    tl:object <https://w3id.org/claimcheck/node/trp_rotamer_partition> ;
+    tl:predicate "depends_on" ;
+    tl:status "measured" ;
+    tl:subject <https://w3id.org/claimcheck/node/conformation_selective_triage> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/calibration.case_id> a cr:Field ;
+    rdfs:comment "Controlled statistical calibration scenario identifier; the resampling unit." ;
+    sc:name "case_id" ;
+    tl:inDataset "calibration" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_interval_calibration_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/conformance.record_id> a cr:Field ;
+    rdfs:comment "Metadata format or readback check identifier; the resampling unit." ;
+    sc:name "record_id" ;
+    tl:inDataset "conformance" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_metadata_conformance_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/conformance_bad.record_id> a cr:Field ;
+    rdfs:comment "Planted malformed metadata fixture identifier; the resampling unit." ;
+    sc:name "record_id" ;
+    tl:inDataset "conformance_bad" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_metadata_planted_bad_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_dual.compound_id> a cr:Field ;
+    rdfs:comment "PubChem compound identifier; the resampling unit." ;
+    sc:name "compound_id" ;
+    tl:inDataset "cry_dual" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_dual_assay_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_epimers.block_id> a cr:Field ;
+    rdfs:comment "Scaffold connectivity block identifier; the resampling unit." ;
+    sc:name "block_id" ;
+    tl:inDataset "cry_epimers" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_epimers_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_pdbs.pdb_id> a cr:Field ;
+    rdfs:comment "RCSB PDB entry identifier; the resampling unit." ;
+    sc:name "pdb_id" ;
+    tl:inDataset "cry_pdbs" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_selective_pdbs_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.cluster_id> a cr:Field ;
+    rdfs:comment "Fluorine-invariant tail-chemotype cluster identifier; the resampling unit." ;
+    sc:name "cluster_id" ;
+    tl:inDataset "cry_sar" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.site_id> a cr:Field ;
+    rdfs:comment "Aligned CRY1/CRY2 pocket or lid-loop residue site identifier; the resampling unit." ;
+    sc:name "site_id" ;
+    tl:inDataset "cry_sites" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sites_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.cluster_id> a cr:Field ;
+    rdfs:comment "Independent cluster identifier; the resampling unit." ;
+    sc:name "cluster_id" ;
+    tl:inDataset "mult" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_multiplicity_family_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/prov_bad.fixture_id> a cr:Field ;
+    rdfs:comment "Planted provenance or scrutiny defect fixture identifier; the resampling unit." ;
+    sc:name "fixture_id" ;
+    tl:inDataset "prov_bad" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_provenance_planted_defects_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/prov_clean.fixture_id> a cr:Field ;
+    rdfs:comment "Clean provenance or dashboard verification fixture identifier; the resampling unit." ;
+    sc:name "fixture_id" ;
+    tl:inDataset "prov_clean" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_provenance_clean_controls_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/psdi_gap.record_id> a cr:Field ;
+    rdfs:comment "Distinct SHACL violation index recorded on plain DCAT; the resampling unit." ;
+    sc:name "record_id" ;
+    tl:inDataset "psdi_gap" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_psdi_shacl_violations_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.compound_id> a cr:Field ;
+    rdfs:comment "Compound identifier; the resampling unit." ;
+    sc:name "compound_id" ;
+    tl:inDataset "retrieval" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_retrieval_shortlist_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/stdlib_audit.case_id> a cr:Field ;
+    rdfs:comment "Core module identifier; the resampling unit." ;
+    sc:name "case_id" ;
+    tl:inDataset "stdlib_audit" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_stdlib_core_audit_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CAL_P1_three_valued_interval_calibration_accuracy> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.7354, 1] for the share = 1 (12 of 12 case_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.000488 against 0.5), 12 independent case_id(s), nothing resampled lies within the claimed range [0.6, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 7.35352e-01 ;
+    tl:claimId "BM_CAL_P1_three_valued_interval_calibration_accuracy" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 6e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "case_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/calibration.matches_truth> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/calibration.matches_truth> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CAL_RC1_permuted_verdict_labels_CONTROL> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.02086, 0.4841] for the share = 0.1667 (2 of 12 case_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.0386 against 0.5), 12 independent case_id(s), nothing resampled straddles a bound of the claimed range [0.05, 0.8]; the data cannot tell which side the value is on" ;
+    tl:ciHigh 4.84138e-01 ;
+    tl:ciLow 2.0863e-02 ;
+    tl:claimId "BM_CAL_RC1_permuted_verdict_labels_CONTROL" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 8e-01 ;
+    tl:claimedLow 5e-02 ;
+    tl:estimate 1.66667e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "case_id" ;
+    tl:status "untested" ;
+    tl:verdict "unverifiable" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/calibration.permuted_match> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/calibration.permuted_match> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0, 0.3694] for the share = 0 (0 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent record_id(s), nothing resampled lies within the claimed range [0, 0.5]" ;
+    tl:ciHigh 3.69417e-01 ;
+    tl:ciLow 0e+00 ;
+    tl:claimId "BM_CONF_K1_malformed_metadata_twins_refused_KNOWN_ANSWER" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 5e-01 ;
+    tl:claimedLow 0e+00 ;
+    tl:estimate 0e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "record_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/conformance_bad.accepted> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/conformance_bad.accepted> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CONF_P1_published_formats_validate_and_read_back> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.4735, 0.9968] for the share = 0.875 (7 of 8 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.0703 against 0.5), 8 independent record_id(s), nothing resampled straddles a bound of the claimed range [0.5, 1]; the data cannot tell which side the value is on" ;
+    tl:ciHigh 9.9684e-01 ;
+    tl:ciLow 4.7349e-01 ;
+    tl:claimId "BM_CONF_P1_published_formats_validate_and_read_back" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 5e-01 ;
+    tl:estimate 8.75e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "record_id" ;
+    tl:status "untested" ;
+    tl:verdict "unverifiable" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/conformance.conform_ok> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/conformance.conform_ok> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_A1_per2_period_exceeds_flag3_stabilization> a tl:Relationship ;
+    rdfs:comment "the 95% CI [1.136, 2.303] for mean = 1.729, resampling 9 compound_id(s) lies within the claimed range [0.8, 3]" ;
+    tl:ciHigh 2.303433e+00 ;
+    tl:ciLow 1.136044e+00 ;
+    tl:claimId "BM_CRY_A1_per2_period_exceeds_flag3_stabilization" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 3e+00 ;
+    tl:claimedLow 8e-01 ;
+    tl:estimate 1.728633e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "mean" ;
+    tl:resamplingUnit "compound_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_dual.per2_minus_flag3_pec50> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_dual.per2_minus_flag3_pec50> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_C1_difluorocarbazole_potency_null> a tl:Relationship ;
+    rdfs:comment "claimed 0.0 lies within the 95% CI [-0.2698, 0.1776] for mean_diff = -0.03063, resampling 38 cluster_id(s)" ;
+    tl:ciHigh 1.77575e-01 ;
+    tl:ciLow -2.69808e-01 ;
+    tl:claimId "BM_CRY_C1_difluorocarbazole_potency_null" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 0e+00 ;
+    tl:estimate -3.0625e-02 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "mean_diff" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.is_3_6_difluorocarbazole> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.pec50> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff> a tl:Relationship ;
+    rdfs:comment "the 95% CI [0.068, 0.247] for r = 0.150, resampling 38 cluster_id(s) lies within the claimed range [-0.35, 0.35]" ;
+    tl:baseline <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.n_heavy_atoms> ;
+    tl:ciHigh 2.46531e-01 ;
+    tl:ciLow 6.7775e-02 ;
+    tl:claimId "BM_CRY_C4_xlogp_vs_heavy_atoms_auroc_diff" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 3.5e-01 ;
+    tl:claimedLow -3.5e-01 ;
+    tl:estimate 1.50312e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "roc_auc_difference" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.is_sub200nm_hit> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.xlogp> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_E1_cyclic_headgroup_epimer_sign_test> a tl:Relationship ;
+    rdfs:comment "the 95% CI [1, 1] for sign_test = 1 (13 of 13 block_id(s) are the event, exact two-sided binomial p = 0.000244 against 0.5), resampling 13 block_id(s) lies within the claimed range [0.65, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 1e+00 ;
+    tl:claimId "BM_CRY_E1_cyclic_headgroup_epimer_sign_test" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 6.5e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "sign_test" ;
+    tl:resamplingUnit "block_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_epimers.delta_pec50_at2_minus_at1> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_epimers.delta_pec50_at2_minus_at1> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER> a tl:Relationship ;
+    rdfs:comment "the 95% CI [2.977, 3.724] for mean = 3.341, resampling 25 site_id(s) lies within the claimed range [2.5, 4.5]" ;
+    tl:ciHigh 3.7236e+00 ;
+    tl:ciLow 2.977e+00 ;
+    tl:claimId "BM_CRY_KA1_coordinate_translation_shift_KNOWN_ANSWER" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 4.5e+00 ;
+    tl:claimedLow 2.5e+00 ;
+    tl:estimate 3.34064e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "mean" ;
+    tl:resamplingUnit "site_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.ca_displacement_plus_2a_angstrom> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.ca_displacement_plus_2a_angstrom> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER> a tl:Relationship ;
+    rdfs:comment "claimed 1.0 lies within the 95% CI [1.000, 1.000] for r = 1.000, resampling 38 cluster_id(s)" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 1e+00 ;
+    tl:claimId "BM_CRY_KA2_pec50_self_copy_spearman_KNOWN_ANSWER" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 1e+00 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "spearman" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.pec50> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.pec50_copy> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER> a tl:Relationship ;
+    rdfs:comment "claimed 0.0 lies within the 95% CI [0.000, 0.000] for r = 0.000, resampling 38 cluster_id(s)" ;
+    tl:baseline <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.n_heavy_atoms_copy> ;
+    tl:ciHigh 0e+00 ;
+    tl:ciLow 0e+00 ;
+    tl:claimId "BM_CRY_KA3_heavy_atom_self_auroc_diff_KNOWN_ANSWER" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 0e+00 ;
+    tl:estimate 0e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "roc_auc_difference" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.is_sub200nm_hit> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.n_heavy_atoms> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_RC1_shuffled_pec50_spearman_CONTROL> a tl:Relationship ;
+    rdfs:comment "claimed 0.0 lies within the 95% CI [-0.140, 0.137] for r = 0.015, resampling 38 cluster_id(s)" ;
+    tl:ciHigh 1.37091e-01 ;
+    tl:ciLow -1.40135e-01 ;
+    tl:claimId "BM_CRY_RC1_shuffled_pec50_spearman_CONTROL" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 0e+00 ;
+    tl:estimate 1.4765e-02 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "spearman" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.pec50> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.pec50_shuffled> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_RC2_random_score_roc_auc_CONTROL> a tl:Relationship ;
+    rdfs:comment "claimed 0.5 lies within the 95% CI [0.450, 0.575] for r = 0.512, resampling 38 cluster_id(s)" ;
+    tl:ciHigh 5.75324e-01 ;
+    tl:ciLow 4.4955e-01 ;
+    tl:claimId "BM_CRY_RC2_random_score_roc_auc_CONTROL" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 5e-01 ;
+    tl:estimate 5.1221e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "roc_auc" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.is_sub200nm_hit> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.random_score> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_S2_lid_loop_sidechain_rearrangement> a tl:Relationship ;
+    rdfs:comment "the 95% CI [1.851, 5.8] for mean_diff = 3.725, resampling 25 site_id(s) lies within the claimed range [1.5, 10]" ;
+    tl:ciHigh 5.800439e+00 ;
+    tl:ciLow 1.850544e+00 ;
+    tl:claimId "BM_CRY_S2_lid_loop_sidechain_rearrangement" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+01 ;
+    tl:claimedLow 1.5e+00 ;
+    tl:estimate 3.724713e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "mean_diff" ;
+    tl:resamplingUnit "site_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.is_lid_loop> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.sidechain_rmsd_angstrom> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_S4_selective_complexes_trp_rotamer> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.6637, 1] for the share = 1 (9 of 9 pdb_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00391 against 0.5), 9 independent pdb_id(s), nothing resampled lies within the claimed range [0.6, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 6.63733e-01 ;
+    tl:claimId "BM_CRY_S4_selective_complexes_trp_rotamer" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 6e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "pdb_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_pdbs.matches_rotamer_rule> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_pdbs.matches_rotamer_rule> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_MULT_N1_null_family_feature_1> a tl:Relationship ;
+    rdfs:comment "claimed 0.0 lies within the 95% CI [-0.146, 0.498] for r = 0.205, resampling 40 cluster_id(s)" ;
+    tl:ciHigh 4.97555e-01 ;
+    tl:ciLow -1.46273e-01 ;
+    tl:claimId "BM_MULT_N1_null_family_feature_1" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 0e+00 ;
+    tl:estimate 2.05441e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "spearman" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.f_null_1> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.y_null> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_MULT_N2_null_family_feature_2> a tl:Relationship ;
+    rdfs:comment "claimed 0.0 lies within the 95% CI [-0.124, 0.524] for r = 0.228, resampling 40 cluster_id(s)" ;
+    tl:ciHigh 5.23631e-01 ;
+    tl:ciLow -1.2353e-01 ;
+    tl:claimId "BM_MULT_N2_null_family_feature_2" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 0e+00 ;
+    tl:estimate 2.2833e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "spearman" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.f_null_2> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.y_null> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_MULT_N3_null_family_feature_3> a tl:Relationship ;
+    rdfs:comment "claimed 0.0 lies within the 95% CI [-0.335, 0.318] for r = -0.027, resampling 40 cluster_id(s)" ;
+    tl:ciHigh 3.17793e-01 ;
+    tl:ciLow -3.3534e-01 ;
+    tl:claimId "BM_MULT_N3_null_family_feature_3" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 0e+00 ;
+    tl:estimate -2.7392e-02 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "spearman" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.f_null_3> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.y_null> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_MULT_N4_null_family_feature_4> a tl:Relationship ;
+    rdfs:comment "claimed 0.0 lies within the 95% CI [-0.418, 0.173] for r = -0.138, resampling 40 cluster_id(s)" ;
+    tl:ciHigh 1.73245e-01 ;
+    tl:ciLow -4.18384e-01 ;
+    tl:claimId "BM_MULT_N4_null_family_feature_4" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 0e+00 ;
+    tl:estimate -1.38274e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "spearman" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.f_null_4> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.y_null> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_MULT_SIG_P1_planted_signal_rank_recovery> a tl:Relationship ;
+    rdfs:comment "the 95% CI [0.865, 0.966] for r = 0.936, resampling 40 cluster_id(s) lies within the claimed range [0.55, 0.99]" ;
+    tl:ciHigh 9.6614e-01 ;
+    tl:ciLow 8.65071e-01 ;
+    tl:claimId "BM_MULT_SIG_P1_planted_signal_rank_recovery" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 9.9e-01 ;
+    tl:claimedLow 5.5e-01 ;
+    tl:estimate 9.36023e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "spearman" ;
+    tl:resamplingUnit "cluster_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.x_signal> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.y_signal> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.6915, 1] for the share = 1 (10 of 10 fixture_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00195 against 0.5), 10 independent fixture_id(s), nothing resampled lies within the claimed range [0.6, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 6.91503e-01 ;
+    tl:claimId "BM_PROV_K1_planted_provenance_and_scrutiny_defects_detected_KNOWN_ANSWER" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 6e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "fixture_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/prov_bad.detected> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/prov_bad.detected> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0, 0.3694] for the share = 0 (0 of 8 fixture_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.00781 against 0.5), 8 independent fixture_id(s), nothing resampled lies within the claimed range [0, 0.5]" ;
+    tl:ciHigh 3.69417e-01 ;
+    tl:ciLow 0e+00 ;
+    tl:claimId "BM_PROV_R1_clean_provenance_and_default_dashboards_pass_CONTROL" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 5e-01 ;
+    tl:claimedLow 0e+00 ;
+    tl:estimate 0e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "fixture_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/prov_clean.false_flag> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/prov_clean.false_flag> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.8518, 1] for the share = 1 (23 of 23 record_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 2.38e-07 against 0.5), 23 independent record_id(s), nothing resampled lies within the claimed range [0.75, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 8.51815e-01 ;
+    tl:claimId "BM_PSDI_P1_plain_dcat_25_shacl_violations_resolved" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 7.5e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "record_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/psdi_gap.resolved_in_psdi> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/psdi_gap.resolved_in_psdi> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_RET_F1_P1_shortlist_f1_with_confusion_counts> a tl:Relationship ;
+    rdfs:comment "the 95% CI [0.5833, 0.9231] for f1 = 0.7742, resampling 60 compound_id(s) lies within the claimed range [0.5, 0.98]" ;
+    tl:ciHigh 9.23077e-01 ;
+    tl:ciLow 5.83333e-01 ;
+    tl:claimId "BM_RET_F1_P1_shortlist_f1_with_confusion_counts" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 9.8e-01 ;
+    tl:claimedLow 5e-01 ;
+    tl:estimate 7.74194e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "f1" ;
+    tl:resamplingUnit "compound_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.shortlist_pred> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.active_truth> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER> a tl:Relationship ;
+    rdfs:comment "the 95% CI [1, 1] for f1 = 1, resampling 60 compound_id(s) lies within the claimed range [0.99, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 1e+00 ;
+    tl:claimId "BM_RET_KA1_perfect_oracle_f1_KNOWN_ANSWER" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 9.9e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "f1" ;
+    tl:resamplingUnit "compound_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.active_truth> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.active_truth> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_RET_PREC_P2_shortlist_precision> a tl:Relationship ;
+    rdfs:comment "the 95% CI [0.5789, 1] for precision = 0.8, resampling 60 compound_id(s) straddles a bound of the claimed range [0.5, 0.99]; the data cannot tell which side the value is on" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 5.78947e-01 ;
+    tl:claimId "BM_RET_PREC_P2_shortlist_precision" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 9.9e-01 ;
+    tl:claimedLow 5e-01 ;
+    tl:estimate 8e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "precision" ;
+    tl:resamplingUnit "compound_id" ;
+    tl:status "untested" ;
+    tl:verdict "unverifiable" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.shortlist_pred> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.active_truth> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_RET_RC1_random_shortlist_f1_CONTROL> a tl:Relationship ;
+    rdfs:comment "the 95% CI [0, 0.3871] for f1 = 0.1935, resampling 60 compound_id(s) lies within the claimed range [0, 0.55]" ;
+    tl:ciHigh 3.87097e-01 ;
+    tl:ciLow 0e+00 ;
+    tl:claimId "BM_RET_RC1_random_shortlist_f1_CONTROL" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 5.5e-01 ;
+    tl:claimedLow 0e+00 ;
+    tl:estimate 1.93548e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "f1" ;
+    tl:resamplingUnit "compound_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.random_shortlist> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.active_truth> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_RET_REC_P3_shortlist_recall> a tl:Relationship ;
+    rdfs:comment "the 95% CI [0.5, 0.9412] for recall = 0.75, resampling 60 compound_id(s) lies within the claimed range [0.45, 0.98]" ;
+    tl:ciHigh 9.41176e-01 ;
+    tl:ciLow 5e-01 ;
+    tl:claimId "BM_RET_REC_P3_shortlist_recall" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 9.8e-01 ;
+    tl:claimedLow 4.5e-01 ;
+    tl:estimate 7.5e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "recall" ;
+    tl:resamplingUnit "compound_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.shortlist_pred> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.active_truth> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_STDLIB_P1_core_modules_run_without_third_party_imports> a tl:Relationship ;
+    rdfs:comment "the exact 95% Clopper-Pearson CI [0.7684, 1] for the share = 1 (14 of 14 case_id(s) pass, 0 dropped as missing; exact two-sided binomial p = 0.000122 against 0.5), 14 independent case_id(s), nothing resampled lies within the claimed range [0.6, 1]" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 7.68364e-01 ;
+    tl:claimId "BM_STDLIB_P1_core_modules_run_without_third_party_imports" ;
+    tl:claimIdDeclared true ;
+    tl:claimedHigh 1e+00 ;
+    tl:claimedLow 6e-01 ;
+    tl:estimate 1e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "binomial_count" ;
+    tl:resamplingUnit "case_id" ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/stdlib_audit.stdlib_ok> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/stdlib_audit.stdlib_ok> .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/verdict/BM_CRY_S1_naive_lid_equals_pocket_ca_shift> a evi:Method ;
+    rdfs:label "recomputed mean_diff from the data" ;
+    evi:directlyChallenges <https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_S1_naive_lid_equals_pocket_ca_shift> .
+
+<https://w3id.org/claimcheck/graph> a owl:Ontology ;
+    owl:imports <https://w3id.org/EVI> .
+
+<https://w3id.org/claimcheck/artefact/isoform_selective_lead_triage> a tl:Artefact ;
+    sc:name "isoform_selective_lead_triage" .
+
+<https://w3id.org/claimcheck/artefact/rigid_homology_docking_shortlist> a tl:Artefact ;
+    sc:name "rigid_homology_docking_shortlist" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.is_3_6_difluorocarbazole> a cr:Field ;
+    rdfs:comment "1 when compound carries the 3,6-difluorocarbazole core, 0 otherwise." ;
+    sc:name "is_3_6_difluorocarbazole" ;
+    tl:inDataset "cry_sar" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.n_heavy_atoms_copy> a cr:Field ;
+    rdfs:comment "Exact copy of n_heavy_atoms for paired AUROC self-difference verification." ;
+    sc:name "n_heavy_atoms_copy" ;
+    tl:inDataset "cry_sar" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> ;
+    tl:unit "atoms" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.pec50_copy> a cr:Field ;
+    rdfs:comment "Exact copy of pec50 for rank-correlation known-answer verification." ;
+    sc:name "pec50_copy" ;
+    tl:inDataset "cry_sar" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> ;
+    tl:unit "pEC50" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.pec50_shuffled> a cr:Field ;
+    rdfs:comment "Permutation of pec50 generated with seed 20261205 for rank-correlation random control." ;
+    sc:name "pec50_shuffled" ;
+    tl:inDataset "cry_sar" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> ;
+    tl:unit "pEC50" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.random_score> a cr:Field ;
+    rdfs:comment "Uniform [0, 1) pseudo-random score generated with seed 20261205 for screening AUROC control." ;
+    sc:name "random_score" ;
+    tl:inDataset "cry_sar" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.xlogp> a cr:Field ;
+    rdfs:comment "Octanol-water partition coefficient XLogP3." ;
+    sc:name "xlogp" ;
+    tl:inDataset "cry_sar" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.ca_displacement_angstrom> a cr:Field ;
+    rdfs:comment "C-alpha backbone displacement between superposed apo CRY1 (7D0M) and apo CRY2 (7D0N) PHR domains." ;
+    sc:name "ca_displacement_angstrom" ;
+    tl:inDataset "cry_sites" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sites_csv> ;
+    tl:unit "angstrom" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.sidechain_rmsd_angstrom> a cr:Field ;
+    rdfs:comment "Heavy-atom side-chain RMSD between superposed apo CRY1 (7D0M) and apo CRY2 (7D0N) PHR domains." ;
+    sc:name "sidechain_rmsd_angstrom" ;
+    tl:inDataset "cry_sites" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sites_csv> ;
+    tl:unit "angstrom" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.f_null_1> a cr:Field ;
+    rdfs:comment "Null descriptor 1 (correlated with descriptors 2..4, independent of y_null)." ;
+    sc:name "f_null_1" ;
+    tl:inDataset "mult" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_multiplicity_family_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.f_null_2> a cr:Field ;
+    rdfs:comment "Null descriptor 2 (correlated with descriptor 1, independent of y_null)." ;
+    sc:name "f_null_2" ;
+    tl:inDataset "mult" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_multiplicity_family_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.f_null_3> a cr:Field ;
+    rdfs:comment "Null descriptor 3 (independent Gaussian noise, independent of y_null)." ;
+    sc:name "f_null_3" ;
+    tl:inDataset "mult" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_multiplicity_family_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.f_null_4> a cr:Field ;
+    rdfs:comment "Null descriptor 4 (independent Gaussian noise, independent of y_null)." ;
+    sc:name "f_null_4" ;
+    tl:inDataset "mult" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_multiplicity_family_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.x_signal> a cr:Field ;
+    rdfs:comment "Planted monotone predictor carrying true rank association with y_signal." ;
+    sc:name "x_signal" ;
+    tl:inDataset "mult" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_multiplicity_family_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.y_signal> a cr:Field ;
+    rdfs:comment "Outcome generated from x_signal plus bounded Gaussian noise." ;
+    sc:name "y_signal" ;
+    tl:inDataset "mult" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_multiplicity_family_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.random_shortlist> a cr:Field ;
+    rdfs:comment "Seeded random 15-compound shortlist indicator (seed 20261211) for retrieval null control." ;
+    sc:name "random_shortlist" ;
+    tl:inDataset "retrieval" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_retrieval_shortlist_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/relationship/BM_CRY_S1_naive_lid_equals_pocket_ca_shift> a tl:Relationship ;
+    rdfs:comment "claimed 0.0 lies OUTSIDE the 95% CI [1.157, 2.314] for mean_diff = 1.768, resampling 25 site_id(s)" ;
+    tl:ciHigh 2.314278e+00 ;
+    tl:ciLow 1.157048e+00 ;
+    tl:claimId "BM_CRY_S1_naive_lid_equals_pocket_ca_shift" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 0e+00 ;
+    tl:estimate 1.768176e+00 ;
+    tl:inProject <https://w3id.org/claimcheck/project/claimcheck_benchmark> ;
+    tl:method "mean_diff" ;
+    tl:resamplingUnit "site_id" ;
+    tl:status "falsified" ;
+    tl:verdict "refuted" ;
+    tl:x <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.is_lid_loop> ;
+    tl:y <https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.ca_displacement_angstrom> .
+
+<https://w3id.org/claimcheck/node/sequence_identity_implies_rigid_lid> a tl:Node ;
+    rdfs:label "100% FFQQFFHC lid-loop sequence identity implies zero extra C-alpha shift relative to the FAD pocket" ;
+    evi:supports <https://w3id.org/claimcheck/node/rigid_homology_docking> ;
+    tl:nodeKind "condition" .
+
+<https://w3id.org/claimcheck/node/trp_rotamer_partition> a tl:Node ;
+    rdfs:label "CRY1-selective (chi2 < 0 deg) versus CRY2-selective (chi2 > 0 deg) Trp rotamer partition across co-crystals" ;
+    evi:supports <https://w3id.org/claimcheck/node/conformation_selective_triage> ;
+    tl:nodeKind "condition" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/calibration.matches_truth> a cr:Field ;
+    rdfs:comment "1 when Claimcheck returns the exact theoretical three-valued verdict (agrees, refuted, or unverifiable)." ;
+    sc:name "matches_truth" ;
+    tl:inDataset "calibration" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_interval_calibration_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/calibration.permuted_match> a cr:Field ;
+    rdfs:comment "1 when a seeded random permutation of verdicts matches the theoretical verdict (random control)." ;
+    sc:name "permuted_match" ;
+    tl:inDataset "calibration" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_interval_calibration_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/conformance.conform_ok> a cr:Field ;
+    rdfs:comment "1 when the emitted metadata validates and yields its records on readback, else 0." ;
+    sc:name "conform_ok" ;
+    tl:inDataset "conformance" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_metadata_conformance_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/conformance_bad.accepted> a cr:Field ;
+    rdfs:comment "1 if Claimcheck erroneously accepts the malformed fixture, 0 when refused." ;
+    sc:name "accepted" ;
+    tl:inDataset "conformance_bad" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_metadata_planted_bad_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_dual.per2_minus_flag3_pec50> a cr:Field ;
+    rdfs:comment "Paired cellular potency offset: Per2-dLuc circadian period pEC50 minus CRY1-FLAG3 stabilization pEC50." ;
+    sc:name "per2_minus_flag3_pec50" ;
+    tl:inDataset "cry_dual" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_dual_assay_csv> ;
+    tl:unit "pEC50" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_epimers.delta_pec50_at2_minus_at1> a cr:Field ;
+    rdfs:comment "Paired eudismic shift pec50_ring_at2 minus pec50_ring_at1 in U2OS Per2-dLuc cells." ;
+    sc:name "delta_pec50_at2_minus_at1" ;
+    tl:inDataset "cry_epimers" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_epimers_csv> ;
+    tl:unit "pEC50" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_pdbs.matches_rotamer_rule> a cr:Field ;
+    rdfs:comment "1 when CRY1-selective complex has Trp chi2 < 0 deg or CRY2-selective complex has Trp chi2 > 0 deg, else 0." ;
+    sc:name "matches_rotamer_rule" ;
+    tl:inDataset "cry_pdbs" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_selective_pdbs_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.n_heavy_atoms> a cr:Field ;
+    rdfs:comment "Non-hydrogen heavy-atom count of the molecule (molecular-size baseline)." ;
+    sc:name "n_heavy_atoms" ;
+    tl:inDataset "cry_sar" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> ;
+    tl:unit "atoms" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.ca_displacement_plus_2a_angstrom> a cr:Field ;
+    rdfs:comment "Known-answer ruler column adding an exact +2.0 angstrom translation offset to ca_displacement_angstrom." ;
+    sc:name "ca_displacement_plus_2a_angstrom" ;
+    tl:inDataset "cry_sites" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sites_csv> ;
+    tl:unit "angstrom" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sites.is_lid_loop> a cr:Field ;
+    rdfs:comment "1 for the 8 sequence-identical FFQQFFHC lid-loop residues, 0 for the 17 primary FAD-pocket residues." ;
+    sc:name "is_lid_loop" ;
+    tl:inDataset "cry_sites" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sites_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/prov_bad.detected> a cr:Field ;
+    rdfs:comment "1 when grading, validate, or scrutiny detects and refuses/warns on the planted defect, else 0." ;
+    sc:name "detected" ;
+    tl:inDataset "prov_bad" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_provenance_planted_defects_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/prov_clean.false_flag> a cr:Field ;
+    rdfs:comment "1 if Claimcheck raises any error or false staleness flag on a clean workflow, 0 when clean." ;
+    sc:name "false_flag" ;
+    tl:inDataset "prov_clean" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_provenance_clean_controls_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/psdi_gap.resolved_in_psdi> a cr:Field ;
+    rdfs:comment "1 when claimcheck.psdi eliminates this SHACL violation on a declared [psdi] project, else 0." ;
+    sc:name "resolved_in_psdi" ;
+    tl:inDataset "psdi_gap" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_psdi_shacl_violations_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/stdlib_audit.stdlib_ok> a cr:Field ;
+    rdfs:comment "1 when the module imports and executes its self-check with all third-party packages blocked, else 0." ;
+    sc:name "stdlib_ok" ;
+    tl:inDataset "stdlib_audit" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_stdlib_core_audit_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_dual_assay_csv> a cr:FileObject ;
+    sc:name "data_cry_dual_assay_csv" ;
+    sc:sha256 "6f9e6199646135bd1a720355300f7e15a7c78d5ef431c719a04539c5bda09159" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_epimers_csv> a cr:FileObject ;
+    sc:name "data_cry_epimers_csv" ;
+    sc:sha256 "f9bc32d26c1c96738363147ed5c22fd23bd4f1d22ac3b518ceeb77f20112861a" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_selective_pdbs_csv> a cr:FileObject ;
+    sc:name "data_cry_selective_pdbs_csv" ;
+    sc:sha256 "fb3881a6a0299f6a53cbac5fba4f0862ec10a4b9901933feb58964448871189a" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_metadata_conformance_csv> a cr:FileObject ;
+    sc:name "data_metadata_conformance_csv" ;
+    sc:sha256 "3b8c04c2e7ce10ca1497b57f76fddb4dd6aaecf0631b2b090a6d340cdcea9339" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_metadata_planted_bad_csv> a cr:FileObject ;
+    sc:name "data_metadata_planted_bad_csv" ;
+    sc:sha256 "8468f5bc0b968e42e0cf350608c3cb7c31e279662f0df63895cecfa8d789f455" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_provenance_clean_controls_csv> a cr:FileObject ;
+    sc:name "data_provenance_clean_controls_csv" ;
+    sc:sha256 "3d8a9d5d4403643d2282cdda7ace69176449abd46288ad15e513ad449e708976" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_provenance_planted_defects_csv> a cr:FileObject ;
+    sc:name "data_provenance_planted_defects_csv" ;
+    sc:sha256 "8f6d4972e97ee81033b0141d02754646fd2a6b19b7fbdde861c44f5e71045d16" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_psdi_shacl_violations_csv> a cr:FileObject ;
+    sc:name "data_psdi_shacl_violations_csv" ;
+    sc:sha256 "23a8ae052226599db33f57e659a301c55e1786d9dc4fde832ea3bc121b46705e" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_stdlib_core_audit_csv> a cr:FileObject ;
+    sc:name "data_stdlib_core_audit_csv" ;
+    sc:sha256 "a897a18cf29e42457fdafba0603bbf1ecb2d9e6ba9ada33c23f608e871aaf85b" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.is_sub200nm_hit> a cr:Field ;
+    rdfs:comment "1 when Per2-dLuc circadian period EC50 is at most 200 nM (pEC50 >= 6.70), else 0." ;
+    sc:name "is_sub200nm_hit" ;
+    tl:inDataset "cry_sar" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/cry_sar.pec50> a cr:Field ;
+    rdfs:comment "Negative log10 of molar circadian period-lengthening EC50 in U2OS Per2-dLuc cells." ;
+    sc:name "pec50" ;
+    tl:inDataset "cry_sar" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> ;
+    tl:unit "pEC50" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.shortlist_pred> a cr:Field ;
+    rdfs:comment "1 when the compound sits in the 15-compound predicted shortlist, else 0." ;
+    sc:name "shortlist_pred" ;
+    tl:inDataset "retrieval" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_retrieval_shortlist_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_interval_calibration_csv> a cr:FileObject ;
+    sc:name "data_interval_calibration_csv" ;
+    sc:sha256 "f1b107dc812b1a4ecc1cb16a9e244df879202b3949652e119efd95f43b10a5b7" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/mult.y_null> a cr:Field ;
+    rdfs:comment "Cluster-correlated null outcome shared across the four null hypotheses." ;
+    sc:name "y_null" ;
+    tl:inDataset "mult" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_multiplicity_family_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_retrieval_shortlist_csv> a cr:FileObject ;
+    sc:name "data_retrieval_shortlist_csv" ;
+    sc:sha256 "ab15cb74c08192a19d677c6e02e55d608ff5a6d7bc14be1742b813c991ba0758" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/node/conformation_selective_triage> a tl:Node ;
+    rdfs:label "Trp W399/W417 rotamer-aware isoform-selective cryptochrome triage" ;
+    evi:supports <https://w3id.org/claimcheck/artefact/isoform_selective_lead_triage> ;
+    tl:nodeKind "method" .
+
+<https://w3id.org/claimcheck/node/rigid_homology_docking> a tl:Node ;
+    rdfs:label "Rigid single-template docking assuming identical CRY1 and CRY2 lid-loop backbone geometry" ;
+    evi:supports <https://w3id.org/claimcheck/artefact/rigid_homology_docking_shortlist> ;
+    tl:nodeKind "method" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sites_csv> a cr:FileObject ;
+    sc:name "data_cry_sites_csv" ;
+    sc:sha256 "0f9b5094db97f65d083e9ec80ef76b746dcdeb6235015c456872612044d81e32" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/records/retrieval.active_truth> a cr:Field ;
+    rdfs:comment "1 when the compound is an experimental hit (16 actives of 60 compounds), else 0." ;
+    sc:name "active_truth" ;
+    tl:inDataset "retrieval" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_retrieval_shortlist_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_multiplicity_family_csv> a cr:FileObject ;
+    sc:name "data_multiplicity_family_csv" ;
+    sc:sha256 "cf387283c06f3aee180cdbe4f4820cb293513fcf870e44a3142be63af6c4f37c" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv> a cr:FileObject ;
+    sc:name "data_cry_sar_csv" ;
+    sc:sha256 "020fdcecbd36e1c0ad1c9f7c41a42cf5d30a543227cce389e05c66520b735382" ;
+    tl:origin "computed" .
+
+<https://w3id.org/claimcheck/project/claimcheck_benchmark> a sc:Dataset ;
+    sc:distribution <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_dual_assay_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_epimers_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sar_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_selective_pdbs_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_cry_sites_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_interval_calibration_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_metadata_conformance_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_metadata_planted_bad_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_multiplicity_family_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_provenance_clean_controls_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_provenance_planted_defects_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_psdi_shacl_violations_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_retrieval_shortlist_csv>,
+        <https://w3id.org/claimcheck/exp/claimcheck_benchmark/file/data_stdlib_core_audit_csv> ;
+    sc:name "claimcheck_benchmark" .
+

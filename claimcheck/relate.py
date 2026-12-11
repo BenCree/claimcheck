@@ -750,13 +750,43 @@ def _mean_diff(xs: list[float], ys: list[float]) -> float | None:
     return sum(a) / len(a) - sum(b) / len(b)
 
 
+def _confusion_counts(xs: list[float], ys: list[float]) -> dict[str, int | float | None]:
+    """Full 2x2 confusion counts and rates for predicted `xs` (>= 0.5) against truth `ys` (>= 0.5)."""
+    tp = fp = fn = tn = 0
+    for predicted, actual in zip(xs, ys, strict=True):
+        p, a = predicted >= 0.5, actual >= 0.5
+        if p and a:
+            tp += 1
+        elif p and not a:
+            fp += 1
+        elif a and not p:
+            fn += 1
+        else:
+            tn += 1
+    prec = tp / (tp + fp) if (tp + fp) > 0 else None
+    rec = tp / (tp + fn) if (tp + fn) > 0 else None
+    spec = tn / (tn + fp) if (tn + fp) > 0 else None
+    fpr = fp / (fp + tn) if (fp + tn) > 0 else None
+    return {
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "tn": tn,
+        "precision": prec,
+        "recall": rec,
+        "specificity": spec,
+        "fpr": fpr,
+    }
+
+
 def _f1(xs: list[float], ys: list[float]) -> float | None:
     """F1 of a binary prediction `x` against a binary truth `y`: 2TP / (2TP + FP + FN).
 
-    THE ONE TWO-COLUMN BOOLEAN ESTIMATOR (2026-10-21). Added for retrieval
-    questions, "the shortlist this score produces contains the hits", where a
-    correlation is the wrong shape: a screener acts on a shortlist, and precision
-    and recall trade against each other in a way no single correlation shows.
+    THE TWO-COLUMN BOOLEAN ESTIMATOR FAMILY (2026-10-21; extended 2026-12-10).
+    Added for retrieval questions, "the shortlist this score produces contains
+    the hits", where a correlation is the wrong shape: a screener acts on a
+    shortlist, and precision and recall trade against each other in a way no
+    single correlation shows.
 
     Both columns are read as indicators, true at >= 0.5, the same convention
     `fraction` uses, so a 0/1 column and a boolean column behave identically.
@@ -777,17 +807,28 @@ def _f1(xs: list[float], ys: list[float]) -> float | None:
     """
     if not ys or len(xs) != len(ys):
         return None
-    tp = fp = fn = 0
-    for predicted, actual in zip(xs, ys, strict=True):
-        p, a = predicted >= 0.5, actual >= 0.5
-        if p and a:
-            tp += 1
-        elif p and not a:
-            fp += 1
-        elif a and not p:
-            fn += 1
+    counts = _confusion_counts(xs, ys)
+    tp = int(counts["tp"] or 0)
+    fp = int(counts["fp"] or 0)
+    fn = int(counts["fn"] or 0)
     denominator = 2 * tp + fp + fn
     return None if denominator == 0 else (2.0 * tp) / denominator
+
+
+def _precision(xs: list[float], ys: list[float]) -> float | None:
+    """Precision = TP / (TP + FP) between predicted `xs` and actual `ys`."""
+    if not ys or len(xs) != len(ys):
+        return None
+    val = _confusion_counts(xs, ys)["precision"]
+    return None if val is None else float(val)
+
+
+def _recall(xs: list[float], ys: list[float]) -> float | None:
+    """Recall = TP / (TP + FN) between predicted `xs` and actual `ys`."""
+    if not ys or len(xs) != len(ys):
+        return None
+    val = _confusion_counts(xs, ys)["recall"]
+    return None if val is None else float(val)
 
 
 def _sign_fraction(xs: list[float], ys: list[float]) -> float | None:
@@ -1781,6 +1822,8 @@ ESTIMATORS: dict[str, tuple] = {
     # estimator. Undefined when neither column has a positive, which returns
     # None and so reports `unverifiable` rather than 0.
     "f1": (_f1, "value"),
+    "precision": (_precision, "value"),
+    "recall": (_recall, "value"),
     # SIGN TEST (2026-10-08): "the correction lowers the error on most targets". One +1/-1 per resampling unit (see
     # `_sign_units`), the estimate is the share of units that are the event, the interval is the same bootstrap over
     # units, and the row also carries the exact two-sided binomial p against 0.5 (`sign_test_p`), the one value method
@@ -3005,6 +3048,8 @@ def check(root: Path | str) -> dict:
                     out.append(verdict(UNVERIFIABLE, f"mean_diff needs x = 0 or 1 on every row (the group); {other} row(s) of {x} hold another value"))
                     continue
                 row |= {"n_group_1": sum(1 for p in pairs if p[0] == 1.0), "n_group_0": sum(1 for p in pairs if p[0] == 0.0)}
+            if rel["method"] in ("f1", "precision", "recall"):
+                row |= _confusion_counts([p[0] for p in pairs], [p[1] for p in pairs])
         r = estimate([p[0] for p in pairs], [p[1] for p in pairs])
         if r is None:
             if second:

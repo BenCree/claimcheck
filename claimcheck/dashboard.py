@@ -16,8 +16,11 @@ from __future__ import annotations
 
 import argparse
 import base64
+import csv
 import functools
+import glob
 import gzip
+import heapq
 import html
 import http.server
 import json
@@ -30,8 +33,12 @@ import socket
 import subprocess
 import sys
 import threading
+import time
+import tomllib
 import urllib.parse
 import webbrowser
+from collections.abc import Sequence
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -144,6 +151,32 @@ button{cursor:pointer;width:auto;padding:6px 14px;border-color:var(--accent);col
 font-weight:700;text-transform:uppercase;letter-spacing:.08em}
 button:hover{background:#0b2413}
 label{display:block;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.stage-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+.stage-pct-big{font-family:"VT323","Share Tech Mono",ui-monospace,monospace;font-size:36px;line-height:1;color:var(--accent);text-shadow:var(--glow)}
+.stage-bar-outer{display:block;width:100%;height:14px;border:1px solid var(--accent);background:#030804;margin:6px 0 12px}
+.stage-bar-inner{display:block;height:100%;background:var(--accent)}
+.stage-rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:10px 0 14px}
+.stage-step{background:var(--panel);border:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.stage-step-running{border-color:var(--accent)}
+.stage-step-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;font-weight:700}
+.st-tag{display:inline-block;padding:1px 6px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--accent);color:var(--accent);white-space:nowrap}
+.st-running{background:var(--accent);color:#050a06}
+.st-queued{border-style:dashed;color:var(--fg)}
+.st-not-started{border-color:var(--mut);color:var(--mut)}
+.st-stopped,.st-stale{border-color:var(--warn);color:var(--warn)}
+.pbar{display:block;height:8px;border:1px solid var(--mut);background:#030804;min-width:90px;margin-top:4px}
+.pbar>i{display:block;height:100%;background:var(--accent)}
+.sim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin:10px 0 18px}
+.sim-card{background:var(--panel);border:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.belief-svg-wrap{background:#030804;border:1px solid var(--line);padding:8px 10px;margin:8px 0 10px;overflow-x:auto}
+.belief-svg{display:block;width:100%;height:auto;min-width:720px}
+.belief-filter{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.belief-tab{padding:3px 9px;font-size:11.5px;border:1px solid var(--line);background:var(--panel);color:var(--mut);cursor:pointer;text-transform:uppercase;letter-spacing:.07em;font-weight:700;width:auto}
+.belief-tab[aria-selected="true"],.belief-tab:hover{border-color:var(--accent);color:var(--accent);background:#091d0f}
+.belief-node,.belief-edge{cursor:pointer;transition:opacity .12s linear}
+.belief-dim{opacity:.15}
+.belief-sel rect{stroke-width:2.6!important}
+.belief-inspector{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);padding:8px 12px;margin:0 0 12px;font-size:12.5px}
 """.strip()
 
 
@@ -951,6 +984,492 @@ def _render_tutorial_nav(root: Path, *, http_mode: bool) -> str:
     return "<nav class='tut-nav' aria-label='Tutorials'>" + "".join(links) + "</nav>"
 
 
+def _belief_status_style(status: str) -> tuple[str, str, str]:
+    """Return (stroke_color, dash_attr, stroke_width) for a belief or caveat status."""
+    st = status.strip().lower()
+    if st in ("measured", "published"):
+        return "var(--ok)", "", "1.6"
+    if st == "falsified":
+        return "var(--bad)", "", "2.2"
+    if st == "contested":
+        return "var(--unv)", " stroke-dasharray='3 3'", "1.9"
+    if st == "assumed":
+        return "var(--unv)", " stroke-dasharray='6 3'", "1.7"
+    if st == "untested":
+        return "var(--unv)", " stroke-dasharray='4 4'", "1.8"
+    if st == "reference":
+        return "var(--fg)", "", "1.4"
+    return "var(--mut)", "", "1.2"
+
+
+def _trunc_svg(text: str, max_chars: int) -> str:
+    s = " ".join(str(text).split())
+    if len(s) <= max_chars:
+        return s
+    return s[: max(4, max_chars - 2)].rstrip() + ".."
+
+
+def _render_belief_graph_svg(
+    belief: dict[str, Any],
+    claim_anchors: dict[str, str],
+    caveat_rows: list[tuple[str, str, str, str, str]],
+) -> str:
+    """Render an interactive stdlib-only Phosphor-Matrix SVG directed belief and caveat graph."""
+    raw_nodes = [n for n in (belief.get("nodes") or []) if isinstance(n, dict) and str(n.get("id") or "").strip()]
+    raw_claims = [c for c in (belief.get("claims") or []) if isinstance(c, dict)]
+    if not raw_nodes and not raw_claims and not caveat_rows:
+        return ""
+
+    node_map: dict[str, dict[str, str]] = {}
+    node_order: list[str] = []
+    for n in raw_nodes:
+        nid = str(n.get("id")).strip()
+        if nid not in node_map:
+            node_map[nid] = {
+                "id": nid,
+                "kind": str(n.get("kind") or "method"),
+                "label": str(n.get("label") or nid),
+            }
+            node_order.append(nid)
+
+    edges: list[dict[str, str]] = []
+    for bc in raw_claims:
+        sub = str(bc.get("subject") or "").strip()
+        obj = str(bc.get("object") or "").strip()
+        pred = str(bc.get("predicate") or "depends_on").strip()
+        if not sub or not obj:
+            continue
+        for endpoint in (sub, obj):
+            if endpoint not in node_map:
+                node_map[endpoint] = {"id": endpoint, "kind": "node", "label": endpoint}
+                node_order.append(endpoint)
+        ref = str(bc.get("recomputed_from") or bc.get("tested_by") or "").strip()
+        edges.append({
+            "sub": sub,
+            "pred": pred,
+            "obj": obj,
+            "status": str(bc.get("status") or "by_construction").strip(),
+            "ev": str(bc.get("evidence") or "").strip(),
+            "note": str(bc.get("note") or "").strip(),
+            "ref": ref,
+            "anchor": claim_anchors.get(ref, "") if ref else "",
+        })
+
+    rests_on_map: dict[str, list[str]] = {}
+    raw_ro = belief.get("rests_on")
+    if isinstance(raw_ro, dict):
+        for art, targets in raw_ro.items():
+            art_id = str(art).strip()
+            t_list = [targets] if isinstance(targets, str) else (list(targets) if isinstance(targets, list) else [])
+            clean_t: list[str] = []
+            for t in t_list:
+                tid = str(t).strip()
+                if not tid:
+                    continue
+                if tid not in node_map:
+                    node_map[tid] = {"id": tid, "kind": "node", "label": tid}
+                    node_order.append(tid)
+                if tid not in clean_t:
+                    clean_t.append(tid)
+            if art_id and clean_t:
+                rests_on_map[art_id] = clean_t
+
+    art_caveats: dict[str, list[tuple[str, str, str, str]]] = {}
+    for art, st, triple, ref, why in caveat_rows:
+        art_id = str(art).strip()
+        if not art_id or art_id == "-":
+            continue
+        art_caveats.setdefault(art_id, []).append((st, triple, ref, why))
+        if art_id not in rests_on_map:
+            inferred_sub = triple.split("--", 1)[0].strip() if "--" in triple else ""
+            if inferred_sub and inferred_sub in node_map:
+                rests_on_map[art_id] = [inferred_sub]
+
+    prio = {
+        "falsified": 5,
+        "contested": 4,
+        "untested": 3,
+        "assumed": 2,
+        "measured": 1,
+        "published": 1,
+        "by_construction": 0,
+    }
+    no_doubt_preds = {"supersedes", "is_invalidated_by", "dominates_error_of", "displaces_ranking_more_than"}
+    node_st: dict[str, str] = {}
+    for e in edges:
+        st = e["status"]
+        pred = e["pred"]
+        if pred == "is_precondition_of":
+            bearers = [e["obj"]]
+            if e["sub"] not in node_st and st in ("measured", "published"):
+                node_st[e["sub"]] = st
+        elif pred == "shares_approximation_with":
+            bearers = [e["sub"], e["obj"]]
+        elif pred in no_doubt_preds:
+            bearers = []
+            if e["sub"] not in node_st and st in ("measured", "published", "by_construction"):
+                node_st[e["sub"]] = st
+        else:
+            bearers = [e["sub"]]
+        for b in bearers:
+            if prio.get(st, 0) > prio.get(node_st.get(b, ""), -1):
+                node_st[b] = st
+
+    connected_set: set[str] = set()
+    for e in edges:
+        connected_set.add(e["sub"])
+        connected_set.add(e["obj"])
+    for t_list in rests_on_map.values():
+        connected_set.update(t_list)
+
+    if not connected_set:
+        connected_nids = node_order[:12]
+        connected_set = set(connected_nids)
+    else:
+        connected_nids = [nid for nid in node_order if nid in connected_set]
+    isolated_nids = [nid for nid in node_order if nid not in connected_set]
+
+    raw_rank: dict[str, int] = {nid: 0 for nid in connected_nids}
+    constraints: list[tuple[str, str]] = []
+    for e in edges:
+        sub, obj, pred = e["sub"], e["obj"], e["pred"]
+        if sub == obj:
+            continue
+        if pred == "is_precondition_of":
+            constraints.append((sub, obj))
+        elif pred != "shares_approximation_with":
+            constraints.append((obj, sub))
+
+    n_relax = max(1, min(len(connected_nids), 8))
+    for _ in range(n_relax):
+        changed = False
+        for left_id, right_id in constraints:
+            if left_id in raw_rank and right_id in raw_rank:
+                cand = min(3, raw_rank[left_id] + 1)
+                if cand > raw_rank[right_id]:
+                    raw_rank[right_id] = cand
+                    changed = True
+        if not changed:
+            break
+
+    if len(set(raw_rank.values())) == 1 and len(connected_nids) > 1 and not constraints:
+        kind_col = {
+            "reference": 0, "parameter": 0, "quantity": 0,
+            "condition": 1, "representation": 1,
+            "method": 2, "strategy": 3,
+        }
+        for nid in connected_nids:
+            raw_rank[nid] = kind_col.get(node_map[nid]["kind"], 1)
+
+    used_ranks = sorted(set(raw_rank.values())) or [0]
+    rank_remap = {r: idx for idx, r in enumerate(used_ranks)}
+    cols: dict[int, list[str]] = {idx: [] for idx in range(len(used_ranks))}
+    for nid in connected_nids:
+        cols[rank_remap[raw_rank[nid]]].append(nid)
+
+    has_arts = bool(rests_on_map)
+    n_node_cols = len(used_ranks)
+    n_cols = n_node_cols + (1 if has_arts else 0)
+    svg_w = 1160
+    pad_x = 24
+    box_w = 198 if n_cols >= 5 else (228 if n_cols == 4 else (268 if n_cols == 3 else (314 if n_cols == 2 else 360)))
+    box_h = 58
+    row_step = 78
+    top_pad = 68
+    bot_pad = 24
+
+    if n_cols == 1:
+        col_x = [(svg_w - box_w) / 2.0]
+    else:
+        span_x = svg_w - 2 * pad_x - box_w
+        col_x = [pad_x + span_x * ci / (n_cols - 1) for ci in range(n_cols)]
+
+    max_rows = max([len(v) for v in cols.values()] + ([len(rests_on_map)] if has_arts else [1]))
+    dag_h = max(210, top_pad + max_rows * row_step + bot_pad)
+
+    iso_cols = 4
+    iso_rows = math.ceil(len(isolated_nids) / iso_cols) if isolated_nids else 0
+    iso_band_h = (36 + iso_rows * 44 + 10) if iso_rows else 0
+    svg_h = dag_h + iso_band_h
+
+    pos: dict[str, tuple[float, float]] = {}
+    col_index_of: dict[str, int] = {}
+    for ci, nlist in cols.items():
+        m = len(nlist)
+        avail_h = dag_h - top_pad - bot_pad - box_h
+        for i, nid in enumerate(nlist):
+            y = top_pad + avail_h / 2.0 if m <= 1 else top_pad + avail_h * i / (m - 1)
+            pos[nid] = (col_x[ci], y)
+            col_index_of[nid] = ci
+
+    art_pos: dict[str, tuple[float, float]] = {}
+    art_list = list(rests_on_map.keys())
+    if has_arts:
+        aci = n_cols - 1
+        m = len(art_list)
+        avail_h = dag_h - top_pad - bot_pad - box_h
+        for i, art_id in enumerate(art_list):
+            y = top_pad + avail_h / 2.0 if m <= 1 else top_pad + avail_h * i / (m - 1)
+            art_pos[art_id] = (col_x[aci], y)
+
+    header_sets = {
+        1: ["01 BELIEF NODES"],
+        2: ["01 FOUNDATIONS & REFERENCES", "02 DEPENDENT METHODS & CLAIMS"],
+        3: ["01 FOUNDATIONS & REFERENCES", "02 CONDITIONS & APPROXIMATIONS", "03 METHODS & STRATEGIES"],
+        4: ["01 FOUNDATIONS & REFERENCES", "02 CONDITIONS & PARAMETERS", "03 METHODS & ESTIMATORS", "04 CAMPAIGN STRATEGIES"],
+    }
+    col_headers = list(header_sets.get(n_node_cols, [f"0{i+1} LAYER {i+1}" for i in range(n_node_cols)]))
+    if has_arts:
+        col_headers.append(f"0{n_cols} DELIVERED ARTEFACTS")
+
+    max_id_chars = max(18, int(box_w / 7.1) - 2)
+    max_lbl_chars = max(22, int(box_w / 6.3) - 2)
+
+    svg: list[str] = [
+        f"<svg class='belief-svg' id='belief-graph-svg' viewBox='0 0 {svg_w} {svg_h}' "
+        "role='img' aria-label='Directed belief and caveat propagation graph'>",
+        # Legend strip
+        "<g font-size='10' fill='var(--mut)'>"
+        "<text x='24' y='18' fill='var(--accent)' font-weight='700'>STATUS KEY:</text>"
+        "<line x1='112' y1='14' x2='136' y2='14' stroke='var(--ok)' stroke-width='2'/>"
+        "<text x='142' y='18' fill='var(--ok)'>measured / published</text>"
+        "<line x1='292' y1='14' x2='316' y2='14' stroke='var(--bad)' stroke-width='2.2'/>"
+        "<text x='322' y='18' fill='var(--bad)'>falsified (propagates caveat)</text>"
+        "<line x1='520' y1='14' x2='544' y2='14' stroke='var(--unv)' stroke-width='1.8' stroke-dasharray='5 3'/>"
+        "<text x='550' y='18' fill='var(--unv)'>assumed / contested / untested</text>"
+        "<line x1='768' y1='14' x2='792' y2='14' stroke='var(--mut)' stroke-width='1.4'/>"
+        "<text x='798' y='18' fill='var(--mut)'>by_construction</text>"
+        "<rect x='920' y='7' width='16' height='12' fill='var(--card)' stroke='var(--fg)' stroke-width='1.2'/>"
+        "<rect x='922.5' y='9.5' width='11' height='7' fill='none' stroke='var(--line)' stroke-width='0.9'/>"
+        "<text x='942' y='18' fill='var(--fg)'>artefact (rests_on)</text>"
+        "</g>",
+        "<line x1='24' y1='26' x2='1136' y2='26' stroke='var(--line)' stroke-width='1'/>",
+    ]
+
+    for ci, head in enumerate(col_headers):
+        cx = col_x[ci] + box_w / 2.0
+        svg.append(
+            f"<text x='{cx:.1f}' y='45' text-anchor='middle' font-size='10.5' fill='var(--accent)' "
+            f"font-weight='700'>{html.escape(head)}</text>"
+            f"<line x1='{col_x[ci]:.1f}' y1='51' x2='{col_x[ci] + box_w:.1f}' y2='51' "
+            "stroke='var(--line)' stroke-width='1'/>"
+        )
+
+    # 1. Draw belief claim directed edges (subject --predicate--> object)
+    for idx, e in enumerate(edges):
+        sub, obj = e["sub"], e["obj"]
+        if sub not in pos or obj not in pos:
+            continue
+        x1, y1 = pos[sub]
+        x2, y2 = pos[obj]
+        col, dash, sw = _belief_status_style(e["status"])
+        dy = ((idx % 5) - 2) * 4.5
+        col_span = abs(col_index_of.get(obj, 0) - col_index_of.get(sub, 0))
+        arch_y = (-42.0 if idx % 2 == 0 else 42.0) if (col_span >= 2 and abs(y1 - y2) < 34.0) else 0.0
+
+        if abs(x2 - x1) < 6.0:
+            side_right = (x1 + box_w + 120.0) < svg_w
+            sx = x1 + box_w if side_right else x1
+            ex = x2 + box_w if side_right else x2
+            sy = y1 + box_h / 2.0
+            ey = y2 + box_h / 2.0
+            off = (34.0 + (idx % 3) * 14.0) * (1.0 if side_right else -1.0)
+            tip_x = ex + (7.0 if side_right else -7.0)
+            path_d = f"M {sx:.1f},{sy:.1f} C {sx + off:.1f},{sy:.1f} {ex + off:.1f},{ey:.1f} {tip_x:.1f},{ey:.1f}"
+            if side_right:
+                arrow = f"{ex:.1f},{ey:.1f} {ex + 8.0:.1f},{ey - 4.2:.1f} {ex + 8.0:.1f},{ey + 4.2:.1f}"
+            else:
+                arrow = f"{ex:.1f},{ey:.1f} {ex - 8.0:.1f},{ey - 4.2:.1f} {ex - 8.0:.1f},{ey + 4.2:.1f}"
+            lx, ly = sx + off * 0.82, (sy + ey) / 2.0
+        elif x2 > x1:
+            sx, sy = x1 + box_w, y1 + box_h / 2.0 + dy
+            ex, ey = x2, y2 + box_h / 2.0 + dy
+            mx = (sx + ex) / 2.0
+            path_d = (
+                f"M {sx:.1f},{sy:.1f} "
+                f"C {mx:.1f},{sy + arch_y:.1f} {mx:.1f},{ey + arch_y:.1f} {ex - 7.0:.1f},{ey:.1f}"
+            )
+            arrow = f"{ex:.1f},{ey:.1f} {ex - 8.0:.1f},{ey - 4.2:.1f} {ex - 8.0:.1f},{ey + 4.2:.1f}"
+            lx, ly = mx, (sy + ey) / 2.0 + arch_y * 0.72 + ((idx % 3) - 1) * 7.0
+        else:
+            sx, sy = x1, y1 + box_h / 2.0 + dy
+            ex, ey = x2 + box_w, y2 + box_h / 2.0 + dy
+            mx = (sx + ex) / 2.0
+            path_d = (
+                f"M {sx:.1f},{sy:.1f} "
+                f"C {mx:.1f},{sy + arch_y:.1f} {mx:.1f},{ey + arch_y:.1f} {ex + 7.0:.1f},{ey:.1f}"
+            )
+            arrow = f"{ex:.1f},{ey:.1f} {ex + 8.0:.1f},{ey - 4.2:.1f} {ex + 8.0:.1f},{ey + 4.2:.1f}"
+            lx, ly = mx, (sy + ey) / 2.0 + arch_y * 0.72 + ((idx % 3) - 1) * 7.0
+
+        pred_lbl = _trunc_svg(e["pred"], 22)
+        pw = max(56.0, len(pred_lbl) * 5.9 + 12.0)
+        tip_txt = f"{sub} --{e['pred']}--> {obj} [{e['status']}]"
+        if e["ref"]:
+            tip_txt += f" (tested by {e['ref']})"
+        if e["ev"] or e["note"]:
+            tip_txt += f": {e['note'] or e['ev']}"
+        svg.append(
+            f"<g class='belief-edge' data-status='{html.escape(e['status'])}' "
+            f"data-sub='{html.escape(sub)}' data-obj='{html.escape(obj)}' "
+            f"data-pred='{html.escape(e['pred'])}' data-ref='{html.escape(e['ref'])}' "
+            f"data-anchor='{html.escape(e['anchor'])}' "
+            f"data-ev='{html.escape(e['ev'])}' data-note='{html.escape(e['note'])}' "
+            "tabindex='0' role='button'>"
+            f"<path d='{path_d}' fill='none' stroke='{col}' stroke-width='{sw}' opacity='0.88'{dash}/>"
+            f"<polygon points='{arrow}' fill='{col}'/>"
+            f"<rect x='{lx - pw / 2.0:.1f}' y='{ly - 8.5:.1f}' width='{pw:.1f}' height='15' "
+            f"fill='#040c06' stroke='{col}' stroke-width='0.9' opacity='0.94'/>"
+            f"<text x='{lx:.1f}' y='{ly + 2.5:.1f}' text-anchor='middle' font-size='9.2' "
+            f"fill='{col}' font-weight='700'>{html.escape(pred_lbl)}</text>"
+            f"<title>{html.escape(tip_txt)}</title></g>"
+        )
+
+    # 2. Draw rests_on edges to delivered artefacts (node <--rests_on-- artefact, caveat flow left->right)
+    for art_id, targets in rests_on_map.items():
+        if art_id not in art_pos:
+            continue
+        ax, ay = art_pos[art_id]
+        cavs = art_caveats.get(art_id, [])
+        n_fals = sum(1 for st, *_ in cavs if st == "falsified")
+        n_open = sum(1 for st, *_ in cavs if st != "falsified")
+        ast = "falsified" if n_fals > 0 else ("assumed" if n_open > 0 else "measured")
+        col, _, _ = _belief_status_style(ast)
+        for t_idx, tid in enumerate(targets):
+            if tid not in pos:
+                continue
+            nx, ny = pos[tid]
+            sx, sy = nx + box_w, ny + box_h / 2.0
+            ex, ey = ax, ay + box_h / 2.0 + ((t_idx % 3) - 1) * 5.0
+            mx = (sx + ex) / 2.0
+            path_d = f"M {sx:.1f},{sy:.1f} C {mx:.1f},{sy:.1f} {mx:.1f},{ey:.1f} {ex - 7.0:.1f},{ey:.1f}"
+            arrow = f"{ex:.1f},{ey:.1f} {ex - 8.0:.1f},{ey - 4.0:.1f} {ex - 8.0:.1f},{ey + 4.0:.1f}"
+            why_summary = "; ".join(f"[{st}] {tr}" for st, tr, _, _ in cavs[:3]) or "0 propagated caveats"
+            svg.append(
+                f"<g class='belief-edge' data-status='{html.escape(ast)}' "
+                f"data-sub='{html.escape(art_id)}' data-obj='{html.escape(tid)}' "
+                "data-pred='rests_on' data-ref='' data-anchor='' "
+                f"data-ev='{html.escape(why_summary)}' data-note='Delivered artefact dependency' "
+                "tabindex='0' role='button'>"
+                f"<path d='{path_d}' fill='none' stroke='{col}' stroke-width='1.4' "
+                "stroke-dasharray='3 3' opacity='0.82'/>"
+                f"<polygon points='{arrow}' fill='{col}'/>"
+                f"<title>{html.escape(art_id)} rests_on {html.escape(tid)} ({html.escape(why_summary)})</title></g>"
+            )
+
+    # 3. Draw connected belief nodes
+    for nid in connected_nids:
+        x, y = pos[nid]
+        ninfo = node_map[nid]
+        kind = ninfo["kind"]
+        default_st = "reference" if kind == "reference" else "by_construction"
+        st = node_st.get(nid, default_st)
+        col, dash, sw = _belief_status_style(st)
+        id_txt = _trunc_svg(nid, max_id_chars)
+        lbl_txt = _trunc_svg(ninfo["label"], max_lbl_chars)
+        svg.append(
+            f"<g class='belief-node' data-nid='{html.escape(nid)}' "
+            f"data-kind='{html.escape(kind)}' data-status='{html.escape(st)}' "
+            f"data-label='{html.escape(ninfo['label'])}' tabindex='0' role='button'>"
+            f"<rect x='{x:.1f}' y='{y:.1f}' width='{box_w}' height='{box_h}' "
+            f"fill='var(--card)' stroke='{col}' stroke-width='{sw}'{dash}/>"
+            f"<text x='{x + 8:.1f}' y='{y + 16:.1f}' font-size='10.8' fill='{col}' "
+            f"font-weight='700'>{html.escape(id_txt)}</text>"
+            f"<text x='{x + 8:.1f}' y='{y + 31:.1f}' font-size='9.3' fill='var(--mut)'>"
+            f"{html.escape(kind)} &middot; {html.escape(st)}</text>"
+            f"<text x='{x + 8:.1f}' y='{y + 46:.1f}' font-size='9.3' fill='var(--fg)'>"
+            f"{html.escape(lbl_txt)}</text>"
+            f"<title>{html.escape(nid)} ({html.escape(kind)}, {html.escape(st)}): {html.escape(ninfo['label'])}</title></g>"
+        )
+
+    # 4. Draw delivered artefact double-bordered boxes
+    for art_id in art_list:
+        x, y = art_pos[art_id]
+        cavs = art_caveats.get(art_id, [])
+        n_fals = sum(1 for st, *_ in cavs if st == "falsified")
+        n_open = sum(1 for st, *_ in cavs if st != "falsified")
+        ast = "falsified" if n_fals > 0 else ("assumed" if n_open > 0 else "measured")
+        col, _, sw = _belief_status_style(ast)
+        cav_tag = (
+            f"{n_fals} falsified, {n_open} open caveat(s)"
+            if (n_fals or n_open)
+            else "0 propagated caveats"
+        )
+        art_short = _trunc_svg(art_id, max_id_chars)
+        targets_lbl = _trunc_svg("rests_on: " + ", ".join(rests_on_map[art_id]), max_lbl_chars)
+        svg.append(
+            f"<g class='belief-node' data-nid='{html.escape(art_id)}' "
+            f"data-kind='artefact' data-status='{html.escape(ast)}' "
+            f"data-label='{html.escape(cav_tag + ' | ' + targets_lbl)}' tabindex='0' role='button'>"
+            f"<rect x='{x:.1f}' y='{y:.1f}' width='{box_w}' height='{box_h}' "
+            f"fill='var(--card)' stroke='{col}' stroke-width='{sw}'/>"
+            f"<rect x='{x + 3.5:.1f}' y='{y + 3.5:.1f}' width='{box_w - 7.0:.1f}' height='{box_h - 7.0:.1f}' "
+            f"fill='none' stroke='var(--line)' stroke-width='1'/>"
+            f"<text x='{x + 9:.1f}' y='{y + 17:.1f}' font-size='10.6' fill='{col}' "
+            f"font-weight='700'>{html.escape(art_short)}</text>"
+            f"<text x='{x + 9:.1f}' y='{y + 32:.1f}' font-size='9.3' fill='{col}'>"
+            f"artefact &middot; {html.escape(_trunc_svg(cav_tag, max_lbl_chars - 6))}</text>"
+            f"<text x='{x + 9:.1f}' y='{y + 46:.1f}' font-size='9.2' fill='var(--mut)'>"
+            f"{html.escape(targets_lbl)}</text>"
+            f"<title>Artefact {html.escape(art_id)} [{html.escape(cav_tag)}] ({html.escape(targets_lbl)})</title></g>"
+        )
+
+    # 5. Optional compact band for isolated declared nodes
+    if isolated_nids:
+        band_y = dag_h + 6.0
+        svg.append(
+            f"<line x1='24' y1='{band_y:.1f}' x2='1136' y2='{band_y:.1f}' stroke='var(--line)' stroke-width='1'/>"
+            f"<text x='24' y='{band_y + 18:.1f}' font-size='10' fill='var(--mut)' font-weight='700'>"
+            f"UNLINKED DECLARED NODES ({len(isolated_nids)}):</text>"
+        )
+        iso_w = 266.0
+        iso_h = 36.0
+        iso_gap = (svg_w - 48.0 - iso_cols * iso_w) / max(1, iso_cols - 1)
+        for idx, nid in enumerate(isolated_nids):
+            r_i, c_i = divmod(idx, iso_cols)
+            ix = 24.0 + c_i * (iso_w + iso_gap)
+            iy = band_y + 26.0 + r_i * 44.0
+            ninfo = node_map[nid]
+            svg.append(
+                f"<g class='belief-node' data-nid='{html.escape(nid)}' "
+                f"data-kind='{html.escape(ninfo['kind'])}' data-status='by_construction' "
+                f"data-label='{html.escape(ninfo['label'])}' tabindex='0' role='button'>"
+                f"<rect x='{ix:.1f}' y='{iy:.1f}' width='{iso_w:.1f}' height='{iso_h:.1f}' "
+                "fill='var(--card)' stroke='var(--line)' stroke-width='1'/>"
+                f"<text x='{ix + 7:.1f}' y='{iy + 15:.1f}' font-size='10' fill='var(--fg)' font-weight='700'>"
+                f"{html.escape(_trunc_svg(nid, 30))}</text>"
+                f"<text x='{ix + 7:.1f}' y='{iy + 28:.1f}' font-size='9' fill='var(--mut)'>"
+                f"{html.escape(ninfo['kind'])}: {html.escape(_trunc_svg(ninfo['label'], 30))}</text>"
+                f"<title>{html.escape(nid)} ({html.escape(ninfo['kind'])}): {html.escape(ninfo['label'])}</title></g>"
+            )
+
+    svg.append("</svg>")
+
+    st_counts: dict[str, int] = {}
+    for e in edges:
+        st_counts[e["status"]] = st_counts.get(e["status"], 0) + 1
+
+    filter_btns = [
+        f"<button type='button' class='belief-tab' aria-selected='true' data-bst='all'>All ({len(edges)})</button>",
+        f"<button type='button' class='belief-tab' aria-selected='false' data-bst='measured'>Measured ({st_counts.get('measured', 0) + st_counts.get('published', 0)})</button>",
+        f"<button type='button' class='belief-tab' aria-selected='false' data-bst='falsified'>Falsified ({st_counts.get('falsified', 0)})</button>",
+        f"<button type='button' class='belief-tab' aria-selected='false' data-bst='assumed'>Assumed / Contested ({st_counts.get('assumed', 0) + st_counts.get('contested', 0)})</button>",
+        f"<button type='button' class='belief-tab' aria-selected='false' data-bst='untested'>Untested ({st_counts.get('untested', 0)})</button>",
+    ]
+
+    return (
+        "<div id='belief-graph-panel'>"
+        "<div class='sub'><strong>Directed Belief &amp; Caveat Propagation Graph</strong> "
+        "(click any node, artefact, or directed edge to inspect provenance and jump to its adjudicated claim card)</div>"
+        "<div class='belief-filter' id='belief-filter-bar'>" + "".join(filter_btns) + "</div>"
+        "<div class='belief-svg-wrap'>" + "".join(svg) + "</div>"
+        "<div class='belief-inspector' id='belief-inspector'>"
+        "Click any node, delivered artefact, or directed edge above to inspect belief triples, propagated caveats, and linked claim verdicts."
+        "</div>"
+        "</div>"
+    )
+
+
 def _render_belief_section(belief: dict[str, Any], claim_anchors: dict[str, str]) -> str:
     nodes = belief.get("nodes") or []
     bclaims = belief.get("claims") or []
@@ -988,6 +1507,8 @@ def _render_belief_section(belief: dict[str, Any], claim_anchors: dict[str, str]
         anc = claim_anchors.get(ref_key)
         return f"<a href='#{html.escape(anc)}'>{html.escape(ref_key)}</a>" if anc else html.escape(ref_key)
 
+    svg_graph_html = _render_belief_graph_svg(belief, claim_anchors, caveat_rows)
+
     cav_html = ""
     if caveat_rows:
         rows_str = "".join(
@@ -1014,7 +1535,7 @@ def _render_belief_section(belief: dict[str, Any], claim_anchors: dict[str, str]
             if not isinstance(bc, dict):
                 continue
             st = str(bc.get("status", "-"))
-            bcls = "v-agrees" if st == "measured" else ("v-refuted" if st == "falsified" else "v-unverifiable")
+            bcls = "v-agrees" if st in ("measured", "published") else ("v-refuted" if st == "falsified" else "v-unverifiable")
             triple = f"{bc.get('subject', '?')} --{bc.get('predicate', '?')}--> {bc.get('object', '?')}"
             ref = str(bc.get("recomputed_from") or bc.get("tested_by") or "")
             ev = str(bc.get("evidence") or bc.get("note") or "-")
@@ -1035,7 +1556,7 @@ def _render_belief_section(belief: dict[str, Any], claim_anchors: dict[str, str]
 
     full_json = html.escape(json.dumps(belief, indent=2))
     return (
-        "<h2 id='sec-belief'>Belief Propagation (results/belief.json)</h2>"
+        "<h2 id='sec-belief'>Belief Propagation Graph (results/belief.json)</h2>"
         "<section class='card'>"
         "<div class='meta'>"
         f"<span>NODES: {len(nodes)}</span>"
@@ -1043,6 +1564,7 @@ def _render_belief_section(belief: dict[str, Any], claim_anchors: dict[str, str]
         f"<span>CAVEATS: {len(caveat_rows)}</span>"
         f"<span>OPEN ASSUMPTIONS: {len(open_qs)}</span>"
         "</div>"
+        + svg_graph_html
         + cav_html
         + rel_html
         + "<details style='margin-top:8px'><summary style='cursor:pointer;color:var(--mut)'>"
@@ -1125,11 +1647,719 @@ def _figure_img_html(
     return f"<div class='figbox'><img src='{_inline_png(png_path)}' alt='{alt}'></div>"
 
 
+_NO_STAGE_ETA = "no ETA: no finished task to measure"
+
+
+def _fmt_hms(seconds: float | None) -> str:
+    if seconds is None or not math.isfinite(seconds):
+        return "-"
+    total_s = max(0, int(round(seconds)))
+    days, rem = divmod(total_s, 86400)
+    hrs, rem = divmod(rem, 3600)
+    mins, secs = divmod(rem, 60)
+    return (f"{days}d " if days else "") + f"{hrs}:{mins:02d}:{secs:02d}"
+
+
+def _fmt_local_stamp(epoch: float | None) -> str:
+    if epoch is None or not math.isfinite(epoch):
+        return ""
+    return datetime.fromtimestamp(epoch).strftime("%Y-%m-%d %H:%M")
+
+
+def _fmt_local_clock(epoch: float | None) -> str:
+    if epoch is None or not math.isfinite(epoch):
+        return ""
+    return datetime.fromtimestamp(epoch).strftime("%H:%M")
+
+
+def _parse_iso_epoch(raw: Any) -> float | None:
+    if raw is None:
+        return None
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        f = float(raw)
+        return f if math.isfinite(f) else None
+    text = str(raw).strip()
+    if not text:
+        return None
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.timestamp()
+
+
+def _makespan_seconds(running_rem: list[float], queued_durations: list[float], slots: int) -> float:
+    n_slots = max(int(slots or 0), len(running_rem), 1)
+    workers = [max(0.0, float(r)) for r in running_rem] + [0.0] * (n_slots - len(running_rem))
+    heapq.heapify(workers)
+    for dur in queued_durations:
+        earliest = heapq.heappop(workers)
+        heapq.heappush(workers, earliest + max(0.0, float(dur)))
+    return max(workers) if workers else 0.0
+
+
+def _resolve_glob(base: Path, pattern: str) -> list[Path]:
+    pat = pattern if os.path.isabs(pattern) else str(base / pattern)
+    return [Path(p) for p in sorted(glob.glob(pat))]
+
+
+def _extract_receipt_seconds(doc: dict[str, Any]) -> float | None:
+    for key in ("wall_seconds", "elapsed_seconds", "elapsed_s", "seconds", "runtime_seconds"):
+        val = _finite_float(doc.get(key))
+        if val is not None and val > 0:
+            return val
+    calls = doc.get("calls")
+    if isinstance(calls, list):
+        secs = [_finite_float(c.get("seconds")) for c in calls if isinstance(c, dict)]
+        valid = [x for x in secs if x is not None and x > 0]
+        if valid:
+            return float(sum(valid))
+    return None
+
+
+def _count_csv_data_rows(csv_path: Path) -> int:
+    try:
+        with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
+            reader = csv.reader(fh)
+            header = next(reader, None)
+            if header is None:
+                return 0
+            return sum(1 for row in reader if row)
+    except OSError:
+        return 0
+
+
+def _state_tag_html(state: str) -> str:
+    norm = str(state or "not started").strip().lower()
+    cls_map = {
+        "done": "st-done",
+        "running": "st-running",
+        "queued": "st-queued",
+        "not started": "st-not-started",
+        "stopped": "st-stopped",
+        "stale": "st-stale",
+    }
+    cls = cls_map.get(norm, "st-not-started")
+    return f"<span class='st-tag {cls}'>{html.escape(norm.upper())}</span>"
+
+
+def _pbar_html(pct: float, label: str) -> str:
+    clamped = max(0.0, min(100.0, float(pct)))
+    return (
+        f"<span class='pbar' role='img' aria-label='{html.escape(label)}'>"
+        f"<i style='width:{clamped:.1f}%'></i></span>"
+    )
+
+
+def _locate_stages_source(root: Path, stages_path: Path | None = None) -> Path | None:
+    if stages_path is not None:
+        cand = Path(stages_path).resolve()
+        return cand if cand.is_file() else None
+    for rel in ("results/campaign_status.json", "stages.toml"):
+        cand = root / rel
+        if cand.is_file():
+            return cand
+    return None
+
+
+def _evaluate_toml_stages(root: Path, toml_path: Path, *, now: float | None = None) -> dict[str, Any]:
+    now_ts = time.time() if now is None else float(now)
+    cfg = tomllib.loads(toml_path.read_text(encoding="utf-8"))
+    raw_camp = cfg.get("campaign")
+    camp: dict[str, Any] = raw_camp if isinstance(raw_camp, dict) else {}
+    raw_stages = cfg.get("stages") or cfg.get("stage") or []
+    records: list[dict[str, Any]] = []
+
+    for idx, st in enumerate(raw_stages, start=1):
+        if not isinstance(st, dict):
+            continue
+        sid = str(st.get("id") or f"stage_{idx:02d}")
+        label = str(st.get("label") or sid)
+        purpose = str(st.get("purpose") or st.get("description") or "")
+        when_start = str(st.get("when_start") or st.get("starts_when") or "")
+        planned_budget = str(st.get("planned_budget") or "")
+        unit = str(st.get("unit") or "tasks")
+        slots = max(1, int(st.get("concurrency") or 1))
+
+        outputs = [str(p) for p in (st.get("outputs") or [])]
+        matched_outputs: list[Path] = []
+        all_outputs_present = bool(outputs)
+        for pat in outputs:
+            hits = _resolve_glob(root, pat)
+            if hits:
+                matched_outputs.extend(hits)
+            else:
+                all_outputs_present = False
+
+        receipt_Durs: list[float] = []
+        receipt_mtimes: list[float] = []
+        receipt_glob = str(st.get("task_receipts_glob") or "")
+        if receipt_glob:
+            for rpath in _resolve_glob(root, receipt_glob):
+                try:
+                    receipt_mtimes.append(rpath.stat().st_mtime)
+                    rdoc = json.loads(rpath.read_text(encoding="utf-8"))
+                    dur = _extract_receipt_seconds(rdoc) if isinstance(rdoc, dict) else None
+                    if dur is not None:
+                        receipt_Durs.append(dur)
+                except (OSError, json.JSONDecodeError):
+                    continue
+
+        done_glob = str(st.get("done_glob") or "")
+        done_files = _resolve_glob(root, done_glob) if done_glob else []
+
+        total_tasks = int(st.get("total_tasks") or 0)
+        tasks_file_raw = str(st.get("tasks_file") or "")
+        if tasks_file_raw:
+            tf = Path(tasks_file_raw) if os.path.isabs(tasks_file_raw) else (root / tasks_file_raw)
+            if tf.is_file():
+                lines = [ln.strip() for ln in tf.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]
+                has_hdr = bool(st.get("tasks_file_header", False))
+                total_tasks = max(0, len(lines) - (1 if has_hdr and lines else 0))
+        if total_tasks <= 0:
+            total_tasks = max(len(outputs), 1)
+
+        if done_glob:
+            done_tasks = min(len(done_files), total_tasks)
+        elif receipt_glob and receipt_mtimes:
+            done_tasks = min(len(receipt_mtimes), total_tasks)
+        elif outputs:
+            done_tasks = total_tasks if all_outputs_present else min(
+                sum(1 for pat in outputs if _resolve_glob(root, pat)), total_tasks
+            )
+        else:
+            done_tasks = 0
+
+        running_glob = str(st.get("running_glob") or "")
+        running_files = _resolve_glob(root, running_glob) if running_glob else []
+        n_running = len(running_files)
+        queued_flag = bool(st.get("queued_file")) and any(
+            _resolve_glob(root, str(st.get("queued_file")))
+        )
+
+        receipt_epoch: float | None = None
+        if st.get("receipt"):
+            rp = Path(str(st["receipt"])) if os.path.isabs(str(st["receipt"])) else (root / str(st["receipt"]))
+            if rp.is_file():
+                try:
+                    rdoc2 = json.loads(rp.read_text(encoding="utf-8"))
+                    if isinstance(rdoc2, dict):
+                        receipt_epoch = _parse_iso_epoch(rdoc2.get("written_utc") or rdoc2.get("start_utc"))
+                    if receipt_epoch is None:
+                        receipt_epoch = rp.stat().st_mtime
+                except (OSError, json.JSONDecodeError):
+                    pass
+
+        all_times = [
+            t
+            for t in (
+                [receipt_epoch]
+                + receipt_mtimes
+                + [p.stat().st_mtime for p in matched_outputs if p.exists()]
+                + [p.stat().st_mtime for p in done_files if p.exists()]
+                + [p.stat().st_mtime for p in running_files if p.exists()]
+            )
+            if t is not None
+        ]
+        start_epoch = min(all_times) if all_times else None
+        end_epoch = max(all_times) if all_times else None
+
+        if (all_outputs_present and done_tasks >= total_tasks) or (done_tasks >= total_tasks > 0 and (done_glob or receipt_glob)):
+            state = "done"
+            done_tasks = total_tasks
+        elif n_running > 0:
+            state = "running"
+        elif queued_flag:
+            state = "queued"
+        elif done_tasks > 0:
+            state = "stopped"
+        else:
+            state = "not started"
+
+        pct = 100.0 if state == "done" else (100.0 * done_tasks / total_tasks if total_tasks > 0 else 0.0)
+        rem_total = max(0, total_tasks - done_tasks)
+        eta_info: dict[str, Any] | None = None
+        if state in ("running", "queued") and rem_total > 0:
+            if receipt_Durs:
+                mean_s = sum(receipt_Durs) / len(receipt_Durs)
+                min_s = min(receipt_Durs)
+                max_s = max(receipt_Durs)
+                act_run = min(max(n_running, 1 if state == "running" else 0), rem_total)
+                act_q = max(0, rem_total - act_run)
+                rem_s = _makespan_seconds([mean_s] * act_run, [mean_s] * act_q, slots)
+                low_s = _makespan_seconds([min_s] * act_run, [min_s] * act_q, slots)
+                high_s = _makespan_seconds([max_s] * act_run, [max_s] * act_q, slots)
+                eta_info = {
+                    "eta_epoch": now_ts + rem_s,
+                    "low_epoch": now_ts + low_s,
+                    "high_epoch": now_ts + high_s,
+                    "seconds": rem_s,
+                    "basis": (
+                        f"Measured {mean_s:.1f} s/task over {len(receipt_Durs)} finished {unit} "
+                        f"(range {min_s:.1f} to {max_s:.1f} s) across {slots} slot(s)."
+                    ),
+                }
+            else:
+                eta_info = {"eta_epoch": None, "reason": _NO_STAGE_ETA, "basis": _NO_STAGE_ETA}
+
+        sources = [s for s in ([receipt_glob, done_glob, tasks_file_raw] + outputs) if s]
+        records.append({
+            "id": sid,
+            "label": label,
+            "group": str(st.get("group") or ""),
+            "state": state,
+            "pct": pct,
+            "done": done_tasks,
+            "total": total_tasks,
+            "unit": unit,
+            "start_text": _fmt_local_stamp(start_epoch) if start_epoch is not None else "",
+            "when_start": when_start,
+            "end_text": _fmt_local_stamp(end_epoch) if (state == "done" and end_epoch is not None) else "",
+            "eta": eta_info,
+            "planned_budget": planned_budget,
+            "purpose": purpose,
+            "experiment": str(st.get("experiment") or ""),
+            "results_csv": str(st.get("results_csv") or ""),
+            "sources": sources,
+        })
+
+    return {
+        "title": str(camp.get("title") or camp.get("name") or root.name),
+        "summary": str(camp.get("summary") or ""),
+        "source_path": str(toml_path),
+        "stages": records,
+    }
+
+
+def _normalize_status_json_stages(root: Path, json_path: Path) -> dict[str, Any]:
+    doc = json.loads(json_path.read_text(encoding="utf-8"))
+    records: list[dict[str, Any]] = []
+    for idx, st in enumerate(doc.get("timeline") or [], start=1):
+        if not isinstance(st, dict):
+            continue
+        state = str(st.get("state") or "not started")
+        raw_prog = st.get("progress")
+        prog: dict[str, Any] = raw_prog if isinstance(raw_prog, dict) else {}
+        done_raw = prog.get("done")
+        tot_raw = prog.get("total")
+        if isinstance(done_raw, (int, float)) and isinstance(tot_raw, (int, float)) and tot_raw > 0:
+            done_n = int(done_raw)
+            tot_n = int(tot_raw)
+            pct = 100.0 if state == "done" else max(0.0, min(100.0, 100.0 * float(done_n) / float(tot_n)))
+        else:
+            done_n = 1 if state == "done" else 0
+            tot_n = 1
+            pct = 100.0 if state == "done" else 0.0
+        records.append({
+            "id": str(st.get("id") or f"stage_{idx:02d}"),
+            "label": str(st.get("label") or f"Stage {idx}"),
+            "group": str(st.get("group") or ""),
+            "state": state,
+            "pct": pct,
+            "done": done_n,
+            "total": tot_n,
+            "unit": str(prog.get("unit") or "tasks"),
+            "start_text": str(st.get("start_text") or ""),
+            "when_start": str(st.get("when_start") or st.get("blocked_on") or ""),
+            "end_text": str(st.get("end_text") or ""),
+            "eta": st.get("eta") if isinstance(st.get("eta"), dict) else None,
+            "planned_budget": str(st.get("planned_budget") or ""),
+            "purpose": str(st.get("purpose") or st.get("detail") or ""),
+            "experiment": str(st.get("experiment") or ""),
+            "results_csv": str(st.get("results_csv") or ""),
+            "sources": [str(x) for x in (st.get("sources") or [])],
+        })
+    return {
+        "title": str(doc.get("title") or root.name),
+        "summary": str(doc.get("summary") or ""),
+        "source_path": str(json_path),
+        "stages": records,
+    }
+
+
+def load_stage_progress(
+    root: Path,
+    *,
+    stages_path: Path | None = None,
+    now: float | None = None,
+) -> dict[str, Any] | None:
+    src = _locate_stages_source(root, stages_path)
+    if src is None:
+        return None
+    if src.suffix.lower() == ".json":
+        return _normalize_status_json_stages(root, src)
+    return _evaluate_toml_stages(root, src, now=now)
+
+
+def _render_stage_eta_html(st: dict[str, Any]) -> str:
+    state = str(st.get("state") or "not started")
+    if state == "done":
+        end_t = str(st.get("end_text") or "")
+        return f"<span>{html.escape(end_t)} (finished)</span>" if end_t else "<span>finished</span>"
+    eta = st.get("eta")
+    budget = str(st.get("planned_budget") or "")
+    budget_note = f"<div class='sub' style='margin:2px 0 0'>planned budget: {html.escape(budget)}</div>" if budget else ""
+    if isinstance(eta, dict):
+        eta_ep = _finite_float(eta.get("eta_epoch"))
+        if eta_ep is not None:
+            eta_txt = str(eta.get("eta_text") or _fmt_local_stamp(eta_ep))
+            low_ep = _finite_float(eta.get("low_epoch"))
+            high_ep = _finite_float(eta.get("high_epoch"))
+            rem_s = _finite_float(eta.get("seconds"))
+            rng = (
+                f" (range {_fmt_local_clock(low_ep)} to {_fmt_local_clock(high_ep)}, in {_fmt_hms(rem_s)})"
+                if (low_ep is not None and high_ep is not None)
+                else (f" (in {_fmt_hms(rem_s)})" if rem_s is not None else "")
+            )
+            basis = str(eta.get("basis") or "")
+            basis_div = f"<div class='sub' style='margin:2px 0 0'>{html.escape(basis)}</div>" if basis else ""
+            return f"<strong>ETA {html.escape(eta_txt)}</strong>{html.escape(rng)}{basis_div}"
+        reason = str(eta.get("reason") or _NO_STAGE_ETA)
+        return f"<span style='color:var(--warn)'>{html.escape(reason)}</span>{budget_note}"
+    if state in ("running", "queued"):
+        return f"<span style='color:var(--warn)'>{html.escape(_NO_STAGE_ETA)}</span>{budget_note}"
+    return f"<span class='sub'>{html.escape(_NO_STAGE_ETA)}</span>{budget_note}"
+
+
+def _render_stage_progress_section(stage_doc: dict[str, Any] | None) -> str:
+    if not stage_doc or not stage_doc.get("stages"):
+        return ""
+    stages: list[dict[str, Any]] = stage_doc["stages"]
+    n_stages = len(stages)
+    n_done_stages = sum(1 for s in stages if s.get("state") == "done")
+    n_run_stages = sum(1 for s in stages if s.get("state") == "running")
+    n_queued_stages = sum(1 for s in stages if s.get("state") == "queued")
+    tot_units = sum(max(1, int(s.get("total") or 1)) for s in stages)
+    done_units = sum(min(int(s.get("done") or 0), max(1, int(s.get("total") or 1))) for s in stages)
+    overall_pct = 100.0 * float(done_units) / float(tot_units) if tot_units > 0 else 0.0
+
+    # Overall ETA is reported ONLY if every unfinished stage already carries a measured eta_epoch.
+    unfinished = [s for s in stages if s.get("state") != "done"]
+    if not unfinished:
+        overall_eta_str = "ALL STAGES FINISHED"
+    elif all(isinstance(s.get("eta"), dict) and _finite_float(s["eta"].get("eta_epoch")) is not None for s in unfinished):
+        latest_ep = max(float(s["eta"]["eta_epoch"]) for s in unfinished)
+        overall_eta_str = f"OVERALL ETA {_fmt_local_stamp(latest_ep)}"
+    else:
+        overall_eta_str = "no overall ETA: waiting for finished tasks in unstarted stages"
+
+    rail_cards: list[str] = []
+    table_rows: list[str] = []
+    for idx, s in enumerate(stages, start=1):
+        sid = str(s.get("id") or f"s{idx}")
+        label = str(s.get("label") or sid)
+        state = str(s.get("state") or "not started")
+        pct = float(s.get("pct") or 0.0)
+        done_n = int(s.get("done") or 0)
+        tot_n = int(s.get("total") or 1)
+        unit = str(s.get("unit") or "tasks")
+        start_txt = str(s.get("start_text") or "")
+        when_start = str(s.get("when_start") or "")
+        start_cell = (
+            html.escape(start_txt)
+            if start_txt
+            else (f"<span class='sub'>Starts: {html.escape(when_start)}</span>" if when_start else "<span class='sub'>not started</span>")
+        )
+        step_cls = "stage-step stage-step-running" if state == "running" else "stage-step"
+        short_eta = (
+            "finished"
+            if state == "done"
+            else (
+                f"ETA {s['eta'].get('eta_text') or _fmt_local_stamp(_finite_float(s['eta'].get('eta_epoch')))}"
+                if (isinstance(s.get("eta"), dict) and _finite_float(s["eta"].get("eta_epoch")) is not None)
+                else (f"Starts: {when_start}" if when_start else _NO_STAGE_ETA)
+            )
+        )
+        rail_cards.append(
+            f"<a href='#stage-row-{html.escape(sid)}' class='{step_cls}' style='color:inherit;text-decoration:none'>"
+            "<div class='stage-step-head'>"
+            f"<span>[{idx:02d}] {html.escape(label)}</span>"
+            f"{_state_tag_html(state)}"
+            "</div>"
+            f"{_pbar_html(pct, f'{pct:.1f}%')}"
+            f"<div class='sub' style='margin:2px 0 0'>{pct:.1f}% ({done_n}/{tot_n} {html.escape(unit)})</div>"
+            f"<div class='sub' style='margin:0;font-size:11.5px'>{html.escape(short_eta)}</div>"
+            "</a>"
+        )
+
+        purpose = str(s.get("purpose") or "")
+        srcs = ", ".join(str(x) for x in (s.get("sources") or []))
+        detail_html = html.escape(purpose)
+        if srcs:
+            detail_html += f"<div class='sub' style='margin:2px 0 0;font-size:11px;word-break:break-all'>files: {html.escape(srcs)}</div>"
+        table_rows.append(
+            f"<tr id='stage-row-{html.escape(sid)}'>"
+            f"<td><strong>[{idx:02d}] {html.escape(label)}</strong></td>"
+            f"<td>{_state_tag_html(state)}</td>"
+            f"<td><strong>{pct:.1f}%</strong> ({done_n} of {tot_n} {html.escape(unit)}){_pbar_html(pct, label)}</td>"
+            f"<td>{start_cell}</td>"
+            f"<td>{_render_stage_eta_html(s)}</td>"
+            f"<td>{detail_html}</td>"
+            "</tr>"
+        )
+
+    summary_txt = str(stage_doc.get("summary") or "")
+    summary_div = f"<div class='sub' style='margin-bottom:8px'>{html.escape(summary_txt)}</div>" if summary_txt else ""
+    return (
+        "<h2 id='sec-stages'>Campaign Stage Progress &amp; Live ETAs</h2>"
+        "<section class='card' id='panel-stages'>"
+        "<div class='stage-hero'>"
+        f"<div class='stage-pct-big'>{overall_pct:.1f}% COMPLETE</div>"
+        "<div class='sub'>"
+        f"<strong>{n_done_stages} of {n_stages} stages done</strong> &middot; "
+        f"{done_units} of {tot_units} stage units finished &middot; "
+        f"{n_run_stages} running &middot; {n_queued_stages} queued &middot; "
+        f"{html.escape(overall_eta_str)}"
+        "</div></div>"
+        f"{summary_div}"
+        "<div class='stage-bar-outer' role='progressbar' "
+        f"aria-valuenow='{overall_pct:.1f}' aria-valuemin='0' aria-valuemax='100'>"
+        f"<i class='stage-bar-inner' style='width:{max(0.0, min(100.0, overall_pct)):.1f}%'></i></div>"
+        "<div class='stage-rail'>" + "".join(rail_cards) + "</div>"
+        "<div class='table-wrap'><table><thead><tr>"
+        "<th>Stage</th><th>State</th><th>% Completion</th><th>Started / When Starts</th>"
+        "<th>Finished / Live ETA</th><th>Purpose &amp; Watched Files</th>"
+        "</tr></thead><tbody>" + "".join(table_rows) + "</tbody></table></div>"
+        f"<div class='sub' style='margin:4px 0 0;font-size:11.5px'>Stage manifest: {html.escape(str(stage_doc.get('source_path', '')))}</div>"
+        "</section>"
+    )
+
+
+def _discover_sim_figures(root: Path, stage_doc: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Find non-claim simulation PNGs + .commentary.md descriptions in `root` and linked stage experiments."""
+    exp_roots: list[tuple[str, Path]] = [(root.name, root)]
+    seen_dirs = {root.resolve()}
+    if stage_doc:
+        for s in stage_doc.get("stages") or []:
+            exp_raw = str(s.get("experiment") or "").strip()
+            if not exp_raw:
+                continue
+            ep = (Path(exp_raw) if os.path.isabs(exp_raw) else (root / exp_raw)).resolve()
+            if ep.is_dir() and ep not in seen_dirs:
+                seen_dirs.add(ep)
+                exp_roots.append((ep.name, ep))
+
+    items: list[dict[str, Any]] = []
+    for exp_name, eroot in exp_roots:
+        fdir = eroot / "figures"
+        if not fdir.is_dir():
+            continue
+        claims_dir = (fdir / "claims").resolve()
+        for png in sorted(fdir.rglob("*.png")):
+            rpng = png.resolve()
+            if claims_dir in rpng.parents:
+                continue
+            md = png.with_suffix(".commentary.md")
+            desc = ""
+            if md.is_file():
+                raw_md = md.read_text(encoding="utf-8", errors="replace").strip()
+                desc = re.sub(r"^\s*#[^\n]*\n+", "", raw_md).strip()
+            try:
+                mtime = rpng.stat().st_mtime
+                mtime_ns = rpng.stat().st_mtime_ns
+            except OSError:
+                continue
+            items.append({
+                "exp": exp_name,
+                "name": str(png.relative_to(fdir)),
+                "png_path": rpng,
+                "commentary_path": str(md) if md.is_file() else "",
+                "description": desc,
+                "mtime": mtime,
+                "mtime_ns": mtime_ns,
+            })
+    items.sort(key=lambda x: (-float(x["mtime"]), str(x["exp"]), str(x["name"])))
+    return items
+
+
+#: Automatic recency retention window for latest results (6 hours = 21,600 seconds).
+_LATEST_WINDOW_HOURS = 6
+_LATEST_WINDOW_S = _LATEST_WINDOW_HOURS * 3600
+
+
+def _fmt_age_short(seconds: float) -> str:
+    mins = int(max(0.0, seconds) // 60)
+    return f"{mins // 60}h {mins % 60}m" if mins >= 60 else f"{mins}m"
+
+
+def _render_sim_results_section(
+    root: Path,
+    stage_doc: dict[str, Any] | None,
+    *,
+    inline_figures: bool,
+    active_exp: str = "",
+    now: float | None = None,
+) -> str:
+    now_ts = time.time() if now is None else float(now)
+    cutoff_ts = now_ts - float(_LATEST_WINDOW_S)
+    sim_figs = _discover_sim_figures(root, stage_doc)
+    stage_rows_raw: list[tuple[float, str, dict[str, Any]]] = []
+    latest_items: list[tuple[float, str]] = []
+
+    if stage_doc:
+        seen_exps: set[Path] = set()
+        for s in stage_doc.get("stages") or []:
+            exp_raw = str(s.get("experiment") or "").strip()
+            csv_raw = str(s.get("results_csv") or "").strip()
+            if not exp_raw and not csv_raw:
+                continue
+            ep = (Path(exp_raw) if os.path.isabs(exp_raw) else (root / exp_raw)).resolve() if exp_raw else root
+            if exp_raw and ep in seen_exps:
+                continue
+            if exp_raw:
+                seen_exps.add(ep)
+            cjson = ep / "results" / "claims.json"
+            ctoml = ep / "context.toml"
+            n_decl = 0
+            if ctoml.is_file():
+                try:
+                    n_decl = len(tomllib.loads(ctoml.read_text(encoding="utf-8")).get("relationships") or [])
+                except (OSError, tomllib.TOMLDecodeError):
+                    n_decl = 0
+            ag = rf = uv = adj = 0
+            c_mtime = 0.0
+            if cjson.is_file():
+                try:
+                    c_mtime = float(cjson.stat().st_mtime)
+                    cdoc = json.loads(cjson.read_text(encoding="utf-8"))
+                    vd = cdoc.get("verdicts") or {}
+                    ag = int(vd.get("agrees") or 0)
+                    rf = int(vd.get("refuted") or 0)
+                    uv = int(vd.get("unverifiable") or 0)
+                    adj = len(cdoc.get("relationships") or [])
+                except (OSError, json.JSONDecodeError):
+                    pass
+            csv_note = "-"
+            if csv_raw:
+                cp = Path(csv_raw) if os.path.isabs(csv_raw) else (root / csv_raw)
+                if cp.is_file():
+                    csv_note = f"{_count_csv_data_rows(cp):,} rows ({cp.name})"
+                    try:
+                        c_mtime = max(c_mtime, float(cp.stat().st_mtime))
+                    except OSError:
+                        pass
+                else:
+                    csv_note = f"pending ({cp.name})"
+            exp_label = ep.name if exp_raw else str(s.get("id", ""))
+            rec_tag = ""
+            if c_mtime >= cutoff_ts:
+                rem_s = (c_mtime + _LATEST_WINDOW_S) - now_ts
+                exp_sec = int(c_mtime + _LATEST_WINDOW_S)
+                rec_tag = f" <span class='st-tag' data-expires='{exp_sec}'>LATEST &lt;6H ({_fmt_age_short(rem_s)} left)</span>"
+                latest_items.append((
+                    c_mtime,
+                    f"<li data-expires='{exp_sec}'><code>{html.escape(exp_label)}</code> "
+                    f"({html.escape(str(s.get('label', '')))}): "
+                    f"<strong>{adj}/{n_decl}</strong> adjudicated "
+                    f"[<span class='v-agrees'>{ag}</span> / <span class='v-refuted'>{rf}</span> / <span class='v-unverifiable'>{uv}</span>], "
+                    f"{html.escape(csv_note)} &middot; updated {html.escape(_fmt_local_stamp(c_mtime))} "
+                    f"(stays in latest for {html.escape(_fmt_age_short(rem_s))})</li>",
+                ))
+            row_html = (
+                "<tr>"
+                f"<td><code>{html.escape(exp_label)}</code>{rec_tag}</td>"
+                f"<td>{html.escape(str(s.get('label', '')))}</td>"
+                f"<td>{adj} / {n_decl}</td>"
+                f"<td><span class='v-agrees'>{ag}</span> / <span class='v-refuted'>{rf}</span> / <span class='v-unverifiable'>{uv}</span></td>"
+                f"<td>{html.escape(csv_note)}</td>"
+                f"<td class='sub'>{html.escape(str(ep))}</td>"
+                "</tr>"
+            )
+            stage_rows_raw.append((c_mtime, row_html, s))
+
+    stage_rows_raw.sort(key=lambda t: -t[0])
+    stage_summaries = [r_html for _, r_html, _ in stage_rows_raw]
+
+    for idx, item in enumerate(sim_figs):
+        mt = float(item["mtime"])
+        if mt >= cutoff_ts:
+            rem_s = (mt + _LATEST_WINDOW_S) - now_ts
+            exp_sec = int(mt + _LATEST_WINDOW_S)
+            latest_items.append((
+                mt,
+                f"<li data-expires='{exp_sec}'><a href='#sim-fig-{idx}'><code>{html.escape(str(item['exp']))}/{html.escape(str(item['name']))}</code></a> "
+                f"&middot; figure drawn {html.escape(_fmt_local_stamp(mt))} "
+                f"(stays in latest for {html.escape(_fmt_age_short(rem_s))})</li>",
+            ))
+
+    if not sim_figs and not stage_summaries:
+        return ""
+
+    latest_items.sort(key=lambda t: -t[0])
+    if latest_items:
+        latest_html = (
+            "<div id='latest-6h-panel' style='border:1px solid var(--accent);background:var(--panel);padding:10px 12px;margin-bottom:12px'>"
+            f"<div class='panel-kicker'><span>LATEST RESULTS (LAST {_LATEST_WINDOW_HOURS} HOURS, ORDERED BY RECENCY)</span>"
+            f"<span id='latest-6h-count'>{len(latest_items)} active item(s) &middot; auto-expire after {_LATEST_WINDOW_HOURS}h</span></div>"
+            "<ul id='latest-6h-list' style='margin:8px 0 0 18px;padding:0;font-size:12.5px'>"
+            + "".join(li for _, li in latest_items)
+            + "</ul></div>"
+        )
+    else:
+        latest_html = (
+            "<div id='latest-6h-panel' style='border:1px solid var(--line);background:var(--panel);padding:8px 12px;margin-bottom:12px'>"
+            f"<div class='sub' style='margin:0'>No new stage results or figures in the last {_LATEST_WINDOW_HOURS} hours. "
+            f"New outputs appear here automatically sorted by recency and remain for {_LATEST_WINDOW_HOURS} hours.</div></div>"
+        )
+
+    tbl_html = ""
+    if stage_summaries:
+        tbl_html = (
+            "<div class='table-wrap'><table><thead><tr>"
+            "<th>Experiment</th><th>Stage</th><th>Adjudicated / Declared</th>"
+            "<th>Agrees / Refuted / Unverifiable</th><th>Simulation Table</th><th>Directory</th>"
+            "</tr></thead><tbody>" + "".join(stage_summaries) + "</tbody></table></div>"
+        )
+
+    fig_cards: list[str] = []
+    for idx, item in enumerate(sim_figs):
+        png_p: Path = item["png_path"]
+        alt = html.escape(f"{item['exp']}/{item['name']}")
+        if inline_figures:
+            img_src = _inline_png(png_p)
+        else:
+            exp_q = f"&exp={urllib.parse.quote(active_exp)}" if active_exp else ""
+            img_src = f"/figures/sim/{idx}.png?v={item['mtime_ns']}{exp_q}"
+        desc = str(item["description"] or "No companion .commentary.md description written yet.")
+        mt = float(item["mtime"])
+        in_6h = mt >= cutoff_ts
+        exp_attr = f" data-expires='{int(mt + _LATEST_WINDOW_S)}'" if in_6h else ""
+        rec_badge = (
+            f" &middot; <span class='st-tag'{exp_attr}>LATEST &lt;6H</span>"
+            if in_6h
+            else ""
+        )
+        fig_cards.append(
+            f"<div class='sim-card' id='sim-fig-{idx}'>"
+            "<div class='panel-kicker'>"
+            f"<span>{html.escape(str(item['exp']))}{rec_badge}</span>"
+            f"<span>{html.escape(_fmt_local_stamp(mt))}</span>"
+            "</div>"
+            f"<div class='figbox'><img src='{img_src}' alt='{alt}' loading='lazy' decoding='async'></div>"
+            f"<div><strong>{html.escape(str(item['name']))}</strong></div>"
+            f"<div class='commentary'>{html.escape(desc)}</div>"
+            f"<div class='commentary-prov'>Source: {html.escape(str(png_p))}</div>"
+            "</div>"
+        )
+    grid_html = f"<div class='sim-grid'>{''.join(fig_cards)}</div>" if fig_cards else ""
+    return (
+        "<h2 id='sec-sim-results'>Simulation Figures, Results &amp; Descriptions</h2>"
+        "<section class='card'>"
+        f"{latest_html}"
+        f"{tbl_html}"
+        f"{grid_html}"
+        "</section>"
+    )
+
+
 def render(
     root: Path | str,
     *,
     inline_figures: bool = True,
     active_exp: str = "",
+    stages_path: Path | str | None = None,
 ) -> str:
     """Build the HTML dashboard string for one claimcheck directory.
 
@@ -1139,10 +2369,15 @@ def render(
     URLs for fast live refreshes.
     """
     root = Path(root).resolve()
+    sp = Path(stages_path).resolve() if stages_path is not None else None
+    stage_doc = load_stage_progress(root, stages_path=sp)
     claims_path = root / "results" / "claims.json"
-    if not claims_path.is_file():
+    if claims_path.is_file():
+        claims = json.loads(claims_path.read_text(encoding="utf-8"))
+    elif stage_doc is not None:
+        claims = {"project": stage_doc.get("title") or root.name, "verdicts": {}, "relationships": []}
+    else:
         raise FileNotFoundError(f"no verdicts file at {claims_path}; run `claimcheck.relate` first")
-    claims = json.loads(claims_path.read_text(encoding="utf-8"))
 
     fig_index: dict[str, dict[str, Any]] = {}
     idx_path = root / "figures" / "claims" / "index.json"
@@ -1158,11 +2393,13 @@ def render(
 
     proposals_path = root / "results" / "proposals.json"
     proposals_doc = json.loads(proposals_path.read_text(encoding="utf-8")) if proposals_path.is_file() else None
-    if proposals_doc is None:
+    if proposals_doc is not None:
+        proposals_list = proposals_doc.get("questions") or []
+    elif claims_path.is_file():
         from claimcheck import propose as _propose
         proposals_list = _propose.extract_questions(root)
     else:
-        proposals_list = proposals_doc.get("questions") or []
+        proposals_list = []
 
     open_only = [q for q in proposals_list if not q.get("answer")]
     n_answered = len(proposals_list) - len(open_only)
@@ -1443,6 +2680,49 @@ def render(
         "if(!res.ok||!data.ok){st.textContent='Error ('+provider+').';out.textContent=data.error||JSON.stringify(data,null,2);return;}"
         "st.textContent='Done ('+(data.by||provider)+').';out.textContent=data.reply||'';"
         "}catch(e){st.textContent='Request failed.';out.textContent=String(e);}});"
+        "(function(){const bp=document.getElementById('belief-graph-panel');if(!bp)return;"
+        "const escH=(s)=>String(s||'').replace(/[&<>\"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));"
+        "const ins=document.getElementById('belief-inspector');"
+        "const defIns=ins?ins.innerHTML:'';"
+        "const edges=Array.from(bp.querySelectorAll('.belief-edge'));"
+        "const nodes=Array.from(bp.querySelectorAll('.belief-node'));"
+        "const fbar=document.getElementById('belief-filter-bar');"
+        "const badgeCls=(st)=>st==='measured'||st==='published'?'v-agrees':(st==='falsified'?'v-refuted':'v-unverifiable');"
+        "if(fbar){fbar.querySelectorAll('button[data-bst]').forEach((btn)=>{"
+        "btn.addEventListener('click',()=>{"
+        "fbar.querySelectorAll('button[data-bst]').forEach((b)=>b.setAttribute('aria-selected',String(b===btn)));"
+        "const st=btn.dataset.bst||'all';const act=new Set();"
+        "edges.forEach((e)=>{const es=e.dataset.status||'';"
+        "const ok=(st==='all')||(st==='measured'&&(es==='measured'||es==='published'))||(st==='assumed'&&(es==='assumed'||es==='contested'))||(es===st);"
+        "e.classList.toggle('belief-dim',!ok);if(ok){act.add(e.dataset.sub);act.add(e.dataset.obj);}});"
+        "nodes.forEach((n)=>{n.classList.toggle('belief-dim',st!=='all'&&!act.has(n.dataset.nid));n.classList.remove('belief-sel');});"
+        "if(ins&&st==='all')ins.innerHTML=defIns;});});}"
+        "nodes.forEach((n)=>{n.addEventListener('click',()=>{"
+        "const nid=n.dataset.nid||'';"
+        "nodes.forEach((x)=>{x.classList.toggle('belief-sel',x===n);x.classList.remove('belief-dim');});"
+        "const inc=edges.filter((e)=>e.dataset.sub===nid||e.dataset.obj===nid);"
+        "const nbr=new Set([nid]);inc.forEach((e)=>{nbr.add(e.dataset.sub);nbr.add(e.dataset.obj);});"
+        "edges.forEach((e)=>e.classList.toggle('belief-dim',e.dataset.sub!==nid&&e.dataset.obj!==nid));"
+        "nodes.forEach((x)=>x.classList.toggle('belief-dim',inc.length>0&&!nbr.has(x.dataset.nid)));"
+        "if(ins){let h='<div><strong>'+escH(nid)+'</strong> <span class=\"sub\">('+escH(n.dataset.kind)+', '+escH(n.dataset.status)+')</span>: '+escH(n.dataset.label)+'</div>';"
+        "if(inc.length){h+='<ul style=\"margin:6px 0 0 18px;padding:0\">';"
+        "inc.forEach((e)=>{const lnk=e.dataset.anchor?' <a href=\"#'+escH(e.dataset.anchor)+'\">[jump to '+escH(e.dataset.ref)+']</a>':(e.dataset.ref?' ('+escH(e.dataset.ref)+')':'');"
+        "h+='<li><span class=\"badge '+badgeCls(e.dataset.status)+'\">'+escH(e.dataset.status)+'</span> <code>'+escH(e.dataset.sub)+' --'+escH(e.dataset.pred)+'--&gt; '+escH(e.dataset.obj)+'</code>'+lnk+(e.dataset.ev||e.dataset.note?' &middot; '+escH(e.dataset.note||e.dataset.ev):'')+'</li>';});"
+        "h+='</ul>';}ins.innerHTML=h;}});});"
+        "edges.forEach((e)=>{e.addEventListener('click',()=>{"
+        "edges.forEach((x)=>x.classList.toggle('belief-dim',x!==e));"
+        "nodes.forEach((n)=>{n.classList.remove('belief-sel');n.classList.toggle('belief-dim',n.dataset.nid!==e.dataset.sub&&n.dataset.nid!==e.dataset.obj);});"
+        "if(ins){const lnk=e.dataset.anchor?' &middot; <a href=\"#'+escH(e.dataset.anchor)+'\">Jump to adjudicated claim '+escH(e.dataset.ref)+'</a>':(e.dataset.ref?' &middot; Tested by <code>'+escH(e.dataset.ref)+'</code>':'');"
+        "ins.innerHTML='<div><span class=\"badge '+badgeCls(e.dataset.status)+'\">'+escH(e.dataset.status)+'</span> <code>'+escH(e.dataset.sub)+' --'+escH(e.dataset.pred)+'--&gt; '+escH(e.dataset.obj)+'</code>'+lnk+'</div>'"
+        "+(e.dataset.ev?'<div style=\"margin-top:4px\">'+escH(e.dataset.ev)+'</div>':'')"
+        "+(e.dataset.note?'<div class=\"sub\" style=\"margin-top:2px\">'+escH(e.dataset.note)+'</div>':'');}});});})();"
+        "(function(){function sweep6h(){const nowS=Math.floor(Date.now()/1000);"
+        "document.querySelectorAll('[data-expires]').forEach((el)=>{const ex=+(el.getAttribute('data-expires')||0);"
+        "if(ex>0&&nowS>=ex)el.style.display='none';});"
+        "const lst=document.getElementById('latest-6h-list'),cnt=document.getElementById('latest-6h-count');"
+        "if(lst&&cnt){const rem=Array.from(lst.querySelectorAll('li')).filter((x)=>x.style.display!=='none').length;"
+        "cnt.textContent=rem+' active item(s) \\u00b7 auto-expire after 6h';}}"
+        "sweep6h();setInterval(sweep6h,15000);})();"
         "</script>"
     )
 
@@ -1539,6 +2819,10 @@ def render(
         else ""
     )
 
+    stage_section = _render_stage_progress_section(stage_doc)
+    sim_results_section = _render_sim_results_section(
+        root, stage_doc, inline_figures=inline_figures, active_exp=active_exp
+    )
     tut_nav = _render_tutorial_nav(root, http_mode=not inline_figures)
 
     return (
@@ -1558,9 +2842,16 @@ def render(
         f"<span>SPEC ERRORS: {n_spec}</span>"
         f"<span>OPEN QUESTIONS: {len(open_only)}</span>"
         + (f"<span class='v-agrees'>ANSWERED: {n_answered}</span>" if n_answered > 0 else "")
+        + (
+            f"<span><a href='#sec-belief'>BELIEF GRAPH: {len(belief.get('nodes') or [])}N / {len(belief.get('claims') or [])}E</a></span>"
+            if belief is not None
+            else ""
+        )
         + f"<span>RELATE: {html.escape(str(claims.get('relate_sha256', '-')))}</span>"
         f"<span>CONTEXT: {html.escape(str(claims.get('context_sha256', '-')))}</span>"
         "</div>"
+        + stage_section
+        + sim_results_section
         + how_panel
         + brief_panel
         + mcp_banner
@@ -1573,24 +2864,209 @@ def render(
             "</tr></thead><tbody>"
             + "".join(table_rows)
             + "</tbody></table></div>"
+            if rels
+            else ""
+        )
+        + belief_section
+        + (
             "<h2>Claims: Data Figure &amp; Confidence Interval Verdict</h2>"
             + "".join(cards)
             if rels
             else ""
         )
         + proposals_section
-        + belief_section
         + graph_section
         + llm_panel
         + "</div></body></html>\n"
     )
 
 
-def build(root: Path | str, output: Path | str | None = None) -> Path:
+def build(
+    root: Path | str,
+    output: Path | str | None = None,
+    *,
+    stages_path: Path | str | None = None,
+) -> Path:
     """Atomically write the self-contained HTML dashboard and return its path."""
     root = Path(root).resolve()
     out = Path(output) if output is not None else root / "results" / "dashboard.html"
-    return atomic_write_text(out, render(root, inline_figures=True), encoding="utf-8")
+    return atomic_write_text(
+        out,
+        render(root, inline_figures=True, stages_path=stages_path),
+        encoding="utf-8",
+    )
+
+
+def discover_experiments(roots: Sequence[Path | str]) -> list[Path]:
+    """Expand one or more experiment or parent directories into sorted adjudicated directories."""
+    found: list[Path] = []
+    seen: set[Path] = set()
+    for raw in roots:
+        base = Path(raw).resolve()
+        if (base / "results" / "claims.json").is_file():
+            if base not in seen:
+                seen.add(base)
+                found.append(base)
+            continue
+        if base.is_dir():
+            for claims_file in sorted(base.rglob("results/claims.json")):
+                if ".snakemake" in claims_file.parts:
+                    continue
+                exp_dir = claims_file.parent.parent.resolve()
+                if exp_dir not in seen:
+                    seen.add(exp_dir)
+                    found.append(exp_dir)
+    return found
+
+
+def build_multi(
+    roots: Sequence[Path | str],
+    out_dir: Path | str,
+    *,
+    title: str = "Claimcheck Campaign Dashboard",
+) -> Path:
+    """Build per-experiment dashboards plus a phosphor-terminal multi-experiment index.html."""
+    exps = discover_experiments(roots)
+    if not exps:
+        raise FileNotFoundError(
+            "No adjudicated experiment directories containing results/claims.json were found."
+        )
+    site_dir = Path(out_dir).resolve()
+    site_dir.mkdir(parents=True, exist_ok=True)
+
+    used_slugs: set[str] = set()
+    exp_rows: list[str] = []
+    claim_rows: list[str] = []
+    tot_claims = tot_ok = tot_bad = tot_unv = tot_graph = tot_questions = 0
+
+    for exp_dir in exps:
+        base_slug = re.sub(r"[^A-Za-z0-9_-]+", "_", exp_dir.name).strip("_") or "experiment"
+        slug = base_slug
+        suffix = 2
+        while slug in used_slugs:
+            slug = f"{base_slug}_{suffix}"
+            suffix += 1
+        used_slugs.add(slug)
+
+        page_name = f"{slug}.html"
+        build(exp_dir, site_dir / page_name)
+
+        claims_doc = json.loads((exp_dir / "results" / "claims.json").read_text(encoding="utf-8"))
+        ctx_title = ""
+        ctx_file = exp_dir / "context.toml"
+        if ctx_file.is_file():
+            try:
+                ctx_doc = tomllib.loads(ctx_file.read_text(encoding="utf-8"))
+                ctx_title = str((ctx_doc.get("project") or {}).get("title") or "")
+            except (OSError, tomllib.TOMLDecodeError):
+                ctx_title = ""
+
+        rels = claims_doc.get("relationships") or []
+        n_ok = sum(1 for r in rels if r.get("verdict") == "agrees")
+        n_bad = sum(1 for r in rels if r.get("verdict") == "refuted")
+        n_unv = sum(1 for r in rels if r.get("verdict") == "unverifiable")
+        has_graph = (exp_dir / "results" / "graph.ttl").is_file()
+        n_open = 0
+        prop_file = exp_dir / "results" / "proposals.json"
+        if prop_file.is_file():
+            try:
+                pdoc = json.loads(prop_file.read_text(encoding="utf-8"))
+                n_open = int(pdoc.get("n_unanswered", pdoc.get("n_questions", 0)) or 0)
+            except (OSError, json.JSONDecodeError, ValueError):
+                n_open = 0
+
+        tot_claims += len(rels)
+        tot_ok += n_ok
+        tot_bad += n_bad
+        tot_unv += n_unv
+        tot_graph += int(has_graph)
+        tot_questions += n_open
+
+        proj_name = str(claims_doc.get("project") or exp_dir.name)
+        graph_badge = (
+            "<span class='badge v-agrees'>IN CORPUS</span>"
+            if has_graph
+            else "<span class='badge v-unverifiable'>NO GRAPH</span>"
+        )
+        exp_rows.append(
+            "<tr>"
+            f"<td><a href='{html.escape(page_name)}' style='color:var(--accent);font-weight:700'>"
+            f"{html.escape(proj_name)}</a>"
+            + (f"<div class='sub'>{html.escape(ctx_title)}</div>" if ctx_title else "")
+            + f"<div class='sub'><code>{html.escape(str(exp_dir))}</code></div></td>"
+            f"<td>{len(rels)}</td>"
+            f"<td><span class='badge v-agrees'>{n_ok} HOLDS</span></td>"
+            f"<td><span class='badge {'v-refuted' if n_bad else 'v-ctl'}'>{n_bad} REFUTED</span></td>"
+            f"<td><span class='badge {'v-unverifiable' if n_unv else 'v-ctl'}'>{n_unv} UNVERIFIABLE</span></td>"
+            f"<td>{graph_badge}</td>"
+            f"<td>{n_open}</td>"
+            "</tr>"
+        )
+
+        for r in rels:
+            cid = str(r.get("id") or f"{r.get('x', '?')} ~ {r.get('y', '?')}")
+            verd = str(r.get("verdict") or "unverifiable")
+            is_ctl = bool(_CONTROL_RE.search(cid))
+            bcls = "v-ctl" if is_ctl else (
+                "v-agrees" if verd == "agrees" else (
+                    "v-refuted" if verd == "refuted" else "v-unverifiable"
+                )
+            )
+            est = r.get("estimate")
+            est_s = f"{est:.4g}" if isinstance(est, int | float) and math.isfinite(est) else "null"
+            lo, hi = r.get("ci_lo"), r.get("ci_hi")
+            ci_s = (
+                f"[{lo:.4g}, {hi:.4g}]"
+                if isinstance(lo, int | float) and isinstance(hi, int | float)
+                and math.isfinite(lo) and math.isfinite(hi)
+                else "no CI"
+            )
+            anc = f"claim-{re.sub(r'[^A-Za-z0-9_-]+', '-', cid)}"
+            claim_rows.append(
+                "<tr>"
+                f"<td><a href='{html.escape(page_name)}' style='color:var(--mut)'>"
+                f"{html.escape(proj_name)}</a></td>"
+                f"<td><a href='{html.escape(page_name)}#{html.escape(anc)}' "
+                f"style='color:var(--accent)'><code>{html.escape(cid)}</code></a></td>"
+                f"<td><code>{html.escape(str(r.get('method') or ''))}</code></td>"
+                f"<td>{html.escape(est_s)} {html.escape(ci_s)}</td>"
+                f"<td><span class='badge {bcls}'>{html.escape(verd.upper())}</span></td>"
+                "</tr>"
+            )
+
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ")
+    index_html = (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        f"<title>{html.escape(title)}</title><style>{_CSS}"
+        "table{width:100%;border-collapse:collapse;font-size:13px}"
+        "th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}"
+        "th{background:var(--panel);color:var(--mut);text-transform:uppercase;font-size:11.5px;letter-spacing:.07em}"
+        "</style></head><body><div class='wrap'>"
+        f"<h1>{html.escape(title)}</h1>"
+        f"<div class='sub'>Multi-experiment Claimcheck ledger built {html.escape(stamp)}</div>"
+        "<div class='meta'>"
+        f"<span>EXPERIMENTS: {len(exps)}</span>"
+        f"<span>CLAIMS: {tot_claims}</span>"
+        f"<span style='color:var(--ok)'>HOLDS: {tot_ok}</span>"
+        f"<span style='color:var(--bad)'>REFUTED: {tot_bad}</span>"
+        f"<span style='color:var(--unv)'>UNVERIFIABLE: {tot_unv}</span>"
+        f"<span>IN CORPUS: {tot_graph}/{len(exps)}</span>"
+        f"<span>OPEN QUESTIONS: {tot_questions}</span>"
+        "</div>"
+        "<h2>Experiments</h2>"
+        "<section class='card'><table><thead><tr>"
+        "<th>Experiment</th><th>Claims</th><th>Holds</th><th>Refuted</th>"
+        "<th>Unverifiable</th><th>Ontology Graph</th><th>Open Questions</th>"
+        f"</tr></thead><tbody>{''.join(exp_rows)}</tbody></table></section>"
+        "<h2>All Adjudicated Claims</h2>"
+        "<section class='card'><table><thead><tr>"
+        "<th>Experiment</th><th>Claim ID</th><th>Estimator</th>"
+        "<th>Estimate [95% CI]</th><th>Verdict</th>"
+        f"</tr></thead><tbody>{''.join(claim_rows)}</tbody></table></section>"
+        "</div></body></html>\n"
+    )
+    return atomic_write_text(site_dir / "index.html", index_html, encoding="utf-8")
 
 
 def launch_browser(target: str) -> bool:
@@ -1935,6 +3411,19 @@ def create_server(
                         (target_root / "figures" / "claims").resolve(),
                     )
                     return
+                if route.startswith("/figures/sim/"):
+                    m_idx = re.fullmatch(r"(\d+)\.png", route[len("/figures/sim/"):])
+                    if not m_idx:
+                        self._send_bytes(404, b"Not found\n", "text/plain; charset=utf-8")
+                        return
+                    sim_items = _discover_sim_figures(target_root, load_stage_progress(target_root))
+                    idx_n = int(m_idx.group(1))
+                    if idx_n < 0 or idx_n >= len(sim_items):
+                        self._send_bytes(404, b"Not found\n", "text/plain; charset=utf-8")
+                        return
+                    sim_png: Path = sim_items[idx_n]["png_path"]
+                    self._serve_claim_figure(sim_png.name, sim_png.parent)
+                    return
                 if route not in ("", "/", "/index.html", "/dashboard.html"):
                     self._send_bytes(404, b"Not found\n", "text/plain; charset=utf-8")
                     return
@@ -2077,11 +3566,29 @@ def serve_dashboard(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
-        prog="python -m claimcheck.dashboard",
-        description="Build or serve a self-contained HTML dashboard (figure + confidence interval per claim).",
+        prog="claimcheck-dashboard",
+        description="Build or serve self-contained HTML dashboards (single experiment or --multi campaign index).",
     )
-    ap.add_argument("root", type=Path, help="experiment directory containing results/claims.json")
+    ap.add_argument("root", type=Path, nargs="?", help="experiment directory containing results/claims.json")
     ap.add_argument("output", type=Path, nargs="?", help="output HTML path (default: <root>/results/dashboard.html)")
+    ap.add_argument(
+        "--multi",
+        type=Path,
+        nargs="+",
+        default=None,
+        help="build a multi-experiment campaign dashboard index from experiment or parent directories",
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="output directory for --multi (default: ./campaign_dashboard)",
+    )
+    ap.add_argument(
+        "--title",
+        default="Claimcheck Campaign Dashboard",
+        help="campaign title for --multi index.html",
+    )
     ap.add_argument(
         "--open",
         dest="do_open",
@@ -2099,8 +3606,25 @@ def main(argv: list[str] | None = None) -> int:
         help="bind address for --serve (default: 127.0.0.1; use 0.0.0.0 on remote VMs)",
     )
     ap.add_argument("--port", type=int, default=8765, help="port for --serve (default: 8765)")
+    ap.add_argument(
+        "--stages",
+        type=Path,
+        default=None,
+        help="optional stages.toml or campaign_status.json path for top stage progress bar",
+    )
     a = ap.parse_args(argv)
-    out = build(a.root, a.output)
+    if a.multi:
+        out_dir = a.out if a.out is not None else (a.output if a.output is not None else Path("campaign_dashboard"))
+        idx = build_multi(a.multi, out_dir, title=a.title)
+        print(f"campaign dashboard -> {idx}")
+        if a.do_open:
+            opened = open_dashboard(idx)
+            if not opened:
+                print(f"open in browser: {idx.resolve().as_uri()}")
+        return 0
+    if a.root is None:
+        ap.error("provide an experiment directory <root> or pass --multi <dir1> [<dir2> ...]")
+    out = build(a.root, a.output, stages_path=a.stages)
     print(f"dashboard -> {out}")
     if a.serve:
         serve_dashboard(a.root, port=a.port, open_browser=a.do_open, host=a.host)
