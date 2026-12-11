@@ -928,6 +928,7 @@ _TUTORIAL_LABELS: dict[str, str] = {
     "T002_moonshot_screening_and_paired_ci": "T002: Moonshot Screening",
     "T003_moonshot_replicates_and_uncertainty": "T003: Replicates & Pooling",
     "T004_moonshot_provenance_and_belief": "T004: Provenance & Belief",
+    "T005_cryptochrome_isoform_selectivity": "T005: Cryptochrome Selectivity",
     "T001_loaded_dice_and_claims/model_answer": "Sealed: T001 Model Answer",
 }
 
@@ -1226,7 +1227,8 @@ def _render_belief_graph_svg(
     max_lbl_chars = max(22, int(box_w / 6.3) - 2)
 
     svg: list[str] = [
-        f"<svg class='belief-svg' id='belief-graph-svg' viewBox='0 0 {svg_w} {svg_h}' "
+        f"<svg xmlns='http://www.w3.org/2000/svg' class='belief-svg' id='belief-graph-svg' "
+        f"width='{svg_w}' height='{svg_h}' viewBox='0 0 {svg_w} {svg_h}' "
         "role='img' aria-label='Directed belief and caveat propagation graph'>",
         # Legend strip
         "<g font-size='10' fill='var(--mut)'>"
@@ -1554,9 +1556,17 @@ def _render_belief_section(belief: dict[str, Any], claim_anchors: dict[str, str]
             f"</tr></thead><tbody>{''.join(b_rows)}</tbody></table></div>"
         )
 
-    full_json = html.escape(json.dumps(belief, indent=2))
+    derived_src = str(belief.get("_derived_from") or "").strip()
+    heading_src = derived_src if derived_src else "results/belief.json"
+    heading_title = (
+        f"Belief &amp; Claim Provenance Graph ({html.escape(heading_src)})"
+        if derived_src
+        else "Belief Propagation Graph (results/belief.json)"
+    )
+    export_doc = {k: v for k, v in belief.items() if not str(k).startswith("_")}
+    full_json = html.escape(json.dumps(export_doc, indent=2))
     return (
-        "<h2 id='sec-belief'>Belief Propagation Graph (results/belief.json)</h2>"
+        f"<h2 id='sec-belief'>{heading_title}</h2>"
         "<section class='card'>"
         "<div class='meta'>"
         f"<span>NODES: {len(nodes)}</span>"
@@ -1568,11 +1578,231 @@ def _render_belief_section(belief: dict[str, Any], claim_anchors: dict[str, str]
         + cav_html
         + rel_html
         + "<details style='margin-top:8px'><summary style='cursor:pointer;color:var(--mut)'>"
-        "Inspect full results/belief.json</summary>"
+        f"Inspect full belief graph JSON ({html.escape(heading_src)})</summary>"
         "<pre style='margin:8px 0 0;white-space:pre-wrap;max-height:420px;overflow:auto;"
         f"font-size:12px;background:#030704;border:1px solid var(--line);padding:8px'>{full_json}</pre>"
         "</details></section>"
     )
+
+
+def _has_belief_content(doc: dict[str, Any] | None) -> bool:
+    if not isinstance(doc, dict):
+        return False
+    return bool(
+        doc.get("nodes")
+        or doc.get("claims")
+        or doc.get("caveats")
+        or doc.get("deliveries")
+        or doc.get("rests_on")
+    )
+
+
+def _derive_provenance_belief(
+    root: Path,
+    ctx_doc: dict[str, Any],
+    claims: dict[str, Any],
+) -> dict[str, Any]:
+    """Derive a stdlib belief and provenance DAG when [belief] is not yet authored in context.toml."""
+    proj_raw = str(
+        claims.get("project")
+        or ((ctx_doc.get("project") or {}).get("name") if isinstance(ctx_doc.get("project"), dict) else "")
+        or root.name
+    ).strip() or "project"
+    rels = [r for r in (claims.get("relationships") or []) if isinstance(r, dict)]
+    if not rels:
+        return {
+            "_derived_from": "starter context.toml (awaiting first adjudicated claim)",
+            "nodes": [
+                {
+                    "id": "declared_datasets",
+                    "kind": "reference",
+                    "label": "Declared input datasets in context.toml",
+                },
+                {
+                    "id": "preregistered_claims",
+                    "kind": "condition",
+                    "label": "Pre-registered [[relationships]] claims and controls",
+                },
+            ],
+            "claims": [
+                {
+                    "subject": "preregistered_claims",
+                    "predicate": "depends_on",
+                    "object": "declared_datasets",
+                    "status": "untested",
+                    "evidence": "Run Snakemake to adjudicate claims and populate verdicts.",
+                    "note": "",
+                    "recomputed_from": "",
+                }
+            ],
+            "rests_on": {f"{proj_raw}_verdicts": ["preregistered_claims"]},
+            "open_questions": [
+                {
+                    "subject": "preregistered_claims",
+                    "predicate": "depends_on",
+                    "object": "declared_datasets",
+                    "status": "untested",
+                }
+            ],
+            "caveats": [
+                {
+                    "artefact": f"{proj_raw}_verdicts",
+                    "rests_on": ["preregistered_claims"],
+                    "claim": "preregistered_claims --depends_on--> declared_datasets",
+                    "status": "untested",
+                    "recomputed_from": "",
+                    "why": "No adjudicated claims exist yet in results/claims.json.",
+                }
+            ],
+        }
+
+    ds_meta: dict[str, str] = {}
+    claims_ds = claims.get("datasets")
+    if isinstance(claims_ds, dict):
+        for dsid, dinfo in claims_ds.items():
+            if isinstance(dinfo, dict):
+                origin = str(dinfo.get("origin") or "dataset")
+                rows = dinfo.get("rows")
+                row_s = f", {rows} rows" if rows is not None else ""
+                ds_meta[str(dsid)] = f"{dsid} ({origin}{row_s})"
+    for dspec in ctx_doc.get("datasets") or []:
+        if isinstance(dspec, dict) and dspec.get("id"):
+            dsid = str(dspec["id"])
+            if dsid not in ds_meta:
+                origin = str(dspec.get("origin") or "declared")
+                ds_meta[dsid] = f"{dsid} ({origin})"
+
+    ordered_rels = sorted(
+        enumerate(rels),
+        key=lambda pair: (
+            0 if pair[1].get("verdict") == "refuted" else (1 if _is_control(pair[1]) else 2),
+            pair[0],
+        ),
+    )
+    selected = [r for _, r in ordered_rels[:12]]
+
+    nodes: list[dict[str, str]] = []
+    seen_nodes: set[str] = set()
+
+    def _add_node(nid: str, kind: str, label: str) -> None:
+        if nid and nid not in seen_nodes:
+            seen_nodes.add(nid)
+            nodes.append({"id": nid, "kind": kind, "label": label})
+
+    bclaims: list[dict[str, str]] = []
+    caveats: list[dict[str, Any]] = []
+    open_qs: list[dict[str, str]] = []
+    primary_nids: list[str] = []
+    control_nids: list[str] = []
+    art_name = f"{proj_raw}_verdicts"
+
+    for idx, r in enumerate(selected):
+        cid = str(r.get("id") or f"claim_{idx + 1}")
+        is_ctl = _is_control(r)
+        n_kind = "condition" if is_ctl else "method"
+        stmt = _claim_statement(r)
+        _add_node(cid, n_kind, stmt)
+        if is_ctl:
+            control_nids.append(cid)
+        else:
+            primary_nids.append(cid)
+
+        x_ds = str(r.get("x_dataset") or str(r.get("x") or "").split(".", 1)[0] or "").strip()
+        y_ds = str(r.get("y_dataset") or str(r.get("y") or "").split(".", 1)[0] or "").strip()
+        ds_targets = [d for d in dict.fromkeys([x_ds, y_ds]) if d]
+        if not ds_targets:
+            ds_targets = ["declared_inputs"]
+            ds_meta.setdefault("declared_inputs", "Declared project inputs")
+
+        verdict = str(r.get("verdict") or "unverifiable").strip().lower()
+        st = "measured" if verdict == "agrees" else ("falsified" if verdict == "refuted" else "untested")
+        pred = "is_validated_against" if is_ctl else "depends_on"
+        why = str(r.get("why") or verdict)
+
+        for dsid in ds_targets[:2]:
+            ds_nid = f"data:{dsid}" if dsid == cid else dsid
+            _add_node(ds_nid, "reference", ds_meta.get(dsid, f"Dataset {dsid}"))
+            triple = f"{cid} --{pred}--> {ds_nid}"
+            bclaims.append({
+                "claim": triple,
+                "subject": cid,
+                "predicate": pred,
+                "object": ds_nid,
+                "status": st,
+                "evidence": why,
+                "note": "",
+                "recomputed_from": cid,
+            })
+            if st == "untested":
+                open_qs.append({
+                    "claim": triple,
+                    "subject": cid,
+                    "predicate": pred,
+                    "object": ds_nid,
+                    "status": st,
+                })
+            if st in ("falsified", "untested") and (not is_ctl or st == "falsified"):
+                caveats.append({
+                    "artefact": art_name,
+                    "rests_on": [cid],
+                    "claim": triple,
+                    "status": st,
+                    "recomputed_from": cid,
+                    "why": why,
+                })
+
+    rests_targets = primary_nids if primary_nids else control_nids
+    src_note = "auto-derived from context.toml + results/claims.json"
+    if len(rels) > len(selected):
+        src_note += f"; {len(selected)} of {len(rels)} claims shown"
+    return {
+        "_derived_from": src_note,
+        "nodes": nodes,
+        "claims": bclaims,
+        "rests_on": {art_name: rests_targets} if rests_targets else {},
+        "open_questions": open_qs,
+        "caveats": caveats,
+    }
+
+
+def _resolve_belief_graph(root: Path, claims: dict[str, Any]) -> dict[str, Any] | None:
+    """Load explicit belief graph (live from [belief] or results/belief.json), or derive provenance DAG."""
+    belief_path = root / "results" / "belief.json"
+    disk_belief: dict[str, Any] | None = None
+    if belief_path.is_file():
+        try:
+            loaded = json.loads(belief_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                disk_belief = loaded
+        except (OSError, json.JSONDecodeError):
+            disk_belief = None
+
+    ctx_path = root / "context.toml"
+    ctx_doc: dict[str, Any] | None = None
+    if ctx_path.is_file():
+        try:
+            ctx_doc = tomllib.loads(ctx_path.read_text(encoding="utf-8"))
+        except (OSError, tomllib.TOMLDecodeError):
+            ctx_doc = None
+
+    if isinstance(ctx_doc, dict) and isinstance(ctx_doc.get("belief"), dict) and ctx_doc["belief"]:
+        try:
+            from claimcheck import belief as _belief
+
+            live_doc = _belief.BeliefGraph.from_project(root).report()
+            if _has_belief_content(live_doc):
+                return live_doc
+        except Exception:  # noqa: BLE001
+            if _has_belief_content(disk_belief):
+                return disk_belief
+
+    if _has_belief_content(disk_belief):
+        return disk_belief
+
+    if isinstance(ctx_doc, dict):
+        return _derive_provenance_belief(root, ctx_doc, claims)
+
+    return None
 
 
 def _render_graph_section(root: Path) -> str:
@@ -2388,8 +2618,7 @@ def render(
             if isinstance(entry, dict) and entry.get("id"):
                 fig_index[str(entry["id"])] = entry
 
-    belief_path = root / "results" / "belief.json"
-    belief = json.loads(belief_path.read_text(encoding="utf-8")) if belief_path.is_file() else None
+    belief = _resolve_belief_graph(root, claims)
 
     proposals_path = root / "results" / "proposals.json"
     proposals_doc = json.loads(proposals_path.read_text(encoding="utf-8")) if proposals_path.is_file() else None

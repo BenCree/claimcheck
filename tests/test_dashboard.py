@@ -46,6 +46,7 @@ def _fixture(tmp_path: Path, *, with_figures: bool = True) -> Path:
                 "resampling_unit": "session",
                 "n_units": 60,
                 "verdict": "refuted",
+                "status": "falsified",
                 "why": "claimed 3.5 lies OUTSIDE [3.917, 4.177]",
                 "evidence": {"source": "Fair die null."},
             },
@@ -62,6 +63,7 @@ def _fixture(tmp_path: Path, *, with_figures: bool = True) -> Path:
                 "resampling_unit": "session",
                 "n_units": 60,
                 "verdict": "agrees",
+                "status": "measured",
                 "why": "claimed 3.5 lies inside [3.350, 3.630]",
                 "evidence": {"source": "Control: fair die."},
             },
@@ -319,6 +321,7 @@ def test_side_by_side_figure_and_svg_ci_boxes_cover_point_range_pool_check_and_p
                 "resampling_unit": "session",
                 "n_units": 60,
                 "verdict": "refuted",
+                "status": "falsified",
                 "why": "claimed 3.5 lies OUTSIDE [3.917, 4.177]",
                 "evidence": {"source": "Loaded die face mean."},
             },
@@ -1024,6 +1027,61 @@ def test_grading_recognizes_default_dashboard_and_refuses_unclaimed_dashboard(tm
     (plain / "results" / "dashboard.html").write_text("<html>stray</html>\n")
     g_stray = grading.grade(plain, "results/dashboard.html")
     assert (g_stray.grade, g_stray.quotable) == ("NONE", False)
+
+
+def test_dashboard_renders_live_belief_before_belief_json_and_derives_provenance_when_empty(tmp_path):
+    # 1. Explicit [belief] in context.toml renders SVG immediately even before results/belief.json exists
+    live_proj = tmp_path / "live_belief_proj"
+    live_proj.mkdir()
+    _fixture(live_proj, with_figures=False)
+    (live_proj / "context.toml").write_text(
+        '[project]\nname = "dice_demo"\n\n'
+        '[belief.rests_on]\n'
+        'final_shortlist = "dice_screen"\n\n'
+        '[[belief.nodes]]\n'
+        'id = "fair_null"\nkind = "condition"\nlabel = "die_C fair null"\n\n'
+        '[[belief.nodes]]\n'
+        'id = "dice_screen"\nkind = "method"\nlabel = "10-dice screen"\n\n'
+        '[[belief.claims]]\n'
+        'subject = "dice_screen"\n'
+        'predicate = "depends_on"\n'
+        'object = "fair_null"\n'
+        'tested_by = "D1_die_C_is_fair"\n'
+    )
+    assert not (live_proj / "results" / "belief.json").exists()
+    html_live = D.build(live_proj).read_text(encoding="utf-8")
+    assert "id='belief-graph-svg'" in html_live
+    assert "xmlns='http://www.w3.org/2000/svg'" in html_live
+    assert "width='1160'" in html_live
+    assert "data-nid='dice_screen'" in html_live and "data-nid='final_shortlist'" in html_live
+    assert "1 falsified, 0 open caveat(s)" in html_live
+
+    # 2. Project with empty 0-node results/belief.json (no [belief] table) derives an interactive SVG provenance graph
+    auto_proj = tmp_path / "auto_prov_proj"
+    auto_proj.mkdir()
+    _fixture(auto_proj, with_figures=False)
+    (auto_proj / "context.toml").write_text(
+        '[project]\nname = "dice_demo"\n\n'
+        '[[datasets]]\nid = "die_C"\norigin = "computed"\nlevel = "toy"\nfiles = ["data/c.csv"]\n\n'
+        '[[datasets]]\nid = "die_A"\norigin = "computed"\nlevel = "toy"\nfiles = ["data/a.csv"]\n'
+    )
+    (auto_proj / "results" / "belief.json").write_text(json.dumps({"nodes": [], "claims": []}))
+    html_auto = D.build(auto_proj).read_text(encoding="utf-8")
+    assert "id='belief-graph-svg'" in html_auto
+    assert "auto-derived from context.toml + results/claims.json" in html_auto
+    assert "data-nid='D1_die_C_is_fair'" in html_auto
+    assert "data-nid='dice_demo_verdicts'" in html_auto
+    assert "BELIEF GRAPH: 0N / 0E" not in html_auto
+
+    # 3. Starter project with context.toml and 0 adjudicated claims renders starter belief SVG
+    starter = tmp_path / "starter_proj"
+    (starter / "results").mkdir(parents=True)
+    (starter / "context.toml").write_text('[project]\nname = "t001_starter"\n')
+    (starter / "results" / "claims.json").write_text(json.dumps({"project": "t001_starter", "relationships": []}))
+    html_starter = D.build(starter).read_text(encoding="utf-8")
+    assert "id='belief-graph-svg'" in html_starter
+    assert "awaiting first adjudicated claim" in html_starter
+
 
 
 

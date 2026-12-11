@@ -169,7 +169,9 @@ rule belief:
     shell:
         f"{_ENV} {_PY} -m claimcheck.belief . {{output}} && "
         f"({_ENV} {_PY} -m claimcheck.propose . || "
-        f"echo 'WARNING: claimcheck.propose failed; results/belief.json is written' >&2)"
+        f"echo 'WARNING: claimcheck.propose failed; results/belief.json is written' >&2) && "
+        f"({_ENV} {_PY} -m claimcheck.dashboard . results/dashboard.html || "
+        f"echo 'WARNING: claimcheck.dashboard failed; results/belief.json is written' >&2)"
 
 
 rule croissant:
