@@ -1,0 +1,7 @@
+# The actions in workflows/ci.yml are pinned to a commit. This proposes the next one.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

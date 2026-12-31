@@ -1,0 +1,201 @@
+{
+  "summary": {
+    "nodes": 6,
+    "claims": 6,
+    "artefacts": 2,
+    "recomputed": 2,
+    "by_status": {
+      "assumed": 2,
+      "by_construction": 2,
+      "falsified": 1,
+      "measured": 1
+    },
+    "stale_pairs": 6,
+    "open_questions": 2,
+    "caveats": 2,
+    "caveat_deliveries": 2,
+    "caveats_undeliverable": 0,
+    "contradictory_triples": 0,
+    "vocabulary": {
+      "predicates": 13,
+      "statuses": 7,
+      "node_kinds": 7,
+      "open_question_statuses": [
+        "assumed",
+        "contested",
+        "untested"
+      ],
+      "caveat_statuses": [
+        "assumed",
+        "contested",
+        "falsified",
+        "untested"
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "energy",
+      "kind": "quantity",
+      "label": "The made-up interaction energy of the docked pose"
+    },
+    {
+      "id": "interaction_strength",
+      "kind": "quantity",
+      "label": "How strongly the ligand really holds on to its pocket"
+    },
+    {
+      "id": "measured_affinity",
+      "kind": "reference",
+      "label": "The made-up binding affinity, as pKD"
+    },
+    {
+      "id": "docked_pose",
+      "kind": "representation",
+      "label": "The pose that the energy is computed for"
+    },
+    {
+      "id": "crystal_pose",
+      "kind": "reference",
+      "label": "The pose that the complex really has"
+    },
+    {
+      "id": "older_docking_score",
+      "kind": "method",
+      "label": "The older docking score that the energy replaced"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "energy --preserves_ordering_of--> measured_affinity",
+      "subject": "energy",
+      "predicate": "preserves_ordering_of",
+      "object": "measured_affinity",
+      "status": "measured",
+      "evidence": "claimed -0.5 lies within the 95% CI [-0.559, -0.327] for r = -0.450, resampling 160 compound_group(s)",
+      "note": "",
+      "recomputed_from": "energies.e_int_kcal ~ affinity.experimental_pKD"
+    },
+    {
+      "claim": "energy --approximates--> interaction_strength",
+      "subject": "energy",
+      "predicate": "approximates",
+      "object": "interaction_strength",
+      "status": "falsified",
+      "evidence": "claimed 0.0 lies OUTSIDE the 95% CI [-0.678, -0.502] for r = -0.597, resampling 160 compound_group(s)",
+      "note": "",
+      "recomputed_from": "energies.e_int_kcal ~ energies.n_lig_atoms"
+    },
+    {
+      "claim": "energy --depends_on--> docked_pose",
+      "subject": "energy",
+      "predicate": "depends_on",
+      "object": "docked_pose",
+      "status": "by_construction",
+      "evidence": "",
+      "note": "",
+      "recomputed_from": ""
+    },
+    {
+      "claim": "docked_pose --approximates--> crystal_pose",
+      "subject": "docked_pose",
+      "predicate": "approximates",
+      "object": "crystal_pose",
+      "status": "assumed",
+      "evidence": "",
+      "note": "",
+      "recomputed_from": ""
+    },
+    {
+      "claim": "energy --supersedes--> older_docking_score",
+      "subject": "energy",
+      "predicate": "supersedes",
+      "object": "older_docking_score",
+      "status": "by_construction",
+      "evidence": "",
+      "note": "",
+      "recomputed_from": ""
+    },
+    {
+      "claim": "older_docking_score --approximates--> interaction_strength",
+      "subject": "older_docking_score",
+      "predicate": "approximates",
+      "object": "interaction_strength",
+      "status": "assumed",
+      "evidence": "",
+      "note": "",
+      "recomputed_from": ""
+    }
+  ],
+  "rests_on": {
+    "affinity": [
+      "measured_affinity"
+    ],
+    "energies": [
+      "energy"
+    ]
+  },
+  "open_questions": [
+    {
+      "claim": "docked_pose --approximates--> crystal_pose",
+      "status": "assumed",
+      "subject": "docked_pose",
+      "predicate": "approximates",
+      "object": "crystal_pose",
+      "predicate_means": "subject is a cheaper or rougher stand-in for object's physics",
+      "why_open": "taken as true, never tested",
+      "evidence": "",
+      "note": "",
+      "recomputed_from": "",
+      "defined_in": ""
+    },
+    {
+      "claim": "older_docking_score --approximates--> interaction_strength",
+      "status": "assumed",
+      "subject": "older_docking_score",
+      "predicate": "approximates",
+      "object": "interaction_strength",
+      "predicate_means": "subject is a cheaper or rougher stand-in for object's physics",
+      "why_open": "taken as true, never tested",
+      "evidence": "",
+      "note": "",
+      "recomputed_from": "",
+      "defined_in": ""
+    }
+  ],
+  "caveats": [
+    {
+      "artefact": "energies",
+      "rests_on": [
+        "energy"
+      ],
+      "claim": "docked_pose --approximates--> crystal_pose",
+      "subject": "docked_pose",
+      "predicate": "approximates",
+      "object": "crystal_pose",
+      "status": "assumed",
+      "evidence": "",
+      "note": "",
+      "recomputed_from": "",
+      "open_question": true,
+      "why": "taken as true, never tested"
+    },
+    {
+      "artefact": "energies",
+      "rests_on": [
+        "energy"
+      ],
+      "claim": "energy --approximates--> interaction_strength",
+      "subject": "energy",
+      "predicate": "approximates",
+      "object": "interaction_strength",
+      "status": "falsified",
+      "evidence": "claimed 0.0 lies OUTSIDE the 95% CI [-0.678, -0.502] for r = -0.597, resampling 160 compound_group(s)",
+      "note": "",
+      "recomputed_from": "energies.e_int_kcal ~ energies.n_lig_atoms",
+      "open_question": false,
+      "why": "tested and found to be false"
+    }
+  ],
+  "contradictions": []
+}

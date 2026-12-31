@@ -1,0 +1,12 @@
+# A stand-in for a shared figure style, used only by tests/test_figstyle.py.
+# Every value is far from matplotlib's default so that a test can tell the style from the defaults.
+# Colours in a cycler are written without '#', which would start a comment here.
+font.family: monospace
+font.size: 17
+axes.labelsize: 19
+xtick.labelsize: 15
+ytick.labelsize: 15
+axes.linewidth: 2.5
+axes.prop_cycle: cycler('color', ['ff00ff', '00ffff', 'ffff00'])
+# There are no keys for the spines on purpose: `figures.figure` hides the top and the right one itself, so they would
+# prove nothing here. `axes.linewidth` shows that the style reaches the axes.

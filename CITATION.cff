@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: If you use claimcheck, please cite it as below, with the commit or version you used.
+title: claimcheck
+abstract: Recomputes the claims made about a dataset, and says whether the data agree, refute them, or cannot tell.
+type: software
+authors:
+  - family-names: Cree
+    given-names: Ben
+repository-code: https://github.com/BenCree/claimcheck
+license: MIT

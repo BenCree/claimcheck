@@ -1,0 +1,12 @@
+# Generated per-tutorial artifacts (rebuilt by `snakemake -c1 all` inside each tutorial).
+T*/data/
+T*/figures/
+T*/results/
+T*/verdicts.jsonl
+T*/.snakemake/
+T*/.mcp.json
+T*/model_answer/data/
+T*/model_answer/figures/
+T*/model_answer/results/
+T*/model_answer/verdicts.jsonl
+T*/model_answer/.snakemake/

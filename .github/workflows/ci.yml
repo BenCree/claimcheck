@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"  # weekly: a new release of a dependency can break this with no commit here
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    name: tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lowest supported, and the newest that installs without a C compiler:
+        # Snakemake needs `immutables`, which has no wheel for 3.14 yet.
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - run: pytest -n 4
+        env:
+          CLAIMCHECK_NO_UNEXPECTED_SKIPS: "1"
+
+  wheel:
+    name: wheel without extras (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: |
+          pip install build
+          python -m build
+      # `--no-index`, so a dependency that got into the core has nowhere to come from.
+      # `diff`, because the suite runs the source tree and cannot see a file that the
+      # wheel leaves out. The rest is outside the checkout, where the wheel is what runs.
+      - run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          . "$RUNNER_TEMP/venv/bin/activate"
+          pip install --no-index dist/*.whl
+          diff -r -x __pycache__ claimcheck "$VIRTUAL_ENV"/lib/python*/site-packages/claimcheck
+          cp -r examples/energy_vs_affinity "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/energy_vs_affinity"
+          python -m claimcheck.emit --list
+          claimcheck . > relate.txt
+          cat relate.txt
+          grep -qF "{'agrees': 1, 'refuted': 1}" relate.txt
+          python -m claimcheck.croissant .
+          python -m claimcheck.belief .
+
+  passed:
+    name: every job passed
+    # Without `always()` a failure above skips this job, and GitHub reports a
+    # skipped job as a success.
+    if: always()
+    needs: [tests, wheel]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULTS" = "success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

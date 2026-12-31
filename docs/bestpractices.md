@@ -1,0 +1,76 @@
+# Basic checks for simulations
+
+These checks catch the mistakes that are easy to make and easy to see: too few repeats, windows that do not
+overlap, a run that is still settling. Each one reads files that you already have, compares one kind of number
+with one limit, and names the paper that the limit comes from.
+
+```bash
+python -m claimcheck.bestpractices --root my_project
+```
+
+Your project needs no `context.toml` for this. The files are found by their names, in any folder below the
+one that you give.
+
+```
+ [ FAIL ] must     alch-15    Do neighbouring lambda windows overlap by at least 0.03?
+            -> overlap of neighbouring windows: 1 of 11 below 0.03, the worst is 0.012 (windows 4 and 5 in edge_7/overlap.csv)
+            §8.5
+```
+
+| answer | what it means |
+|---|---|
+| `ok` | the numbers were found, and they are fine |
+| `FAIL` | the numbers were found, and at least one is not fine |
+| `untst` | the file is not there, so nothing is known. This is never a pass |
+| `n/a` | the question does not apply |
+
+The command ends with exit status 1 if a `must` fails, so it can stop a script or a CI run. `--severity must`
+leaves out the advice, `--paper alchemical` asks only the checks of one paper, and `--list` shows them all.
+
+## The checks
+
+| check | question | from | reads |
+|---|---|---|---|
+| `alch-02` | Was every transformation run at least 3 times? | [alchemical](https://livecomsjournal.org/index.php/livecoms/article/view/v2i1e18378) §8.7, §12 | *edges*.csv or .tsv with n_repeats, or the raw report of OpenFE |
+| `alch-05` | Are the equilibration and correlated samples removed before the free energy is estimated? | [alchemical](https://livecomsjournal.org/index.php/livecoms/article/view/v2i1e18378) §8.1, §8.2 | *.py and *.ipynb that import pymbar or alchemlyb |
+| `alch-13` | Does the network of transformations have closed loops? | [alchemical](https://livecomsjournal.org/index.php/livecoms/article/view/v2i1e18378) §7.1.1, §12 | *edges*.csv or .tsv with both ligands, or *cycle*closure*.csv |
+| `alch-15` | Do neighbouring lambda windows overlap by at least 0.03? | [alchemical](https://livecomsjournal.org/index.php/livecoms/article/view/v2i1e18378) §8.5 | *overlap*.csv, one overlap matrix per leg |
+| `alch-16` | Is every standard error at most 1 kcal/mol, and every difference at most 15 kcal/mol? | [alchemical](https://livecomsjournal.org/index.php/livecoms/article/view/v2i1e18378) §12 | *edges*.csv or .tsv with a ddg and its standard error |
+| `alch-17` | Does every closed loop add up to zero, within the larger of 1 kcal/mol and 2 standard errors? | [alchemical](https://livecomsjournal.org/index.php/livecoms/article/view/v2i1e18378) §8.5. The limit is our own rule of thumb | *cycle*closure*.csv, or *edges*.csv or .tsv with both ligands |
+| `es-07` | Do the replicas move to another state in at least 30 % of the attempts? | [enhanced_sampling](https://livecomsjournal.org/index.php/livecoms/article/view/v4i1e1583) §8.1.1 | *transition*.csv, *exchange*.csv or *mixing*.csv, one transition matrix per run |
+| `found-01` | Are charges in a periodic box treated with an Ewald sum (PME), not with a plain cutoff? | [foundations](https://livecomsjournal.org/index.php/livecoms/article/view/v1i1e5957) §3.4.1, §4.7 | *.mdp (GROMACS), *system*.xml (OpenMM) |
+| `found-08` | Is the production run free of Berendsen temperature and pressure coupling? | [foundations](https://livecomsjournal.org/index.php/livecoms/article/view/v1i1e5957) §4.4.3, §4.5.3 | *.mdp (GROMACS) |
+| `found-19` | Is the time step at most 1 fs with free bonds to hydrogen, and at most 4 fs with fixed ones? | [foundations](https://livecomsjournal.org/index.php/livecoms/article/view/v1i1e5957) §4.6.4 | *.mdp (GROMACS) |
+| `mc-03` | Did every Monte Carlo run accept at least 100 moves? | [monte_carlo](https://livecomsjournal.org/index.php/livecoms/article/view/v6i1e3289) §12.2.1. The limit is our own rule of thumb | *timing*.json, *moves*.json or *gcmc*.json with moves_accepted |
+| `ffb-03` | Is there at least 10 Å of water between the protein and the edge of its box? | [protein_ff_benchmarks](https://livecomsjournal.org/index.php/livecoms/article/view/v6i1e3871) §5.1.2 | *solv*, *system* or *ions*, .pdb or .gro, with the box and a whole protein |
+| `unc-02` | Is the number of independent samples recorded with every average? | [sampling_uncertainty](https://livecomsjournal.org/index.php/livecoms/article/view/v1i1e5067) §7.3.1 | *readouts*.json with n_eff |
+| `unc-10` | Do energy, temperature, volume and density stay put, with halves at most 1 standard deviation apart? | [sampling_uncertainty](https://livecomsjournal.org/index.php/livecoms/article/view/v1i1e5067) §2, §4.1. The limit is our own rule of thumb | *state*.csv or md_log* (OpenMM), energy*.xvg (GROMACS) |
+| `unc-11` | Is the equilibration left out of the averages? | [sampling_uncertainty](https://livecomsjournal.org/index.php/livecoms/article/view/v1i1e5067) §2, §5 | the same logs, and equil_ps in a JSON file next to them |
+
+A question is not a law. If a limit does not fit your system, say why in your notes, and leave the check as it is.
+
+## Files that are quick to make
+
+| you use | command or function | save it as |
+|---|---|---|
+| OpenFE | `openfe gather results/ --report ddg` | `ddg_edges.tsv` |
+| OpenFE | `openfe gather results/ --report raw` | `raw_edges.tsv` |
+| pymbar | `mbar.compute_overlap()["matrix"]` | `overlap.csv`, one per leg |
+| openmmtools | `analyzer.generate_mixing_statistics().transition_matrix` | `transitions.csv` |
+| OpenMM | `StateDataReporter` | `state.csv` or `md_log.txt` |
+| OpenMM | `XmlSerializer.serialize(system)` | `system.xml` |
+| GROMACS | `gmx energy -f ener.edr` | `energy.xvg` |
+| any program | the start structure, protein and water in the box | `solvated.pdb` or `solvated.gro` |
+
+## Add a check
+
+1. Pick the module of the paper in `claimcheck/bestpractices/`, or start one with a `PAPER` and a list of `CHECKS`.
+2. Write a function that takes the project and returns a `Result`. `at_least` and `at_most` do the comparing and
+   the wording.
+3. Show in its docstring a file that passes and one that fails. The tests run both.
+4. Copy the new row into the table above. The test that compares it prints the row.
+
+Good checks are small. They read a file that people have anyway, and they can fail.
+
+`multi_agent_research` is the odd one out. It looks at how a project divides work between AI agents, and it only
+runs if the `context.toml` has a `[research]` table, or if you ask for it with `--paper`.

@@ -1,0 +1,49 @@
+{
+ "about": "sha256 of claim figures drawn with no style. Written by CLAIMCHECK_UPDATE_GOLDEN=1 pytest tests/test_figures_default_look.py",
+ "figures_py_sha256": "9f3b1ff709372a7acf8b46f070e71a4a8d8da6ebe111fb5be33ec9cdca926c14",
+ "environment": {
+  "matplotlib": "3.11.1",
+  "freetype": "2.14.3",
+  "pillow": "12.3.0",
+  "zlib": "1.3.1"
+ },
+ "draw": {
+  "units": {
+   "png_sha256": "20479da0892fbd5ffc29313e5a0d4c7771a6dcfa6e90e803482024192891b864",
+   "pixels_sha256": "111ee76af12c4f09382d6a18bf9520e98128a458c581366f6cccb2367608959a"
+  },
+  "dense": {
+   "png_sha256": "dae8d9dd2d9d00d915f11091ddb520a5b260688bb443ee2be0309fc74193dc61",
+   "pixels_sha256": "fdf42cc928e6b3459521a686d01df0476e33d508913688cf8c753ce6e3b07525"
+  },
+  "sparse": {
+   "png_sha256": "cbf78a93ea62a54ddabc94a553e332be6c73aeebd18d8b20d1d904f5d62c61b9",
+   "pixels_sha256": "21cf1651f2c5b937a5165b36dfad053e5a84c0d566facffe6840be80ab24025b"
+  },
+  "value": {
+   "png_sha256": "1c362a01759343f910c08ea8b029f847aaa0b7970aa101dcc264c58b7abd9198",
+   "pixels_sha256": "0a40cf709b37427c33d5718285fddba4ad7f278f8bc9ad6a64b3fbfa3802a590"
+  },
+  "nopoints": {
+   "png_sha256": "62eb66d3b27fa7ae35509233da032add44bf8cec2fa1a3b286ebd5ef8bc7ba81",
+   "pixels_sha256": "cbf5daf727344d0926a1c0bf5df80f19f389ada336efdd811de5dd9809b59a51"
+  }
+ },
+ "build": {
+  "P1_by_unit": {
+   "png_sha256": "20479da0892fbd5ffc29313e5a0d4c7771a6dcfa6e90e803482024192891b864",
+   "pixels_sha256": "111ee76af12c4f09382d6a18bf9520e98128a458c581366f6cccb2367608959a"
+  },
+  "P2_by_row": {
+   "png_sha256": "a5c945378de703a71dcbff4ebe674813b3dd8599f02cb7e06ed85bb7d4053240",
+   "pixels_sha256": "4ca667587fe6b105686a24f7de29431fc09514aafce979fad9a665102c0f0a6d"
+  },
+  "P3_missing_column": {
+   "png_sha256": "84d359959962942f82ce48828c3cb1e3d360ae941ef3474a5aa3961c14c38ece",
+   "pixels_sha256": "4e6b6ce62d84d2963d1746d960cf66831da79b4d09cde9f9d9664c35fafb68b7"
+  },
+  "index.json": {
+   "sha256": "2c9a28913412fffbb5f3d320ba78d3175dc2eeff5c52a3b46ed48dff87e25597"
+  }
+ }
+}

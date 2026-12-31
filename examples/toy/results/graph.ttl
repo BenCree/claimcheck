@@ -1,0 +1,144 @@
+@prefix cr: <http://mlcommons.org/croissant/> .
+@prefix evi: <https://w3id.org/EVI#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sc: <https://schema.org/> .
+@prefix tl: <https://w3id.org/claimcheck/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/records/runs.batch> a cr:Field ;
+    rdfs:comment "Which batch a sample came from. The resampling unit: two samples in one batch are not independent of each other." ;
+    sc:name "batch" ;
+    tl:inDataset "runs" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/widget_proxy/file/data_measurements_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/verdict/R1_proxy_predicts> a evi:Method ;
+    rdfs:label "recomputed pearson from the data" ;
+    evi:directlyChallenges <https://w3id.org/claimcheck/exp/widget_proxy/relationship/R1_proxy_predicts> .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/evidence/R1_proxy_predicts> a evi:Evidence ;
+    rdfs:label """Claimed at 0.9 BEFORE looking at the data. If the interval excludes 0.9 the
+prediction was wrong, in whichever direction. A verdict is about the prediction
+and not about whether the proxy is any good.
+""" ;
+    sc:identifier "data/measurements.csv :: cheap_score, slow_measure_kJ" ;
+    evi:directlySupports <https://w3id.org/claimcheck/exp/widget_proxy/relationship/R1_proxy_predicts> ;
+    tl:extractedBy "unknown" .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/evidence/R2_control_finds_nothing> a evi:Evidence ;
+    rdfs:label """Claimed at 0.0 and REQUIRED to hold. Noise must not correlate with the
+measurement. If this is refuted the construction is broken and R1 cannot be
+read, whichever way R1 went. It also shows how much room ten batches buys: the
+width of this interval is the smallest correlation this design can tell from
+nothing.
+""" ;
+    sc:identifier "data/measurements.csv :: coin_flip, slow_measure_kJ" ;
+    evi:directlySupports <https://w3id.org/claimcheck/exp/widget_proxy/relationship/R2_control_finds_nothing> ;
+    tl:extractedBy "unknown" .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/evidence/R3_proxy_error_has_no_sign> a evi:Evidence ;
+    rdfs:label """A sign test, the value claim that carries a p. Each batch contributes one sign,
+the majority over its ten samples, and the estimate is the share of batches in
+which the proxy over-reads. Claimed at 0.5 and REQUIRED to hold: the noise is
+symmetric, so a batch is as likely to over-read as under-read. The row carries
+the exact two-sided binomial p against 0.5 beside the interval; on ten batches
+the interval is wide, and its width is what a claim such as "the proxy
+over-reads in most batches" would have to beat.
+""" ;
+    sc:identifier "data/measurements.csv :: proxy_error" ;
+    evi:directlySupports <https://w3id.org/claimcheck/exp/widget_proxy/relationship/R3_proxy_error_has_no_sign> ;
+    tl:extractedBy "unknown" .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/records/runs.cheap_score> a cr:Field ;
+    rdfs:comment "The fast proxy. Arbitrary units, which is what `1` means here." ;
+    sc:name "cheap_score" ;
+    tl:inDataset "runs" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/widget_proxy/file/data_measurements_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/records/runs.coin_flip> a cr:Field ;
+    rdfs:comment "A seeded uniform draw. The control." ;
+    sc:name "coin_flip" ;
+    tl:inDataset "runs" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/widget_proxy/file/data_measurements_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/relationship/R2_control_finds_nothing> a tl:Relationship ;
+    rdfs:comment "claimed 0.0 lies within the 95% CI [-0.004, 0.303] for r = 0.157, resampling 10 batch(s)" ;
+    tl:ciHigh 3.03321e-01 ;
+    tl:ciLow -4.375e-03 ;
+    tl:claimId "R2_control_finds_nothing" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 0e+00 ;
+    tl:estimate 1.57235e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/widget_proxy> ;
+    tl:method "pearson" ;
+    tl:resamplingUnit "batch" ;
+    tl:restsOn <https://w3id.org/claimcheck/exp/widget_proxy/evidence/R2_control_finds_nothing> ;
+    tl:status "measured" ;
+    tl:verdict "agrees" ;
+    tl:x <https://w3id.org/claimcheck/exp/widget_proxy/records/runs.coin_flip> ;
+    tl:y <https://w3id.org/claimcheck/exp/widget_proxy/records/runs.slow_measure_kJ> .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/relationship/R3_proxy_error_has_no_sign> a tl:Relationship ;
+    rdfs:comment "claimed 0.5 lies within the 95% CI [0.375, 1] for sign_test = 0.75 (6 of 8 batch(s) count as yes, exact two-sided binomial p = 0.289 against 0.5), resampling 8 batch(s), but the interval is 0.625 wide, over the 0.5 that is half of what sign_test can span, so it holds claims that contradict each other. The data cannot tell, which is not the same as the claim holding; max_ci_width sets another limit. 2 batch(s) left out as ties: as many rows for as against" ;
+    tl:ciHigh 1e+00 ;
+    tl:ciLow 3.75e-01 ;
+    tl:claimId "R3_proxy_error_has_no_sign" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 5e-01 ;
+    tl:estimate 7.5e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/widget_proxy> ;
+    tl:method "sign_test" ;
+    tl:resamplingUnit "batch" ;
+    tl:restsOn <https://w3id.org/claimcheck/exp/widget_proxy/evidence/R3_proxy_error_has_no_sign> ;
+    tl:status "untested" ;
+    tl:verdict "unverifiable" ;
+    tl:x <https://w3id.org/claimcheck/exp/widget_proxy/records/runs.proxy_error> ;
+    tl:y <https://w3id.org/claimcheck/exp/widget_proxy/records/runs.proxy_error> .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/records/runs.proxy_error> a cr:Field ;
+    rdfs:comment "cheap_score minus slow_measure_kJ, read only for its sign: positive where the proxy over-reads. Arbitrary units, as cheap_score is." ;
+    sc:name "proxy_error" ;
+    tl:inDataset "runs" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/widget_proxy/file/data_measurements_csv> ;
+    tl:unit "1" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/records/runs.slow_measure_kJ> a cr:Field ;
+    rdfs:comment "The expensive measurement this project is trying to avoid making." ;
+    sc:name "slow_measure_kJ" ;
+    tl:inDataset "runs" ;
+    tl:inFile <https://w3id.org/claimcheck/exp/widget_proxy/file/data_measurements_csv> ;
+    tl:unit "kJ/mol" ;
+    tl:unitSystem "UDUNITS-2" .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/relationship/R1_proxy_predicts> a tl:Relationship ;
+    rdfs:comment "claimed 0.9 lies OUTSIDE the 95% CI [0.912, 0.959] for r = 0.936, resampling 10 batch(s)" ;
+    tl:ciHigh 9.58671e-01 ;
+    tl:ciLow 9.11862e-01 ;
+    tl:claimId "R1_proxy_predicts" ;
+    tl:claimIdDeclared true ;
+    tl:claimed 9e-01 ;
+    tl:estimate 9.36426e-01 ;
+    tl:inProject <https://w3id.org/claimcheck/project/widget_proxy> ;
+    tl:method "pearson" ;
+    tl:resamplingUnit "batch" ;
+    tl:restsOn <https://w3id.org/claimcheck/exp/widget_proxy/evidence/R1_proxy_predicts> ;
+    tl:status "falsified" ;
+    tl:verdict "refuted" ;
+    tl:x <https://w3id.org/claimcheck/exp/widget_proxy/records/runs.cheap_score> ;
+    tl:y <https://w3id.org/claimcheck/exp/widget_proxy/records/runs.slow_measure_kJ> .
+
+<https://w3id.org/claimcheck/project/widget_proxy> a sc:Dataset ;
+    sc:distribution <https://w3id.org/claimcheck/exp/widget_proxy/file/data_measurements_csv> ;
+    sc:name "widget_proxy" .
+
+<https://w3id.org/claimcheck/exp/widget_proxy/file/data_measurements_csv> a cr:FileObject ;
+    sc:name "data_measurements_csv" ;
+    sc:sha256 "f670a82bb95b3d630d16fda02fa39d571a7883dbb3ce5532ea4c588ff31f888e" ;
+    tl:origin "computed" .
+

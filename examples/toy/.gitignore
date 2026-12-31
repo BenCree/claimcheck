@@ -1,0 +1,7 @@
+.snakemake/
+__pycache__/
+*.pyc
+
+# Four files of results/ are committed as part of the example. A run also makes these.
+results/dashboard.html
+results/proposals.*

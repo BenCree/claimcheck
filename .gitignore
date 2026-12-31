@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Snakemake's own record. `snakemake -c1` makes it again, and its file names hold the absolute paths of one
+# computer.
+.snakemake/
+
+# What this example writes. `tests/test_end_to_end.py` builds it in a copy, so that it cannot pass on results
+# that somebody left behind.
+examples/energy_vs_affinity/results/
+examples/energy_vs_affinity/verdicts.jsonl
+
+# Snakemake wrote the tests of this example's rules, and they are in the repository. Only the empty files that a
+# run leaves there are not.
+examples/energy_vs_affinity/.tests/**/expected/.gitempty

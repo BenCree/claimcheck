@@ -1,0 +1,2 @@
+# claimcheck compares files by their sha256, so git must not change the ends of lines. On Windows it would.
+* -text

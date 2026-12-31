@@ -1,0 +1,121 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+# If Snakemake already does it, do not build it again: nothing here writes a run receipt.
+# If a dependency is declared, something imports it. If something is imported, it is declared.
+# `tests/test_dependencies.py` checks all three.
+
+[project]
+name = "claimcheck"
+version = "0.1.0"
+description = "Recompute the claims made about a dataset, and say whether the data agree, refute them, or cannot tell."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Ben Cree" }]
+keywords = ["reproducibility", "research data", "statistics", "confidence interval",
+            "provenance", "snakemake", "croissant", "ro-crate"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering",
+]
+
+# The core has no dependencies, so that it runs wherever the data are, a cluster node too.
+# `test_the_core_needs_nothing_but_the_standard_library` runs it with every other package blocked.
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/BenCree/claimcheck"
+Documentation = "https://github.com/BenCree/claimcheck/blob/main/docs/REFERENCE.md"
+Issues = "https://github.com/BenCree/claimcheck/issues"
+
+[project.optional-dependencies]
+graph = ["rdflib>=7.0"]
+figures = ["matplotlib>=3.7"]
+
+# PSDI is the only format here that can be checked against shapes its own maintainers wrote
+# (`claimcheck/resources/psdi/`). Plain DCAT has 25 violations against them, so "looks
+# conformant" is not enough, and the check needs `pyshacl`.
+psdi = ["rdflib>=7.0", "pyshacl>=0.25"]
+
+# The crate describes the project's files. It is not a second run record: no times, no command, no
+# environment. `rocrate` builds the document, because JSON-LD written by hand can lose the digests
+# without a word, and `roc-validator` checks it.
+rocrate = ["rocrate>=0.13", "roc-validator>=0.11"]
+
+# `mlcroissant` is a command for `dev`, where it validates what we emit. `conform.py` imports it to
+# read the records back, because a Croissant file can be valid and still give a reader no rows.
+conform = ["mlcroissant>=1.1", "rdflib>=7.0", "pyshacl>=0.25",
+           "rocrate>=0.13", "roc-validator>=0.11"]
+
+# `snakemake` is a command, not an import: only developers and workflow authors run it.
+# `ruff`, `mypy`, `pytest` and `pytest-xdist` (`pytest -n 4`) are commands as well.
+# `matplotlib` is an import, repeated from `figures` because the suite draws figures.
+dev = [
+  "pytest>=8",
+  "pytest-xdist>=3.5",
+  "ruff>=0.17,<0.18",  # another version can format the code differently
+  "mypy>=1.18",       # 1.17 and older report an error in `propose.py` that is not one
+  "matplotlib>=3.7",
+  "mlcroissant>=1.1",
+  "snakemake>=9",
+  "rdflib>=7.0",
+  "pyshacl>=0.25",
+  "rocrate>=0.13",
+  "roc-validator>=0.11",
+]
+
+# For other packages: register `render(root) -> str` under this group, and the name appears in
+# `python -m claimcheck.emit --list`. The formats of this package are found by name and are not listed here.
+[project.entry-points."claimcheck.emitters"]
+
+[project.scripts]
+claimcheck = "claimcheck.relate:main"
+claimcheck-dashboard = "claimcheck.dashboard:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["claimcheck"]
+
+# `tests/test_style.py` runs ruff and mypy inside pytest, so that nobody can forget them.
+[tool.ruff]
+target-version = "py311"
+line-length = 119
+# Snakemake writes these tests: `snakemake --generate-unit-tests`.
+extend-exclude = ["examples/energy_vs_affinity/.tests"]
+# The examples in the documents are laid out by hand.
+format.exclude = ["*.md"]
+
+[tool.ruff.lint]
+# The rules of the Open Force Field packages. Three are ours: `B` finds likely bugs, `S112` errors that nobody hears
+# about, and `D1` everything in the package that has no docstring.
+select = ["B", "D1", "E", "F", "I", "NPY", "RUF", "S112", "UP", "W"]
+# The first three complain about Greek letters and signs such as ×. We mean those. The last two ask for a docstring on
+# `__init__` and its like, which the docstring of the class covers.
+ignore = ["RUF001", "RUF002", "RUF003", "D105", "D107"]
+
+[tool.ruff.lint.per-file-ignores]
+# The name of a test says what it shows, and a long line of sample data stays in one piece.
+"{tests,docs,examples,tutorials}/**" = ["D1", "E501"]
+# A notebook has to find its folder before it can import claimcheck.
+"*.ipynb" = ["E402"]
+
+# Not `strict`: that mostly reports missing type arguments on correct code. The bar is zero errors.
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true
+disallow_untyped_defs = true
+files = ["claimcheck"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+minversion = "8"
+# `-ra` ends a run with the reason for every skip, because a bare count hides which checks were left out.
+# The others fail on mistakes that would pass quietly: a misspelt marker, a misspelt setting here, a failing
+# test marked `xfail`, and a `parametrize` over an empty list.
+addopts = ["-ra", "--strict-markers", "--strict-config", "--runxfail"]
+empty_parameter_set_mark = "fail_at_collect"

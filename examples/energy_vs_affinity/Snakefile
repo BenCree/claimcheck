@@ -1,0 +1,92 @@
+# The steps of this example. Snakemake writes down which inputs, code and command made each result, and when.
+# claimcheck reads that record and does not copy it.
+#
+#   snakemake -n      # look at the list of jobs first
+#   snakemake -c1     # then run them
+#
+# A rule that uses a table has it as an input, so the record holds the sha256 of the table too. No rule makes the
+# two tables, because make_data.py made them up. In a real project a rule would make the energies.
+
+import sys
+
+PY = sys.executable
+
+
+rule all:
+    input:
+        "results/croissant.json",
+        "results/belief.json",
+        "results/graph.ttl",
+        "results/dcat.ttl",
+
+
+# Check the claims. Everything below reads these verdicts.
+rule check_claims:
+    input:
+        data="data/energies.csv",
+        manual="data/experimental_affinity.csv",
+        context="context.toml",
+    output:
+        "results/claims.json",
+    params:
+        py=PY,
+    shell:
+        "{params.py} -m claimcheck.relate . {output}"
+
+
+# What else is in doubt, now that a claim was refuted.
+rule belief:
+    input:
+        claims="results/claims.json",
+        context="context.toml",
+    output:
+        "results/belief.json",
+    params:
+        py=PY,
+    shell:
+        "{params.py} -m claimcheck.belief . {output}"
+
+
+# How to read the tables, for a program that loads data.
+rule croissant:
+    input:
+        data="data/energies.csv",
+        manual="data/experimental_affinity.csv",
+        claims="results/claims.json",
+        context="context.toml",
+    output:
+        "results/croissant.json",
+    params:
+        py=PY,
+    shell:
+        "{params.py} -m claimcheck.croissant . {output}"
+
+
+# The columns and the claims as RDF. This rule and the next one need the `graph` extra.
+rule graph:
+    input:
+        croissant="results/croissant.json",
+        claims="results/claims.json",
+        context="context.toml",
+    output:
+        "results/graph.ttl",
+    params:
+        py=PY,
+    shell:
+        "{params.py} -m claimcheck.graph . {output}"
+
+
+# How to find the tables, for a catalogue. `claimcheck.emit` writes any format it knows by name, also one from
+# another package, so one more format is one more rule like this.
+rule dcat:
+    input:
+        data="data/energies.csv",
+        manual="data/experimental_affinity.csv",
+        claims="results/claims.json",
+        context="context.toml",
+    output:
+        "results/dcat.ttl",
+    params:
+        py=PY,
+    shell:
+        "{params.py} -m claimcheck.emit dcat . {output}"

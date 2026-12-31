@@ -1,0 +1,55 @@
+# The steps of the toy example: make up the data, check three claims about it, and draw what came out.
+#
+#   snakemake -n      # look at the list of jobs first
+#   snakemake -c4     # then run them
+#
+# Snakemake writes down which inputs, code and command made each result, and when. claimcheck reads that record and
+# does not keep one of its own. After running the scripts by hand, `python -m claimcheck.grading .` says NONE,
+# because nothing shows how the results were made.
+
+from claimcheck.workflow import RULES as CLAIMCHECK_RULES, interpreter
+
+# The Python for the steps. `interpreter()` takes the one that CLAIMCHECK_PY names, or else the running one. If that one
+# lacks rdflib, it looks for another nearby. The picture needs matplotlib too, which it does not look for.
+PY = interpreter()
+
+
+rule all:
+    input:
+        "data/measurements.csv",
+        "results/claims.json",
+        "results/croissant.json",
+        "results/graph.ttl",
+        "results/dcat.ttl",
+        "figures/verdicts.png",
+
+
+rule simulate:
+    """Stand in for the lab. In a real project this file arrives from outside
+    and its dataset block says `origin = "manual"` instead."""
+    input:
+        script="simulate.py",
+    output:
+        csv="data/measurements.csv",
+    shell:
+        "{PY} {input.script} --out {output.csv} --seed 7"
+
+
+rule figures:
+    """The scatter and the verdict plot, as outputs of a rule rather than
+    something drawn by hand afterwards, so the figure and the number cannot
+    drift apart."""
+    input:
+        script="figures.py",
+        data="data/measurements.csv",
+        claims="results/claims.json",
+    output:
+        png="figures/verdicts.png",
+    shell:
+        "{PY} {input.script} --data {input.data} --claims {input.claims} "
+        "--out {output.png}"
+
+
+# The other rules come with claimcheck: check_claims, belief, croissant, graph and dcat. They find the data files in
+# context.toml, so a new dataset has to be added only there.
+include: CLAIMCHECK_RULES

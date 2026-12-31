@@ -1,0 +1,23 @@
+[
+ {
+  "id": "R1_proxy_predicts",
+  "verdict": "refuted",
+  "n_points": 100,
+  "figure": "figures/claims/R1_proxy_predicts.png",
+  "commentary": "figures/claims/R1_proxy_predicts.commentary.md"
+ },
+ {
+  "id": "R2_control_finds_nothing",
+  "verdict": "agrees",
+  "n_points": 100,
+  "figure": "figures/claims/R2_control_finds_nothing.png",
+  "commentary": "figures/claims/R2_control_finds_nothing.commentary.md"
+ },
+ {
+  "id": "R3_proxy_error_has_no_sign",
+  "verdict": "unverifiable",
+  "n_points": 100,
+  "figure": "figures/claims/R3_proxy_error_has_no_sign.png",
+  "commentary": "figures/claims/R3_proxy_error_has_no_sign.commentary.md"
+ }
+]

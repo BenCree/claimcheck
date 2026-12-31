@@ -1,0 +1,235 @@
+{
+  "@context": {
+    "@language": "en",
+    "@vocab": "https://schema.org/",
+    "citeAs": "cr:citeAs",
+    "column": "cr:column",
+    "conformsTo": "dct:conformsTo",
+    "containedIn": "cr:containedIn",
+    "cr": "http://mlcommons.org/croissant/",
+    "rai": "http://mlcommons.org/croissant/RAI/",
+    "data": {
+      "@id": "cr:data",
+      "@type": "@json"
+    },
+    "dataType": {
+      "@id": "cr:dataType",
+      "@type": "@vocab"
+    },
+    "dct": "http://purl.org/dc/terms/",
+    "examples": {
+      "@id": "cr:examples",
+      "@type": "@json"
+    },
+    "extract": "cr:extract",
+    "field": "cr:field",
+    "fileProperty": "cr:fileProperty",
+    "fileObject": "cr:fileObject",
+    "fileSet": "cr:fileSet",
+    "format": "cr:format",
+    "includes": "cr:includes",
+    "isLiveDataset": "cr:isLiveDataset",
+    "jsonPath": "cr:jsonPath",
+    "key": "cr:key",
+    "md5": "cr:md5",
+    "parentField": "cr:parentField",
+    "path": "cr:path",
+    "prov": "http://www.w3.org/ns/prov#",
+    "recordSet": "cr:recordSet",
+    "references": "cr:references",
+    "regex": "cr:regex",
+    "repeated": "cr:repeated",
+    "replace": "cr:replace",
+    "sc": "https://schema.org/",
+    "samplingRate": "cr:samplingRate",
+    "separator": "cr:separator",
+    "source": "cr:source",
+    "subField": "cr:subField",
+    "transform": "cr:transform",
+    "cc": "https://w3id.org/claimcheck/ns#"
+  },
+  "@type": "sc:Dataset",
+  "conformsTo": "http://mlcommons.org/croissant/1.1",
+  "name": "widget_proxy",
+  "description": "Does a cheap score predict the slow measurement?",
+  "https://w3id.org/claimcheck/ns#context": "One hundred samples in ten batches. Each has a cheap_score that takes a second\nand a slow_measure_kJ that takes a day. The question is whether the cheap one can\nstand in for the slow one, so that only the promising samples get the slow\nmeasurement. coin_flip is a control: it is a seeded uniform draw and must not\ncorrelate with anything.\n\nThe batch is the resampling unit, because two samples of one batch are not\nindependent. Ten batches are few: with so few, noise passes for a signal more\noften than the 5% that is meant.",
+  "distribution": [
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_measurements_csv",
+      "name": "data_measurements_csv",
+      "contentUrl": "../data/measurements.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "f670a82bb95b3d630d16fda02fa39d571a7883dbb3ce5532ea4c588ff31f888e",
+      "https://w3id.org/claimcheck/ns#origin": "computed"
+    }
+  ],
+  "recordSet": [
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_measurements_csv_records",
+      "name": "data_measurements_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "runs",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_measurements_csv_records/cheap_score",
+          "name": "cheap_score",
+          "description": "The fast proxy. Arbitrary units, which is what `1` means here.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_measurements_csv"
+            },
+            "extract": {
+              "column": "cheap_score"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_measurements_csv_records/slow_measure_kJ",
+          "name": "slow_measure_kJ",
+          "description": "The expensive measurement this project is trying to avoid making.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_measurements_csv"
+            },
+            "extract": {
+              "column": "slow_measure_kJ"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "kJ/mol",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_measurements_csv_records/coin_flip",
+          "name": "coin_flip",
+          "description": "A seeded uniform draw. The control.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_measurements_csv"
+            },
+            "extract": {
+              "column": "coin_flip"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_measurements_csv_records/batch",
+          "name": "batch",
+          "description": "Which batch a sample came from. The resampling unit: two samples in one batch are not independent of each other.",
+          "dataType": "sc:Text",
+          "source": {
+            "fileObject": {
+              "@id": "data_measurements_csv"
+            },
+            "extract": {
+              "column": "batch"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_measurements_csv_records/proxy_error",
+          "name": "proxy_error",
+          "description": "cheap_score minus slow_measure_kJ, read only for its sign: positive where the proxy over-reads. Arbitrary units, as cheap_score is.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_measurements_csv"
+            },
+            "extract": {
+              "column": "proxy_error"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "One row per sample: the cheap score, the slow measurement and a control"
+    }
+  ],
+  "https://w3id.org/claimcheck/ns#joins": [],
+  "https://w3id.org/claimcheck/ns#claims": [
+    {
+      "x": "runs.cheap_score",
+      "y": "runs.slow_measure_kJ",
+      "xUnit": "1",
+      "yUnit": "kJ/mol",
+      "crossDataset": false,
+      "method": "pearson",
+      "claimed": 0.9,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": 0.936426,
+      "ciLow": 0.911862,
+      "ciHigh": 0.958671,
+      "nUnits": 10,
+      "verdict": "refuted",
+      "status": "falsified",
+      "why": "claimed 0.9 lies OUTSIDE the 95% CI [0.912, 0.959] for r = 0.936, resampling 10 batch(s)",
+      "evidenceSource": "Claimed at 0.9 BEFORE looking at the data. If the interval excludes 0.9 the\nprediction was wrong, in whichever direction. A verdict is about the prediction\nand not about whether the proxy is any good.\n",
+      "evidenceLocator": "data/measurements.csv :: cheap_score, slow_measure_kJ",
+      "extractedBy": null,
+      "level": null
+    },
+    {
+      "x": "runs.coin_flip",
+      "y": "runs.slow_measure_kJ",
+      "xUnit": "1",
+      "yUnit": "kJ/mol",
+      "crossDataset": false,
+      "method": "pearson",
+      "claimed": 0.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": 0.157235,
+      "ciLow": -0.004375,
+      "ciHigh": 0.303321,
+      "nUnits": 10,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed 0.0 lies within the 95% CI [-0.004, 0.303] for r = 0.157, resampling 10 batch(s)",
+      "evidenceSource": "Claimed at 0.0 and REQUIRED to hold. Noise must not correlate with the\nmeasurement. If this is refuted the construction is broken and R1 cannot be\nread, whichever way R1 went. It also shows how much room ten batches buys: the\nwidth of this interval is the smallest correlation this design can tell from\nnothing.\n",
+      "evidenceLocator": "data/measurements.csv :: coin_flip, slow_measure_kJ",
+      "extractedBy": null,
+      "level": null
+    },
+    {
+      "x": "runs.proxy_error",
+      "y": "runs.proxy_error",
+      "xUnit": "1",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "sign_test",
+      "claimed": 0.5,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": 0.75,
+      "ciLow": 0.375,
+      "ciHigh": 1.0,
+      "nUnits": 8,
+      "verdict": "unverifiable",
+      "status": "untested",
+      "why": "claimed 0.5 lies within the 95% CI [0.375, 1] for sign_test = 0.75 (6 of 8 batch(s) count as yes, exact two-sided binomial p = 0.289 against 0.5), resampling 8 batch(s), but the interval is 0.625 wide, over the 0.5 that is half of what sign_test can span, so it holds claims that contradict each other. The data cannot tell, which is not the same as the claim holding; max_ci_width sets another limit. 2 batch(s) left out as ties: as many rows for as against",
+      "evidenceSource": "A sign test, the value claim that carries a p. Each batch contributes one sign,\nthe majority over its ten samples, and the estimate is the share of batches in\nwhich the proxy over-reads. Claimed at 0.5 and REQUIRED to hold: the noise is\nsymmetric, so a batch is as likely to over-read as under-read. The row carries\nthe exact two-sided binomial p against 0.5 beside the interval; on ten batches\nthe interval is wide, and its width is what a claim such as \"the proxy\nover-reads in most batches\" would have to beat.\n",
+      "evidenceLocator": "data/measurements.csv :: proxy_error",
+      "extractedBy": null,
+      "level": null
+    }
+  ]
+}

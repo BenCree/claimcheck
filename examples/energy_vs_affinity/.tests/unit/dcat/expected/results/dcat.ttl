@@ -1,0 +1,39 @@
+@prefix cc: <https://w3id.org/claimcheck/ns#> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix spdx: <http://spdx.org/rdf/terms#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/claimcheck/dataset/made_up_energy_vs_affinity> a dcat:Dataset ;
+    dct:identifier "made_up_energy_vs_affinity" ;
+    dct:title "Made-up interaction energies against made-up binding affinities, for 200 complexes" ;
+    dcat:distribution <https://w3id.org/claimcheck/exp/made_up_energy_vs_affinity/distribution/data_energies.csv>,
+        <https://w3id.org/claimcheck/exp/made_up_energy_vs_affinity/distribution/data_experimental_affinity.csv> ;
+    cc:claimsChecked 2 ;
+    cc:claimsRefuted 1 ;
+    cc:claimsUnverifiable 0 .
+
+<https://w3id.org/claimcheck/exp/made_up_energy_vs_affinity/checksum/data_energies.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "f8c26d4d76e297b54cb798d7f97f09eaba16198ddcc81436fc39b2d6ac21bd0b" .
+
+<https://w3id.org/claimcheck/exp/made_up_energy_vs_affinity/checksum/data_experimental_affinity.csv> a spdx:Checksum ;
+    spdx:algorithm spdx:checksumAlgorithm_sha256 ;
+    spdx:checksumValue "04f04544b610be73d418899917bd9cbfba50c95b1c93bb3fc41cabee2dd8e7a7" .
+
+<https://w3id.org/claimcheck/exp/made_up_energy_vs_affinity/distribution/data_energies.csv> a dcat:Distribution ;
+    dct:provenance "Computed, and not imported by hand, as the project's context.toml declares it." ;
+    dct:title "energies.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/exp/made_up_energy_vs_affinity/checksum/data_energies.csv> ;
+    dcat:byteSize "6651"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/energies.csv" ;
+    dcat:mediaType "text/csv" .
+
+<https://w3id.org/claimcheck/exp/made_up_energy_vs_affinity/distribution/data_experimental_affinity.csv> a dcat:Distribution ;
+    dct:provenance "Manually imported. Source: made up by make_data.py, in place of a table that somebody exported by hand. Retrieved: 2026-12-30." ;
+    dct:title "experimental_affinity.csv" ;
+    spdx:checksum <https://w3id.org/claimcheck/exp/made_up_energy_vs_affinity/checksum/data_experimental_affinity.csv> ;
+    dcat:byteSize "3430"^^xsd:nonNegativeInteger ;
+    dcat:downloadURL "../data/experimental_affinity.csv" ;
+    dcat:mediaType "text/csv" .
+

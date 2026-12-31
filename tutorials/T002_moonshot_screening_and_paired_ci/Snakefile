@@ -1,0 +1,35 @@
+# The steps of tutorial 2. The rule prepare_moonshot_screen turns the public COVID Moonshot data into
+# the table that the claims are about. claimcheck's own rules, included at the end, do the rest.
+#
+#   snakemake -n      # look at the list of jobs first
+#   snakemake -c1     # then run them
+import sys as _sys
+from pathlib import Path as _Path
+
+# claimcheck lies two folders up, so this also runs without installing it.
+_REPO = _Path(workflow.basedir).parents[1]
+_sys.path.insert(0, str(_REPO))
+from claimcheck.workflow import RULES as _CLAIMCHECK_RULES
+
+# The Python for the script. claimcheck's rules use it too, unless CLAIMCHECK_PY names another one.
+PY = _sys.executable
+
+rule all:
+    input:
+        "results/claims.json",
+        "results/croissant.json",
+        "results/graph.ttl",
+        "results/dcat.ttl",
+
+
+rule prepare_moonshot_screen:
+    input:
+        raw="../data/covid_moonshot_activity_data.csv",
+        script="scripts/prepare_screen.py",
+    output:
+        "data/moonshot_screen.csv",
+    shell:
+        f"{PY} {{input.script}}"
+
+
+include: _CLAIMCHECK_RULES

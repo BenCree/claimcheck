@@ -1,0 +1,212 @@
+{
+  "@context": {
+    "@language": "en",
+    "@vocab": "https://schema.org/",
+    "citeAs": "cr:citeAs",
+    "column": "cr:column",
+    "conformsTo": "dct:conformsTo",
+    "containedIn": "cr:containedIn",
+    "cr": "http://mlcommons.org/croissant/",
+    "rai": "http://mlcommons.org/croissant/RAI/",
+    "data": {
+      "@id": "cr:data",
+      "@type": "@json"
+    },
+    "dataType": {
+      "@id": "cr:dataType",
+      "@type": "@vocab"
+    },
+    "dct": "http://purl.org/dc/terms/",
+    "examples": {
+      "@id": "cr:examples",
+      "@type": "@json"
+    },
+    "extract": "cr:extract",
+    "field": "cr:field",
+    "fileProperty": "cr:fileProperty",
+    "fileObject": "cr:fileObject",
+    "fileSet": "cr:fileSet",
+    "format": "cr:format",
+    "includes": "cr:includes",
+    "isLiveDataset": "cr:isLiveDataset",
+    "jsonPath": "cr:jsonPath",
+    "key": "cr:key",
+    "md5": "cr:md5",
+    "parentField": "cr:parentField",
+    "path": "cr:path",
+    "prov": "http://www.w3.org/ns/prov#",
+    "recordSet": "cr:recordSet",
+    "references": "cr:references",
+    "regex": "cr:regex",
+    "repeated": "cr:repeated",
+    "replace": "cr:replace",
+    "sc": "https://schema.org/",
+    "samplingRate": "cr:samplingRate",
+    "separator": "cr:separator",
+    "source": "cr:source",
+    "subField": "cr:subField",
+    "transform": "cr:transform",
+    "cc": "https://w3id.org/claimcheck/ns#"
+  },
+  "@type": "sc:Dataset",
+  "conformsTo": "http://mlcommons.org/croissant/1.1",
+  "name": "made_up_energy_vs_affinity",
+  "description": "Made-up interaction energies against made-up binding affinities, for 200 complexes",
+  "https://w3id.org/claimcheck/ns#context": "",
+  "distribution": [
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_energies_csv",
+      "name": "data_energies_csv",
+      "contentUrl": "../data/energies.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "f8c26d4d76e297b54cb798d7f97f09eaba16198ddcc81436fc39b2d6ac21bd0b",
+      "https://w3id.org/claimcheck/ns#origin": "computed"
+    },
+    {
+      "@type": "cr:FileObject",
+      "@id": "data_experimental_affinity_csv",
+      "name": "data_experimental_affinity_csv",
+      "contentUrl": "../data/experimental_affinity.csv",
+      "encodingFormat": "text/csv",
+      "sha256": "04f04544b610be73d418899917bd9cbfba50c95b1c93bb3fc41cabee2dd8e7a7",
+      "https://w3id.org/claimcheck/ns#origin": "manual",
+      "https://w3id.org/claimcheck/ns#manualSource": "made up by make_data.py, in place of a table that somebody exported by hand",
+      "https://w3id.org/claimcheck/ns#retrieved": "2026-12-30",
+      "https://w3id.org/claimcheck/ns#pinnedSha256": "04f04544b610be73d418899917bd9cbfba50c95b1c93bb3fc41cabee2dd8e7a7"
+    }
+  ],
+  "recordSet": [
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_energies_csv_records",
+      "name": "data_energies_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "energies",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_energies_csv_records/e_int_kcal",
+          "name": "e_int_kcal",
+          "description": "Interaction energy between the ligand and its pocket. Lower is stronger.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_energies_csv"
+            },
+            "extract": {
+              "column": "e_int_kcal"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "kcal/mol",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        },
+        {
+          "@type": "cr:Field",
+          "@id": "data_energies_csv_records/n_lig_atoms",
+          "name": "n_lig_atoms",
+          "description": "Number of heavy atoms in the ligand, which is its size.",
+          "dataType": "sc:Integer",
+          "source": {
+            "fileObject": {
+              "@id": "data_energies_csv"
+            },
+            "extract": {
+              "column": "n_lig_atoms"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "One made-up interaction energy for each complex, and the size of its ligand"
+    },
+    {
+      "@type": "cr:RecordSet",
+      "@id": "data_experimental_affinity_csv_records",
+      "name": "data_experimental_affinity_csv_records",
+      "https://w3id.org/claimcheck/ns#dataset": "affinity",
+      "field": [
+        {
+          "@type": "cr:Field",
+          "@id": "data_experimental_affinity_csv_records/experimental_pKD",
+          "name": "experimental_pKD",
+          "description": "Binding affinity as pKD. Higher is stronger. It is a logarithm, so it has no unit.",
+          "dataType": "sc:Float",
+          "source": {
+            "fileObject": {
+              "@id": "data_experimental_affinity_csv"
+            },
+            "extract": {
+              "column": "experimental_pKD"
+            }
+          },
+          "https://w3id.org/claimcheck/ns#unit": "1",
+          "https://w3id.org/claimcheck/ns#unitSystem": "UDUNITS-2"
+        }
+      ],
+      "description": "One made-up binding affinity for each complex, as pKD"
+    }
+  ],
+  "https://w3id.org/claimcheck/ns#joins": [
+    {
+      "key": "complex_name",
+      "left": "energies",
+      "right": "affinity",
+      "n_left": 200,
+      "n_right": 200,
+      "refused": null,
+      "n_matched": 200,
+      "n_left_unmatched": 0,
+      "n_right_unmatched": 0,
+      "coverage": 1.0
+    }
+  ],
+  "https://w3id.org/claimcheck/ns#claims": [
+    {
+      "x": "energies.e_int_kcal",
+      "y": "affinity.experimental_pKD",
+      "xUnit": "kcal/mol",
+      "yUnit": "1",
+      "crossDataset": true,
+      "method": "pearson",
+      "claimed": -0.5,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": -0.449985,
+      "ciLow": -0.558926,
+      "ciHigh": -0.327194,
+      "nUnits": 160,
+      "verdict": "agrees",
+      "status": "measured",
+      "why": "claimed -0.5 lies within the 95% CI [-0.559, -0.327] for r = -0.450, resampling 160 compound_group(s)",
+      "evidenceSource": "the plan: the energy ranks the ligands well enough to choose which ones get the expensive calculation",
+      "evidenceLocator": "context.toml#relationship-1",
+      "extractedBy": "human",
+      "level": null
+    },
+    {
+      "x": "energies.e_int_kcal",
+      "y": "energies.n_lig_atoms",
+      "xUnit": "kcal/mol",
+      "yUnit": "1",
+      "crossDataset": false,
+      "method": "pearson",
+      "claimed": 0.0,
+      "claimedRange": null,
+      "claimedLow": null,
+      "claimedHigh": null,
+      "estimate": -0.596816,
+      "ciLow": -0.67776,
+      "ciHigh": -0.502351,
+      "nUnits": 160,
+      "verdict": "refuted",
+      "status": "falsified",
+      "why": "claimed 0.0 lies OUTSIDE the 95% CI [-0.678, -0.502] for r = -0.597, resampling 160 compound_group(s)",
+      "evidenceSource": "what the plan takes for granted: the energy is about binding and not about size",
+      "evidenceLocator": "context.toml#relationship-2",
+      "extractedBy": "human",
+      "level": null
+    }
+  ]
+}

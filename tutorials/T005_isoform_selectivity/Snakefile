@@ -1,0 +1,39 @@
+# The steps of tutorial 5. The rule make_data makes up the data. claimcheck's own rules, included at the end, do the
+# rest: judge the claims, draw a figure for each, follow what rests on what, and build the dashboard.
+import os as _os
+import sys as _sys
+from pathlib import Path as _Path
+
+# claimcheck lies two folders up, so this also runs without installing it.
+_REPO = _Path(workflow.basedir).parents[1]
+_sys.path.insert(0, str(_REPO))
+from claimcheck.workflow import RULES as _CLAIMCHECK_RULES
+
+# The Python for every step. Set CLAIMCHECK_PY if it should not be the one that runs Snakemake.
+PY = _os.environ.get("CLAIMCHECK_PY") or _sys.executable
+
+rule all:
+    input:
+        "results/claims.json",
+        "results/belief.json",
+        "results/croissant.json",
+        "results/graph.ttl",
+        "results/dcat.ttl",
+
+
+# There is no input but the script itself, because nothing is measured or downloaded.
+rule make_data:
+    input:
+        script="scripts/make_data.py",
+    output:
+        "data/sites.csv",
+        "data/chains.csv",
+        "data/selective_structures.csv",
+        "data/mirror_pairs.csv",
+        "data/compounds.csv",
+        "data/two_assays.csv",
+    shell:
+        f"PYTHONPATH={_REPO} {PY} {{input.script}}"
+
+
+include: _CLAIMCHECK_RULES

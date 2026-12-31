@@ -1,0 +1,271 @@
+# Everything here is made up: the enzyme, the compounds and every number. scripts/make_data.py draws the tables, and
+# says at its top what is true about them.
+project.name = "t005_made_up_enzyme"
+project.title = "T005: Telling two forms of a made-up enzyme apart"
+project.license = "MIT"
+project.context = """
+An invented enzyme comes in two forms, form 1 and form 2. The lid over their pocket has the same sequence in both,
+so the naive guess is that it also has the same shape, and that no compound can tell the two apart. The 16 claims
+test that guess and what a chemist would ask next: does the lid move, does the gatekeeper side chain at the door of
+the pocket turn, does the handedness of a compound matter, does fluorine help, and does a cell assay read higher than
+one on the protein alone. The protein, the compounds and all numbers are made up by scripts/make_data.py. Nothing
+here says anything about a real enzyme.
+"""
+
+# What the columns in the claims hold. A claim on a column that has no line here is unverifiable, because nobody knows
+# its unit. This is the short way to write [[variables]] blocks, and TOML wants such a list above the first [[...]] of
+# the file.
+variables = [
+  { dataset = "sites", name = "is_lid", unit = "1", description = "1 for the 8 sites of the lid, 0 for the 17 of the pocket." },
+  { dataset = "sites", name = "ca_shift", unit = "angstrom", description = "How far the backbone (C-alpha) of the site moves between form 1 and form 2." },
+  { dataset = "sites", name = "side_chain_shift", unit = "angstrom", description = "How far the side chain of the site moves between form 1 and form 2." },
+  { dataset = "sites", name = "ca_shift_plus_2", unit = "angstrom", description = "ca_shift with exactly 2 angstrom added, for a known answer." },
+  { dataset = "chains", name = "is_gatekeeper_in", unit = "1", description = "1 if the gatekeeper side chain points into the pocket, 0 if it points out." },
+  { dataset = "chains", name = "chi2_deg", unit = "deg", description = "The chi2 angle of the gatekeeper side chain." },
+  { dataset = "selective", name = "follows_rule", unit = "1", description = "1 if the gatekeeper is out for a compound that prefers form 1, or in for one that prefers form 2." },
+  { dataset = "mirror_pairs", name = "right_minus_left", unit = "pEC50", description = "Potency of the right-handed form of a compound minus that of its mirror image." },
+  { dataset = "compounds", name = "has_fluorine", unit = "1", description = "1 if the compound carries fluorine, else 0." },
+  { dataset = "compounds", name = "pec50", unit = "pEC50", description = "Potency: minus log10 of the EC50 in mol/L." },
+  { dataset = "compounds", name = "pec50_copy", unit = "pEC50", description = "An exact copy of pec50, for a known answer." },
+  { dataset = "compounds", name = "pec50_shuffled", unit = "pEC50", description = "The same potencies dealt out again at random, for a control." },
+  { dataset = "compounds", name = "is_hit", unit = "1", description = "1 if pec50 is 6.7 (200 nM) or more, else 0." },
+  { dataset = "compounds", name = "logp", unit = "1", description = "How greasy the compound is: log10 of its octanol to water ratio." },
+  { dataset = "compounds", name = "n_heavy_atoms", unit = "atoms", description = "How big the compound is: its number of atoms without hydrogen." },
+  { dataset = "compounds", name = "n_heavy_atoms_copy", unit = "atoms", description = "An exact copy of n_heavy_atoms, for a known answer." },
+  { dataset = "compounds", name = "random_score", unit = "1", description = "A random number between 0 and 1, for a control." },
+  { dataset = "two_assays", name = "cell_minus_protein", unit = "pEC50", description = "Potency in the cell assay minus potency in the assay on the protein alone." },
+]
+
+# The six tables. For most claims the interval comes from drawing the data again and again. Rows that belong together
+# are drawn together, because they resemble each other: ten compounds of one sub-series tell you less than ten
+# unrelated ones. resampling_unit names what they share: the structure, the scaffold, the sub-series.
+[[datasets]]
+id = "sites"
+origin = "computed"
+level = "toy"
+files = ["data/sites.csv"]
+resampling_unit = "site_id"
+title = "Made up: 17 sites of the pocket and 8 of the lid, compared between form 1 and form 2"
+
+[[datasets]]
+id = "chains"
+origin = "computed"
+level = "toy"
+files = ["data/chains.csv"]
+resampling_unit = "structure_id"
+title = "Made up: the gatekeeper's angle in 32 chains of 22 crystal structures"
+
+[[datasets]]
+id = "selective"
+origin = "computed"
+level = "toy"
+files = ["data/selective_structures.csv"]
+resampling_unit = "structure_id"
+title = "Made up: 9 structures with a compound that prefers one of the two forms"
+
+[[datasets]]
+id = "mirror_pairs"
+origin = "computed"
+level = "toy"
+files = ["data/mirror_pairs.csv"]
+resampling_unit = "scaffold_id"
+title = "Made up: 15 compounds on 13 scaffolds, each measured with its mirror image"
+
+[[datasets]]
+id = "compounds"
+origin = "computed"
+level = "toy"
+files = ["data/compounds.csv"]
+resampling_unit = "subseries_id"
+title = "Made up: 120 compounds in 12 sub-series of 10"
+
+[[datasets]]
+id = "two_assays"
+origin = "computed"
+level = "toy"
+files = ["data/two_assays.csv"]
+resampling_unit = "compound_id"
+title = "Made up: 9 compounds measured in cells and on the protein alone"
+
+# S: the shape of the pocket. S1 is the naive guess, and it is wrong.
+[[relationships]]
+id = "S1_naive_lid_equals_pocket_ca_shift"
+x = "sites.is_lid"
+y = "sites.ca_shift"
+kind = "value"
+method = "mean_diff"
+claimed = 0.0
+# An interval so wide that it says nothing would also contain 0. With this limit, in angstrom, it cannot pass.
+max_ci_width = 1.0
+evidence.source = "The naive guess: the lid has the same sequence in both forms, so its backbone moves no further than that of the pocket."
+
+[[relationships]]
+id = "S2_lid_loop_sidechain_displacement"
+x = "sites.is_lid"
+y = "sites.side_chain_shift"
+kind = "value"
+method = "mean_diff"
+claimed_range = [1.5, 10.0]
+evidence.source = "If the lid does rearrange, its side chains should move at least 1.5 angstrom further than those of the pocket, and no more than 10."
+
+[[relationships]]
+id = "S3_gatekeeper_in_vs_out_chi2_split"
+x = "chains.is_gatekeeper_in"
+y = "chains.chi2_deg"
+kind = "value"
+method = "mean_diff"
+claimed_range = [110.0, 175.0]
+evidence.source = "The gatekeeper has two positions, in and out, and its chi2 angle should differ by 110 to 175 degrees between them."
+
+[[relationships]]
+id = "S4_selective_complexes_follow_gatekeeper_rule"
+x = "selective.follows_rule"
+y = "selective.follows_rule"
+kind = "value"
+method = "binomial_count"
+claimed_range = [0.60, 1.0]
+evidence.source = "A compound that prefers form 1 should turn the gatekeeper out and one that prefers form 2 should leave it in, in at least 60 % of the structures."
+
+# E: does the handedness of a compound matter?
+[[relationships]]
+id = "E1_mirror_pair_sign_test"
+x = "mirror_pairs.right_minus_left"
+y = "mirror_pairs.right_minus_left"
+kind = "value"
+method = "sign_test"
+event = "positive"
+claimed_range = [0.65, 1.0]
+evidence.source = "The right-handed form of a compound should beat its mirror image on at least 65 % of the scaffolds."
+
+[[relationships]]
+id = "E2_mirror_pair_mean_shift"
+x = "mirror_pairs.right_minus_left"
+y = "mirror_pairs.right_minus_left"
+kind = "value"
+method = "mean"
+claimed_range = [0.15, 0.80]
+evidence.source = "The right-handed form should be 0.15 to 0.80 log units more potent on average, which is 1.4 to 6 times."
+
+# C: what the potencies of 120 compounds say. C2 is refuted, so read the pooled spread of C3 with care.
+[[relationships]]
+id = "C1_fluorine_potency_gain"
+x = "compounds.has_fluorine"
+y = "compounds.pec50"
+kind = "value"
+method = "mean_diff"
+claimed = 0.0
+max_ci_width = 0.8
+evidence.source = "Fluorine should not change the potency: a gain of 0 log units."
+
+[[relationships]]
+id = "C2_subseries_variance_pool_check"
+x = "compounds.pec50"
+y = "compounds.pec50"
+kind = "value"
+method = "pool_check"
+group = "subseries_id"
+claimed = 1
+evidence.source = "Potency should scatter by the same amount in every sub-series, which is what pooling their spreads takes for granted."
+
+[[relationships]]
+id = "C3_within_subseries_pec50_pooled_sd"
+x = "compounds.pec50"
+y = "compounds.pec50"
+kind = "value"
+method = "pooled_sd"
+group = "subseries_id"
+pool_check = "C2_subseries_variance_pool_check"
+claimed_range = [0.30, 1.20]
+evidence.source = "The spread of potency inside a sub-series, pooled over all of them, should lie between 0.30 and 1.20 log units."
+
+[[relationships]]
+id = "C4_logp_vs_size_hit_enrichment"
+x = "compounds.is_hit"
+y = "compounds.logp"
+baseline = "compounds.n_heavy_atoms"
+kind = "correlation"
+method = "roc_auc_difference"
+claimed_range = [-0.35, 0.35]
+evidence.source = "Greasy compounds are also big ones, so logP should pick out the hits at most 0.35 better or worse (in AUROC) than plain size does."
+
+# A: does the cell assay read higher than the assay on the protein alone?
+[[relationships]]
+id = "A1_cell_assay_exceeds_protein_assay"
+x = "two_assays.cell_minus_protein"
+y = "two_assays.cell_minus_protein"
+kind = "value"
+method = "mean"
+claimed_range = [0.80, 3.00]
+evidence.source = "The cell assay should read 0.8 to 3 log units higher than the assay on the protein alone, because a cell amplifies a small effect."
+
+# KA: known answers. If one of these is refuted, the checker or the table is broken, not the science.
+[[relationships]]
+id = "KA1_coordinate_translation_shift_KNOWN_ANSWER"
+x = "sites.ca_shift_plus_2"
+y = "sites.ca_shift_plus_2"
+kind = "value"
+method = "mean"
+claimed_range = [2.5, 4.5]
+evidence.source = "Known answer: every backbone shift has exactly 2 angstrom added, so the mean has to come out between 2.5 and 4.5."
+
+[[relationships]]
+id = "KA2_sar_pec50_copy_spearman_KNOWN_ANSWER"
+x = "compounds.pec50"
+y = "compounds.pec50_copy"
+kind = "correlation"
+method = "spearman"
+claimed = 1.0
+tie_tol = 1e-9
+evidence.source = "Known answer: potency against an exact copy of itself has to give a rank correlation of 1."
+
+[[relationships]]
+id = "KA3_heavy_atom_self_diff_KNOWN_ANSWER"
+x = "compounds.is_hit"
+y = "compounds.n_heavy_atoms"
+baseline = "compounds.n_heavy_atoms_copy"
+kind = "correlation"
+method = "roc_auc_difference"
+claimed = 0.0
+evidence.source = "Known answer: size compared with an exact copy of itself has to give a difference of 0."
+
+# CTL: controls made of noise, with nothing to find. Chance refutes one now and then. Draw the noise again, and if it
+# is refuted once more, look for a mistake before you believe the rest.
+[[relationships]]
+id = "CTL1_shuffled_pec50_spearman_CONTROL"
+x = "compounds.pec50"
+y = "compounds.pec50_shuffled"
+kind = "correlation"
+method = "spearman"
+claimed = 0.0
+evidence.source = "Random control: potency against the same potencies dealt out again at random should show no correlation."
+
+[[relationships]]
+id = "CTL2_random_score_roc_auc_CONTROL"
+x = "compounds.is_hit"
+y = "compounds.random_score"
+kind = "correlation"
+method = "roc_auc"
+claimed = 0.5
+evidence.source = "Random control: a random score should pick out hits no better than a coin, which is an AUROC of 0.5."
+
+# What rests on what. Docking into one rigid model needs the lid to stay put. S1 claims that it does and is refuted, so
+# the shortlist gets a caveat. The triage rests on S4, E1 and A1, which hold, and gets none. Its model supersedes the
+# rigid one, which is no reason for doubt either.
+[belief]
+rests_on.rigid_homology_docking_shortlist = "rigid_homology_docking"
+rests_on.isoform_selective_lead_triage = "gated_selectivity_model"
+nodes = [
+  { id = "rigid_homology_docking", kind = "method", label = "Docking into one rigid model for both forms" },
+  { id = "same_sequence_means_same_lid", kind = "condition", label = "The lid has the same sequence in both forms, so it has the same shape" },
+  { id = "gated_selectivity_model", kind = "method", label = "Choosing compounds by the way they turn the gatekeeper" },
+  { id = "gatekeeper_follows_preference", kind = "condition", label = "Gatekeeper out for form 1, in for form 2" },
+  { id = "handedness_matters", kind = "condition", label = "The right-handed form of a compound beats its mirror image" },
+  { id = "cell_assay_reads_higher", kind = "condition", label = "The cell assay reads higher than the assay on the protein alone" },
+]
+claims = [
+  { subject = "rigid_homology_docking", predicate = "depends_on", object = "same_sequence_means_same_lid", tested_by = "S1_naive_lid_equals_pocket_ca_shift" },
+  { subject = "gated_selectivity_model", predicate = "supersedes", object = "rigid_homology_docking", status = "by_construction" },
+  { subject = "gated_selectivity_model", predicate = "depends_on", object = "gatekeeper_follows_preference", tested_by = "S4_selective_complexes_follow_gatekeeper_rule" },
+  { subject = "gated_selectivity_model", predicate = "depends_on", object = "handedness_matters", tested_by = "E1_mirror_pair_sign_test" },
+  { subject = "gated_selectivity_model", predicate = "depends_on", object = "cell_assay_reads_higher", tested_by = "A1_cell_assay_exceeds_protein_assay" },
+]

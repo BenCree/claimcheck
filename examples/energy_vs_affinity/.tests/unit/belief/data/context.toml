@@ -1,0 +1,170 @@
+# What this project says about its data. The numbers are made up, and make_data.py drew them. The story around
+# them is made up too: nobody docked anything or computed an energy.
+#
+# A new table is a [[datasets]] block, and a [[variables]] block for each column you want to talk about. A new
+# claim is a [[relationships]] block.
+
+[project]
+name = "made_up_energy_vs_affinity"
+title = "Made-up interaction energies against made-up binding affinities, for 200 complexes"
+
+# One kind of table: the project computes it. Normally a rule in the Snakefile does that and Snakemake keeps the
+# record, so there is nothing more to write here. This table was written by make_data.py, and no rule runs that
+# script. In a real project a rule would make the table.
+[[datasets]]
+id = "energies"
+origin = "computed"
+files = ["data/energies.csv"]
+title = "One made-up interaction energy for each complex, and the size of its ligand"
+# Two complexes of one compound are not independent, so the interval is computed by drawing whole compounds.
+resampling_unit = "compound_group"
+
+# The other kind: a person put the file here. This one stands in for a table that somebody exported by hand.
+# Nothing else knows where such a file came from, so `source`, `retrieved` and `sha256` are required. Every run
+# computes the sha256 again, and stops when the file has changed. If you meant to change it, write down the new
+# one (`sha256sum data/experimental_affinity.csv`), and say in the commit what changed.
+[[datasets]]
+id = "affinity"
+origin = "manual"
+files = ["data/experimental_affinity.csv"]
+title = "One made-up binding affinity for each complex, as pKD"
+source = "made up by make_data.py, in place of a table that somebody exported by hand"
+retrieved = "2026-12-30"
+sha256 = "04f04544b610be73d418899917bd9cbfba50c95b1c93bb3fc41cabee2dd8e7a7"
+
+# The columns. Without a `unit`, every claim about a column comes back `unverifiable`. "1" means that it has none.
+[[variables]]
+dataset = "energies"
+name = "e_int_kcal"
+unit = "kcal/mol"
+description = "Interaction energy between the ligand and its pocket. Lower is stronger."
+
+[[variables]]
+dataset = "energies"
+name = "n_lig_atoms"
+unit = "1"
+description = "Number of heavy atoms in the ligand, which is its size."
+
+[[variables]]
+dataset = "affinity"
+name = "experimental_pKD"
+unit = "1"
+description = "Binding affinity as pKD. Higher is stronger. It is a logarithm, so it has no unit."
+
+# The claim: the lower the energy, the better the ligand binds. The columns are in different tables, so `join`
+# names the column that pairs the rows. If one table has a name twice, the claim comes back `unverifiable`, because
+# the join would make pairs that nobody measured.
+[[relationships]]
+x = "energies.e_int_kcal"
+y = "affinity.experimental_pKD"
+join = "complex_name"
+kind = "correlation"
+method = "pearson"
+claimed = -0.5
+[relationships.evidence]
+source = "the plan: the energy ranks the ligands well enough to choose which ones get the expensive calculation"
+locator = "context.toml#relationship-1"
+extracted_by = "human"
+
+# The control, and it matters more than the claim. If the energy goes with the size of the ligand, ranking by it
+# favours big molecules.
+[[relationships]]
+x = "energies.e_int_kcal"
+y = "energies.n_lig_atoms"
+kind = "correlation"
+method = "pearson"
+claimed = 0.0
+[relationships.evidence]
+source = "what the plan takes for granted: the energy is about binding and not about size"
+locator = "context.toml#relationship-2"
+extracted_by = "human"
+
+# What rests on what, so that a refuted claim also puts a warning on the numbers that rest on it. To see them, run
+# `python -m claimcheck.relate .` and then `python -m claimcheck.belief .`. With `tested_by`, the verdict of that
+# relationship decides the status of a claim. Without it, you write the status yourself.
+[belief.rests_on]
+# A name you will ask about later, and the node it rests on. Here the names are the two tables.
+energies = "energy"
+affinity = "measured_affinity"
+
+[[belief.nodes]]
+id = "energy"
+kind = "quantity"
+label = "The made-up interaction energy of the docked pose"
+
+[[belief.nodes]]
+id = "interaction_strength"
+kind = "quantity"
+label = "How strongly the ligand really holds on to its pocket"
+
+[[belief.nodes]]
+id = "measured_affinity"
+kind = "reference"
+label = "The made-up binding affinity, as pKD"
+
+[[belief.nodes]]
+id = "docked_pose"
+kind = "representation"
+label = "The pose that the energy is computed for"
+
+[[belief.nodes]]
+id = "crystal_pose"
+kind = "reference"
+label = "The pose that the complex really has"
+
+[[belief.nodes]]
+id = "older_docking_score"
+kind = "method"
+label = "The older docking score that the energy replaced"
+
+# The data agree with this one, so it carries no warning.
+[[belief.claims]]
+subject = "energy"
+predicate = "preserves_ordering_of"
+object = "measured_affinity"
+tested_by = "energies.e_int_kcal ~ affinity.experimental_pKD"
+
+# The data refute this one: an energy that measures the interaction should not follow the size. So every number
+# from the energies table gets a warning, also the correlation that agreed.
+[[belief.claims]]
+subject = "energy"
+predicate = "approximates"
+object = "interaction_strength"
+tested_by = "energies.e_int_kcal ~ energies.n_lig_atoms"
+
+# Nobody tested whether the pose is right. That is two steps away from the energies table, and the warning still
+# arrives there.
+[[belief.claims]]
+subject = "energy"
+predicate = "depends_on"
+object = "docked_pose"
+status = "by_construction"
+
+[[belief.claims]]
+subject = "docked_pose"
+predicate = "approximates"
+object = "crystal_pose"
+status = "assumed"
+
+# Here a warning has to stop. Nobody tested the older docking score either, but the energy replaced it, so a doubt
+# about that score is no doubt about the energy.
+[[belief.claims]]
+subject = "energy"
+predicate = "supersedes"
+object = "older_docking_score"
+status = "by_construction"
+
+[[belief.claims]]
+subject = "older_docking_score"
+predicate = "approximates"
+object = "interaction_strength"
+status = "assumed"
+
+# Why each job was started, and what would have counted as success. Snakemake knows what ran, and not why. These
+# three are made up too, one of each kind:
+#   dock    was checked and passed, so its file is published as a file that exists.
+#   score   was checked and refuted, so its file is published as asked for, and not as made.
+#   probe   had nothing to check. That is not a failure, so it is counted apart.
+[jobs]
+records = "jobs.jsonl"
+agent = "example-cluster"
