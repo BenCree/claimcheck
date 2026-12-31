@@ -6,11 +6,14 @@ A check that passes because it found nothing to read would be worse than no chec
 from __future__ import annotations
 
 import doctest
+import json
 import math
+import os
 import random
 import re
 import subprocess
 import sys
+import time
 from itertools import product
 from pathlib import Path
 
@@ -28,6 +31,7 @@ from claimcheck.bestpractices import (
     alchemical,
     at_least,
     at_most,
+    enhanced_sampling,
     foundations,
     monte_carlo,
     protein_ff_benchmarks,
@@ -65,12 +69,13 @@ def test_an_empty_or_broken_file_is_never_a_pass_and_never_a_crash(check, text):
         "raw_edges.tsv",
         "cycle_closure.csv",
         "overlap.csv",
-        "transitions.csv",
+        "mixing.csv",
         "exchange.csv",
         "state.csv",
         "md_log.txt",
         "energy.xvg",
         "receipt.json",
+        "readouts.json",
         "timing.json",
         "fit.py",
         "md.mdp",
@@ -103,6 +108,8 @@ def test_the_two_reports_of_openfe_can_be_read_as_they_are():
     for check in (alchemical.network_has_cycles, alchemical.cycles_close, alchemical.results_are_reliable):
         assert try_out(check, {"ddg_edges.tsv": loop}) == PASS
     assert try_out(alchemical.cycles_close, {"ddg_edges.tsv": loop.replace("2.1", "-2.1")}) == FAIL
+    # Its replicas are those of an exchange, and say nothing about how often a transformation was run.
+    assert try_out(alchemical.enough_repeats, {"edges.csv": "ligand_a,ligand_b,n_replicas\nA,B,11\n"}) == UNTESTABLE
 
 
 def test_an_estimator_counts_when_it_is_imported_and_not_when_it_is_mentioned():
@@ -111,6 +118,9 @@ def test_an_estimator_counts_when_it_is_imported_and_not_when_it_is_mentioned():
     assert (
         try_out(alchemical.samples_are_decorrelated, {"notes.py": '"""Values from pymbar and MBAR."""'}) == UNTESTABLE
     )
+    # The workflow of alchemlyb thins the samples by itself.
+    for line in ("from alchemlyb.workflows import ABFE\n", "from alchemlyb import workflows\n"):
+        assert try_out(alchemical.samples_are_decorrelated, {"fit.py": line}) == PASS
 
 
 def test_a_loop_adds_up_only_the_edges_on_it():
@@ -132,18 +142,105 @@ def test_the_limits_are_in_kcal_and_kj_are_converted():
     table = "edge,ddg (kJ/mol),sigma (kJ/mol)\nA~B,40,{}\n"
     assert try_out(alchemical.results_are_reliable, {"edges.csv": table.format(4.1)}) == PASS
     assert try_out(alchemical.results_are_reliable, {"edges.csv": table.format(4.3)}) == FAIL
+    loop = "cycle,sum_ddg_kj,sigma\nA-B-C,7,2\n"
+    assert try_out(alchemical.cycles_close, {"cycle_closure.csv": loop}) == FAIL, "4 kJ/mol are two errors, 7 are not"
 
 
-def test_the_distance_to_the_experiment_is_not_a_standard_error():
-    table = "edge,ddg_exp,ddg_calc,abs_err_calc\nA~B,40.0,1.2,3.0\n"
-    assert try_out(alchemical.results_are_reliable, {"edges.csv": table}) == UNTESTABLE
+def test_the_unit_can_stand_in_context_toml_and_a_guess_is_named(tmp_path):
+    """`claimcheck` asks for the unit of every column that a claim uses, so the checks have to believe it too."""
+    (tmp_path / "ddg.csv").write_text("edge,ddg,sigma\nA~B,4,1.4\n")
+    (tmp_path / "cycle_closure.csv").write_text("cycle,sum_ddg\nA-B-C,1.4\n")
+    for check in (alchemical.results_are_reliable, alchemical.cycles_close):
+        said = check(Context(tmp_path))
+        assert said.status == FAIL and ".csv, read as kcal/mol" in said.detail
+    files = '[[datasets]]\nid = "d"\nfiles = ["ddg.csv", "cycle_closure.csv"]\n'
+    unit = '[[variables]]\ndataset = "d"\nname = "{}"\nunit = "{}"\n'
+
+    def answers(ddg: str, sum_ddg: str) -> list[str]:
+        (tmp_path / "context.toml").write_text(files + unit.format("ddg", ddg) + unit.format("sum_ddg", sum_ddg))
+        return [
+            check(Context(tmp_path)).status for check in (alchemical.results_are_reliable, alchemical.cycles_close)
+        ]
+
+    assert answers("kJ/mol", "KiloJ-PER-MOL") == [PASS, PASS]
+    assert answers("kcal/mol", "kcal/mol") == [FAIL, FAIL]
+    assert "(A~B in ddg.csv)" in alchemical.results_are_reliable(Context(tmp_path)).detail
+    # A unit that the checks do not know is not a reason to guess, but a block without a unit is.
+    assert answers("J/mol", "eV") == [UNTESTABLE, UNTESTABLE]
+    assert answers("", "") == [FAIL, FAIL]
+
+
+def test_the_unit_of_another_table_does_not_count(tmp_path):
+    """One table for each engine, with the same columns in different units, as in the case that showed this."""
+    context = ""
+    for engine, unit in (("gromacs", "kJ/mol"), ("openmm", "kcal/mol")):
+        (tmp_path / f"{engine}_edges.csv").write_text("edge,ddg,sigma\nA~B,4,0.9\n")
+        context += f'[[datasets]]\nid = "{engine}"\nfiles = ["./{engine}_edges.csv"]\n'
+        context += f'[[variables]]\ndataset = "{engine}"\nname = "ddg"\nunit = "{unit}"\n'
+    (tmp_path / "context.toml").write_text(context)
+    tables = alchemical._edge_tables(Context(tmp_path))
+    errors = {name: round(edge.error, 3) for name, (edge,) in tables.items()}
+    assert errors == {"gromacs_edges.csv": 0.215, "openmm_edges.csv": 0.9}
+    # A table that is in no dataset could be either of them.
+    (tmp_path / "old_edges.csv").write_text("edge,ddg,sigma\nA~B,4,0.9\n")
+    assert list(alchemical._edge_tables(Context(tmp_path))) == list(tables)
+
+
+def test_the_original_of_a_copy_has_the_same_unit(tmp_path):
+    """`scaffold` copies a table into data/ and lists only the copy."""
+    (tmp_path / "ddg.csv").write_text("edge,ddg,sigma\nA~B,4,4.4\n")
+    (tmp_path / "context.toml").write_text(
+        '[[datasets]]\nid = "d"\nfiles = ["data/ddg.csv"]\n'
+        '[[variables]]\ndataset = "d"\nname = "ddg"\nunit = "kJ/mol"\n'
+    )
+    said = alchemical.results_are_reliable(Context(tmp_path)).detail
+    assert "the worst is 1.05 (A~B in ddg.csv, read as kJ/mol)" in said
+
+
+@pytest.mark.parametrize(
+    ("header", "limit"),
+    [
+        ("ddg_kcal_mol", 1),
+        ("ddg_kJ_per_mol", 4.18),
+        ("ddg_kT", 1.69),
+        ("ddg (k_B T)", 1.69),
+        ("ddg", 1),
+        ("ddg_k_total", 1),
+        ("ddg_300K_T4L", 1),
+    ],
+)
+def test_the_unit_in_the_header_counts(header, limit):
+    """One kcal/mol is the limit for the error. In another unit that is another number."""
+    for error, answer in ((0.95 * limit, PASS), (1.05 * limit, FAIL)):
+        table = f"edge,{header},sigma\nA~B,4,{error}\n"
+        assert try_out(alchemical.results_are_reliable, {"ddg.csv": table}) == answer
+
+
+@pytest.mark.parametrize("word", ["exp", "meas", "obs", "ref", "lit"])
+def test_a_measurement_and_the_distance_to_it_are_not_judged(word):
+    check = alchemical.results_are_reliable
+    for distance in ("abs_err_calc", "error", "ddg_error", f"sigma_{word}"):
+        table = f"edge,ddg_{word},ddg_calc,{distance}\nA~B,40.0,1.2,3.0\n"
+        assert try_out(check, {"edges.csv": table}) == UNTESTABLE, distance
+    assert try_out(check, {"edges.csv": f"edge,ddg_{word},ddg_calc,sigma\nA~B,40.0,1.2,0.3\n"}) == PASS
+
+
+def test_the_name_of_a_column_has_to_be_that_of_an_error():
+    for name, answer in {"error": FAIL, "unc_kcal": FAIL, "ddg_uncertainty": FAIL, "stderr": FAIL}.items():
+        table = f"edge,ddg,{name}\nA~B,1.2,3.0\n"
+        assert try_out(alchemical.results_are_reliable, {"edges.csv": table}) == answer, name
+    # Transformations that change a charge are often given with and without a correction.
+    table = "edge,ddg,ddg_uncorrected,ddg_err\nA~B,1.0,3.4,0.2\n"
+    assert try_out(alchemical.results_are_reliable, {"edges.csv": table}) == PASS
 
 
 def test_an_overlap_matrix_from_pandas_or_numpy_can_be_read():
     with_index = ",0,1\n0,0.9,0.1\n1,0.1,0.9\n"
+    with_tabs = with_index.replace(",", "\t")
     with_header = "0,1\n0.9,0.1\n0.1,0.9\n"
     with_spaces = "9.0e-01 1.0e-01\n1.0e-01 9.0e-01\n"
-    for text in (with_index, with_header, with_spaces):
+    from_a_loop = "\t0.9\t0.1\n\t0.1\t0.9\n"
+    for text in (with_index, with_tabs, with_header, with_spaces, from_a_loop):
         assert try_out(alchemical.windows_overlap, {"overlap.csv": text}) == PASS
         assert (
             try_out(
@@ -153,14 +250,31 @@ def test_an_overlap_matrix_from_pandas_or_numpy_can_be_read():
         )
 
 
+def test_an_overlap_of_something_else_is_no_answer():
+    """Each row of the matrix of MBAR adds up to 1. The overlaps of a set of orbitals have ones on the diagonal."""
+    assert try_out(alchemical.windows_overlap, {"overlap.csv": "1,0.2,0.01\n0.2,1,0.3\n0.01,0.3,1\n"}) == UNTESTABLE
+
+
+def test_a_script_with_many_empty_lines_is_read_quickly():
+    """The pattern once ran over line ends. Then the time grew with the square of the empty lines, to 14 s for these."""
+    start = time.monotonic()
+    assert try_out(alchemical.samples_are_decorrelated, {"input.py": "\n" * 40_000 + "import numpy\n"}) == UNTESTABLE
+    assert time.monotonic() - start < 10
+
+
 # ── settings and logs ────────────────────────────────────────────────────────
 
 
+@pytest.mark.parametrize("name", ["coulombtype", "coulomb-type", "Coulomb_Type"])
+def test_gromacs_passes_over_hyphens_in_the_names_of_settings(name):
+    assert try_out(foundations.charges_are_summed, {"md.mdp": f"nsteps = 5000\n{name} = PME\n"}) == PASS
+
+
 def test_openmm_numbers_its_methods_for_charges():
-    """0 and 1 are for a molecule without a box, 2 is a cutoff in a box, and 3 to 5 are Ewald sums."""
+    """0 and 1 are for a molecule without a box, 2 is a reaction field, and 3 to 5 are Ewald sums."""
     system = '<System><Forces><Force cutoff=".9" method="{}" type="NonbondedForce"/></Forces></System>'
     answers = [try_out(foundations.charges_are_summed, {"system.xml": system.format(n)}) for n in range(6)]
-    assert answers == [UNTESTABLE, UNTESTABLE, FAIL, PASS, PASS, PASS]
+    assert answers == [UNTESTABLE] * 3 + [PASS] * 3
 
 
 def test_a_treatment_of_charges_that_the_paper_does_not_mention_gets_no_answer():
@@ -187,28 +301,93 @@ def test_only_the_longest_run_has_to_be_free_of_berendsen():
 
 def test_minimisation_and_coarse_grained_runs_are_left_out():
     minimise = "integrator = steep\nnsteps = 5000\nemtol = 100\n"
-    beads = "integrator = md\ndt = 0.02\nnsteps = 5000\ncoulombtype = reaction-field\n"
-    for check in (foundations.charges_are_summed, foundations.step_is_short_enough):
-        assert try_out(check, {"em.mdp": minimise, "martini.mdp": beads}) == UNTESTABLE
+    beads = "integrator = md\ndt = 0.01\nnsteps = NSTEPS\ncoulombtype = reaction-field\n"
+    # They are settled in short steps and with Berendsen coupling, and that is not the production run either.
+    settle = "integrator = md\ndt = 0.002\nnsteps = 5000\ntcoupl = berendsen\n"
+    for check in foundations.CHECKS:
+        assert try_out(check.fn, {"em.mdp": minimise}) == UNTESTABLE
+        assert try_out(check.fn, {"1/settle.mdp": settle}) == FAIL
+        assert try_out(check.fn, {"1/settle.mdp": settle, "2/martini.mdp": beads}) == UNTESTABLE
 
 
+OPENMM = '#"Step","Time (ps)","Potential Energy (kJ/mole)","Box Volume (nm^3)"\n'
 XVG = '# made by gmx energy\n@    title "GROMACS Energies"\n@ s0 legend "Potential"\n@ s1 legend "Volume"\n'
 
 
 def test_logs_of_openmm_and_gromacs_are_read_and_a_fixed_box_does_not_count():
     """The volume of a run in a fixed box never changes. That is no drift, and no sign of a steady run either."""
-    noise = [-1000.0, -995.0, -1005.0, -998.0, -1002.0, -996.0, -1004.0, -999.0]
-    openmm = '#"Step","Time (ps)","Potential Energy (kJ/mole)","Box Volume (nm^3)"\n'
-    steady = {
-        "md_log.txt": openmm + "".join(f"{i},{i},{e},300.0\n" for i, e in enumerate(noise)),
-        "energy.xvg": XVG + "".join(f"  {i}.000  {e}  300.0\n" for i, e in enumerate(noise)),
+    steady = [-1000.0, -995.0, -1005.0, -998.0, -1002.0, -996.0, -1004.0, -999.0] * 25
+    rising = [-1000.0 + 20 * i for i in range(200)]
+    for energies, answer in ((steady, PASS), (rising, FAIL), ([-5.0] * 200, UNTESTABLE)):
+        openmm = OPENMM + "".join(f"{i},{i},{e},300.0\n" for i, e in enumerate(energies))
+        gromacs = XVG + "".join(f"  {i}.000  {e}  300.0\n" for i, e in enumerate(energies))
+        assert try_out(sampling_uncertainty.nothing_drifts, {"md_log.txt": openmm}) == answer
+        assert try_out(sampling_uncertainty.nothing_drifts, {"energy.xvg": gromacs}) == answer
+
+
+def test_only_the_log_of_a_run_that_should_be_steady_is_judged():
+    """A warning about a run that is meant to change, or about a table that is no log, would be wrong every time."""
+    rows = "".join(f"{i},{i},{-1000 + 20 * i},300.0\n" for i in range(200))
+    names = {
+        FAIL: ["prod/state.csv", "gem/state.csv", "nonequilibrium/state.csv"],
+        UNTESTABLE: ["em/state.csv", "1_minimisation/state.csv", "heating_state.csv", "equil/npt/state.csv"],
     }
-    for name, text in steady.items():
-        assert try_out(sampling_uncertainty.nothing_drifts, {name: text}) == PASS
-        for i, e in enumerate(noise):
-            text = text.replace(str(e), str(-1000.0 + 20 * i))
-        assert try_out(sampling_uncertainty.nothing_drifts, {name: text}) == FAIL
-    assert try_out(sampling_uncertainty.nothing_drifts, {"state.csv": openmm + "1,1,-5.0,300.0\n" * 9}) == UNTESTABLE
+    for answer, files in names.items():
+        for name in files:
+            assert try_out(sampling_uncertainty.nothing_drifts, {name: OPENMM + rows}) == answer, name
+    # A shorter log can look like this by chance, and an experiment has no time in ps.
+    short = OPENMM + "".join(rows.splitlines(keepends=True)[:199])
+    assert try_out(sampling_uncertainty.nothing_drifts, {"state.csv": short}) == UNTESTABLE
+    measured = "Time (s),Potential (V)\n" + "".join(f"{i},{i}\n" for i in range(200))
+    assert try_out(sampling_uncertainty.nothing_drifts, {"steady_state.csv": measured}) == UNTESTABLE
+
+
+@pytest.mark.parametrize(
+    ("times", "equil_ps", "answer"),
+    [
+        ("Time (ps) 1100 1200", 1000, PASS),
+        ("Time (ps) 900 1000", 1000, FAIL),
+        ("Time (ps) 100 200", 1000, UNTESTABLE),
+        ("Time (ps) 0 100", 1000, UNTESTABLE),
+        ("Time (ps) 0 0", 1000, UNTESTABLE),
+        ("Time (ns) 1.1 1.2", 1000, UNTESTABLE),
+        ("Time (ps) 1100 1200", 0, UNTESTABLE),
+        ("Time (ps) 1100 1200", -5, UNTESTABLE),
+    ],
+)
+def test_a_log_with_a_clock_of_its_own_says_nothing_about_the_equilibration(times, equil_ps, answer):
+    """A log that starts at zero, or one interval after it, can be right: the production run has set the clock back, or
+    a script cuts the first part later. An equilibration of no length can have been a simulation of its own."""
+    name, first, second = times.rsplit(maxsplit=2)
+    log = f"Step,{name},Density (g/mL)\n1,{first},1.01\n2,{second},1.02\n"
+    files = {"run/state.csv": log, "run/receipt.json": json.dumps({"equil_ps": equil_ps})}
+    assert try_out(sampling_uncertainty.equilibration_is_cut, files) == answer
+
+
+def test_the_number_of_samples_can_stand_beside_each_average():
+    check = sampling_uncertainty.independent_samples_recorded
+    each = '{"rmsd": {"mean": 1.2, "n_eff": 45}, "rg": {"mean": 15.1, "n_eff": 60}}'
+    assert try_out(check, {"run_1/readouts.json": each}) == PASS
+    assert try_out(check, {"run_1/readouts.json": each.replace("n_eff", "sem")}) == FAIL
+    assert try_out(check, {"assay_readouts.json": '{"well_A1": 0.7}'}) == UNTESTABLE
+
+
+@pytest.mark.parametrize(
+    ("names", "answer"),
+    [
+        (["n_eff", "neff", "rmsd_n_eff", "n_independent", "tau_ps", "tauint", "autocorrelation_time_ps"], PASS),
+        (["run_index", "mutation_effect", "protein_efficiency", "tautomer"], FAIL),
+    ],
+)
+def test_the_number_of_samples_is_not_found_inside_another_word(names, answer):
+    for name in names:
+        files = {"readouts.json": json.dumps({"rmsd": 1.2, name: 3})}
+        assert try_out(sampling_uncertainty.independent_samples_recorded, files) == answer, name
+
+
+def test_the_transitions_of_a_markov_model_are_not_those_of_replicas():
+    files = {"msm_transition_matrix.csv": "0.9,0.1\n0.1,0.9\n"}
+    assert try_out(enhanced_sampling.replicas_move, files) == UNTESTABLE
 
 
 # ── the box around a protein ─────────────────────────────────────────────────
@@ -267,6 +446,14 @@ def test_only_a_whole_protein_in_its_box_is_measured():
         good.split("\n", 1)[1],
     ):
         assert try_out(check, {"solvated.pdb": nothing_to_measure}) == UNTESTABLE
+
+
+def test_a_crystal_is_not_taken_for_a_box_of_water():
+    """1KE6 has a small cell, but its neighbours are turned copies. Only P 1 has plain ones, as a simulation has."""
+    protein = [("ALA", 10, 10, 10), ("GLY", 25, 12, 10), ("LYS", 40, 10, 10)]
+    for group, answer in (("P 1", FAIL), ("P 1           1", FAIL), ("P 21 21 21    4", UNTESTABLE)):
+        text = _pdb(CUBE.format(45).replace("P 1", group), protein)
+        assert try_out(protein_ff_benchmarks.box_is_wide_enough, {"waters_and_ions.pdb": text}) == answer
 
 
 def test_the_distance_to_the_copy_is_never_overestimated():
@@ -348,6 +535,26 @@ def test_a_check_that_breaks_gives_no_answer_and_does_not_stop_the_others(tmp_pa
 def test_not_applicable_needs_a_reason():
     with pytest.raises(ValueError, match="reason"):
         Result(NA, "")
+
+
+def test_only_files_are_read(tmp_path):
+    """Opening a pipe would wait for ever. In a folder without the right to enter, asking about a file is an error."""
+    _project(tmp_path, 5)
+    os.mkfifo(tmp_path / "old_edges.csv")
+    # This one lies beside a log, and the check of the equilibration reads every JSON file there.
+    (tmp_path / "state.csv").write_text("Time (ps),Density (g/mL)\n1100,1.01\n1200,1.02\n")
+    os.mkfifo(tmp_path / "receipt.json")
+    (tmp_path / "new_edges.csv").symlink_to(tmp_path / "nowhere")
+    closed = tmp_path / "closed"
+    closed.mkdir()
+    (closed / "edges.csv").touch()
+    closed.chmod(0o400)
+    try:
+        found = {path.name for path in Context(tmp_path).find("*edges.csv")}
+        assert found == {"edges.csv"}
+        assert main(["--root", str(tmp_path)]) == 1
+    finally:
+        closed.chmod(0o700)
 
 
 def test_hidden_folders_are_not_searched(tmp_path):

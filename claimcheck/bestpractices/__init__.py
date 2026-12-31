@@ -5,9 +5,9 @@ where the limit comes from. Run them all on a project:
 
     python -m claimcheck.bestpractices --root my_project
 
-There are four answers. `PASS` and `FAIL` mean that a number was found and compared. `UNTESTABLE` means that the
-file was not there, so nothing is known, and it never counts as a pass. `N/A` means that the question does not
-apply to this project.
+There are four answers. `PASS` and `FAIL` mean that a number was found and compared. `UNTESTABLE` means that there
+was no file that the check can judge, so nothing is known, and it never counts as a pass. `N/A` means that the
+question does not apply to this project.
 
 Each paper has its own module here, with a `PAPER` and a list of `CHECKS`. To add a check, write a function that
 takes a `Context` and returns a `Result`, show it a file that passes and one that fails in its docstring, and add
@@ -17,13 +17,17 @@ it to the list.
 from __future__ import annotations
 
 import fnmatch
+import math
 import os
 import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
-from typing import Final, Literal
+from typing import Any, Final, Literal
+
+from claimcheck._io import read_context
+from claimcheck.exceptions import ProjectError, Unanswerable
 
 __all__ = [
     "FAIL",
@@ -95,6 +99,8 @@ class Context:
     """The project under test. A check only reads from it, it never writes."""
 
     root: Path = field(default_factory=Path.cwd)
+    #: A check that would have to read a bigger file gives no answer.
+    max_bytes: float = math.inf
 
     @cached_property
     def _files(self) -> list[tuple[str, str]]:
@@ -123,15 +129,37 @@ class Context:
         >>> try_out(has_overlap, {"run/Overlap_1.csv": ""})
         'PASS'
         """
-        return [
+        paths = [
             Path(folder, name)
             for folder, name in self._files
             if any(fnmatch.fnmatchcase(name.lower(), pattern) for pattern in patterns)
         ]
+        # A pipe, or a link that leads nowhere, is no file. In a folder that we may not enter, only this way of asking
+        # gives an answer and no error.
+        return [self.readable(path) for path in paths if os.path.isfile(path)]
+
+    def readable(self, path: Path) -> Path:
+        """The path itself, unless the file is bigger than `max_bytes`. Then the check that asks gives no answer:
+        leaving out only that file could turn it into a wrong one."""
+        if os.path.isfile(path) and path.stat().st_size > self.max_bytes:
+            raise Unanswerable(f"{self.name(path)} is too big")
+        return path
 
     def name(self, path: Path) -> str:
-        """How to call a file in a message: its path inside the project."""
-        return path.relative_to(self.root).as_posix()
+        """How to call a file in a message: its path inside the project.
+
+        A name can hold bytes that are no text, for example after unpacking an old ZIP file. Nothing can print those,
+        so they are spelled out. Two names must not become the same.
+        """
+        return path.relative_to(self.root).as_posix().encode(errors="backslashreplace").decode()
+
+    @cached_property
+    def declared(self) -> dict[str, Any]:
+        """What `context.toml` says, or nothing if there is none that can be read."""
+        try:
+            return read_context(self.root)
+        except ProjectError:
+            return {}
 
     @property
     def results(self) -> Path:

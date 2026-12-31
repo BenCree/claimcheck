@@ -10,6 +10,7 @@ import csv
 import json
 import math
 import re
+import textwrap
 from pathlib import Path
 from typing import Any
 
@@ -76,7 +77,10 @@ def matrix(path: Path) -> list[list[float]]:
     The cells may be separated by commas or by spaces. A header line and an index column, as pandas writes
     them, are dropped.
     """
-    rows = [re.split(r"\s*,\s*|\s+", line.strip()) for line in text_of(path).splitlines() if line.strip()]
+    # What all lines begin with is dropped. If only the first one begins with a tab, that is the empty corner.
+    text = textwrap.dedent(text_of(path))
+    lines = [line.rstrip().lstrip(" ") for line in text.splitlines() if line.strip()]
+    rows = [re.split(r"\s*,\s*|\s+", line) for line in lines]
     if not rows:
         return []
     # The corner above an index is empty, so it is not a number.
@@ -106,14 +110,14 @@ def json_object(path: Path) -> dict[str, Any]:
 def mdp(path: Path) -> dict[str, str]:
     """The settings in a GROMACS `.mdp` file.
 
-    GROMACS does not care about upper and lower case, and reads `-` and `_` as the same.
+    GROMACS does not care about upper and lower case, and passes over every `-` and `_` in a name.
     """
     settings = {}
     for line in text_of(path).splitlines():
         # Everything after a semicolon is a comment.
         name, equals, value = line.partition(";")[0].partition("=")
         if equals:
-            settings[name.strip().lower().replace("_", "-")] = value.strip().lower()
+            settings[re.sub("[-_]", "", name).strip().lower()] = value.strip().lower()
     return settings
 
 
@@ -153,7 +157,9 @@ def _pdb(lines: list[str]) -> tuple[list[Vector], list[tuple[str, Vector]]]:
     box: list[Vector] = []
     atoms = []
     for line in lines:
-        if line.startswith("CRYST1"):
+        # In a crystal the neighbours of a molecule are turned and shifted copies. Only in the space group P 1 is the
+        # next box a plain copy, as in a simulation.
+        if line.startswith("CRYST1") and line[55:66].strip() in ("", "P 1", "P1"):
             sizes = [
                 number(line[start:end]) for start, end in ((6, 15), (15, 24), (24, 33), (33, 40), (40, 47), (47, 54))
             ]

@@ -16,6 +16,7 @@ import re
 from collections import Counter
 from collections.abc import Iterator
 from itertools import pairwise
+from pathlib import Path
 from typing import NamedTuple
 
 from claimcheck.bestpractices import (
@@ -44,16 +45,21 @@ PAPER = Paper(
 
 #: Tables with one line for each transformation. An "edge" is one transformation between two ligands.
 EDGE_TABLES = ("*edges*.csv", "*edges*.tsv", "*ddg*.csv", "*ddg*.tsv")
+NO_TABLE = "no table (*edges* or *ddg*, .csv or .tsv) in kcal/mol, kJ/mol or kT"
 
 #: The columns with the two ligands: ligand_i and ligand_j from OpenFE, or ligand_a, lig_b, state_a and so on.
 FIRST_LIGAND = r"^(ligand|lig|state)_?(i|a|1)$"
 SECOND_LIGAND = r"^(ligand|lig|state)_?(j|b|2)$"
 
-#: The calculated difference. A column such as ddg_exp holds the measurement, so it does not count.
-DDG = r"^ddg(?!.*exp)"
+#: What stands in the names of the columns that come from an experiment.
+MEASURED = r"exp|meas|(?<![a-z])(obs|ref|lit)"
 
-#: Its standard error. The name has to start with it: abs_err is the distance to the experiment, another thing.
-STANDARD_ERROR = r"^(ddg_?)?(sigma|unc|std|sem|err)"
+#: The calculated difference, so not a column such as ddg_exp.
+DDG = rf"^ddg(?!.*({MEASURED}))"
+
+#: Its standard error. The name has to start with it, because abs_err is the distance to the experiment. And
+#: ddg_uncorrected is no uncertainty.
+STANDARD_ERROR = rf"^(?!.*({MEASURED}))(ddg_?)?(sigma|std|err|uncert|(unc|sem)(?![a-z]))"
 
 
 class Edge(NamedTuple):
@@ -73,17 +79,55 @@ class Cycle(NamedTuple):
     error: float
 
 
+#: How many kcal/mol there are in one of each unit. For kT, which pymbar and alchemlyb use, that is at 298 K.
+IN_KCAL = {"kcal|kilocal": 1.0, "kj|kiloj": 1 / 4.184, r"(?<!\d)k_?b?\W?t(?![a-z])": 0.593}
+
+
+def _factor(text: str) -> float | None:
+    """How many kcal/mol there are in one of the unit that a text names, or None if it names none of these."""
+    for unit, factor in IN_KCAL.items():
+        if re.search(rf"(?<![a-z])({unit})", text.lower()):
+            return factor
+    return None
+
+
+def _to_kcal(project: Context, path: Path, name: str) -> tuple[float, str] | None:
+    """What turns the numbers of a column into kcal/mol, and what to say about it if that is a guess.
+
+    The unit stands in the header, or in `context.toml`, which has one for every column that a claim uses. If that
+    is some other unit, there is no answer.
+    """
+    in_header = _factor(name)
+    if in_header is not None:
+        return in_header, ""
+    said = [v for v in project.declared.get("variables", []) if v.get("name") == name and v.get("unit")]
+    # Another table can have a column with the same name, so the unit of the dataset with this file comes first.
+    datasets = [
+        d.get("id")
+        for d in project.declared.get("datasets", [])
+        if path in [project.root / str(file) for file in d.get("files", [])]
+    ]
+    own = [str(v["unit"]) for v in said if v.get("dataset") in datasets]
+    # A table that is in no dataset can be the original of one that is, and then it has the same unit.
+    units = own or [str(v["unit"]) for v in said] or ["kcal/mol"]
+    factor = _factor(units[0])
+    if factor is None or any(_factor(unit) != factor for unit in units):
+        return None
+    return factor, "" if own else f", read as {units[0]}"
+
+
 def _edge_tables(project: Context) -> dict[str, list[Edge]]:
     """The transformations in each table that has a calculated difference and its standard error."""
     tables = {}
     for path in project.find(*EDGE_TABLES):
         rows = table(path)
-        ddg, error = column(rows, DDG), column(rows, STANDARD_ERROR)
-        if ddg is None or error is None:
+        # Beside a measurement, a column called error is the distance to it.
+        no_distance = "(?!or)" if column(rows, MEASURED) else ""
+        ddg, error = column(rows, DDG), column(rows, STANDARD_ERROR + no_distance)
+        if ddg is None or error is None or (known := _to_kcal(project, path, ddg)) is None:
             continue
+        unit, remark = known
         first, second = column(rows, FIRST_LIGAND), column(rows, SECOND_LIGAND)
-        # The limits are in kcal/mol. A table in kJ/mol says so in its header.
-        unit = 1 / 4.184 if "kj" in ddg.lower() else 1.0
         edges = []
         for row in rows:
             size, spread = number(row[ddg]), number(row[error])
@@ -93,7 +137,7 @@ def _edge_tables(project: Context) -> dict[str, list[Edge]]:
             name = " to ".join(ligands) if ligands else str(next(iter(row.values())))
             edges.append(Edge(name, ligands, size * unit, spread * unit))
         if edges:
-            tables[project.name(path)] = edges
+            tables[project.name(path) + remark] = edges
     return tables
 
 
@@ -148,23 +192,26 @@ def _cycles(project: Context) -> tuple[list[Cycle], bool]:
     for path in project.find("*cycle*closure*.csv", "*cycle*closure*.tsv"):
         rows = table(path)
         total, error = column(rows, "^(sum|closure)"), column(rows, STANDARD_ERROR)
-        if total is None:
+        if total is None or (known := _to_kcal(project, path, total)) is None:
             continue
+        unit, remark = known
         for row in rows:
             left_over = number(row[total])
             if left_over is not None:
-                name = str(next(iter(row.values())))
-                found.append(Cycle(name, left_over, number(row[error]) or 0.0 if error else 0.0))
+                name = f"{next(iter(row.values()))} in {project.name(path)}{remark}"
+                spread = number(row[error]) if error else None
+                found.append(Cycle(name, left_over * unit, (spread or 0.0) * unit))
     if found:
         return found, True
     # Otherwise the loops follow from the ligand pairs. A pair that comes twice means that the table holds
     # several runs or methods, and a loop through both would mean nothing, so such a table is left out.
-    networks = [
-        edges
-        for edges in _edge_tables(project).values()
+    networks = {
+        file: edges
+        for file, edges in _edge_tables(project).items()
         if all(e.ligands for e in edges) and len({frozenset(e.ligands or ()) for e in edges}) == len(edges)
-    ]
-    return [cycle for edges in networks for cycle in _cycles_in(edges)], bool(networks)
+    }
+    found = [c._replace(name=f"{c.name} in {file}") for file, edges in networks.items() for c in _cycles_in(edges)]
+    return found, bool(networks)
 
 
 def enough_repeats(project: Context) -> Result:
@@ -186,7 +233,7 @@ def enough_repeats(project: Context) -> Result:
     for path in project.find(*EDGE_TABLES):
         rows = table(path)
         first, second = column(rows, FIRST_LIGAND), column(rows, SECOND_LIGAND)
-        repeats, leg = column(rows, r"^n_?(repeats|replicates|replicas)"), column(rows, "^leg$")
+        repeats, leg = column(rows, r"^n_?(repeats|replicates)"), column(rows, "^leg$")
         dg = column(rows, "^dg")
         if repeats:
             found += [
@@ -206,12 +253,13 @@ def enough_repeats(project: Context) -> Result:
 
 
 #: A script that imports one of these estimates free energies. In a notebook the line stands in quotes.
-_ESTIMATOR = re.compile(r'^\s*"?(import|from)\s+(pymbar|alchemlyb)\b', re.MULTILINE)
+_ESTIMATOR = re.compile(r'^[ \t]*"?(import|from)\s+(pymbar|alchemlyb)\b', re.MULTILINE)
 
-#: The names of the functions in pymbar and alchemlyb that deal with correlated samples.
+#: The names of the functions in pymbar and alchemlyb that deal with correlated samples. The workflows of alchemlyb do
+#: that by themselves.
 _DECORRELATION = re.compile(
     r"statistical[_ ]?inefficiency|detect_?equilibration|equilibrium_detection|subsample_?correlated"
-    r"|decorrelat|autocorrelation",
+    r"|decorrelat|autocorrelation|alchemlyb(\.| import )workflows",
     re.IGNORECASE,
 )
 
@@ -264,9 +312,7 @@ def network_has_cycles(project: Context) -> Result:
     """
     cycles, has_network = _cycles(project)
     if not has_network:
-        return Result(
-            UNTESTABLE, "no table of transformations (*edges*.csv or .tsv) with both ligands, the result and its error"
-        )
+        return Result(UNTESTABLE, f"{NO_TABLE} with both ligands, a ddg and its standard error")
     if not cycles:
         return Result(FAIL, "no closed loop in the network, so its results cannot be checked against each other")
     return Result(PASS, f"{len(cycles)} independent closed loops, the first is {cycles[0].name}")
@@ -289,6 +335,9 @@ def windows_overlap(project: Context) -> Result:
     found = []
     for path in project.find("*overlap*.csv", "*overlap*.tsv", "*overlap*.dat", "*overlap*.txt"):
         values = matrix(path)
+        # Each row of this matrix adds up to 1. Another table with such a name, say of orbitals, does not count.
+        if any(abs(sum(row) - 1) > 0.1 for row in values):
+            continue
         found += [
             (min(values[i][i + 1], values[i + 1][i]), f"windows {i} and {i + 1} in {project.name(path)}")
             for i in range(len(values) - 1)
@@ -312,7 +361,7 @@ def results_are_reliable(project: Context) -> Result:
     'FAIL'
     """
     tables = _edge_tables(project)
-    missing = "no table of transformations (*edges*.csv or .tsv) with a ddg and its standard error"
+    missing = f"{NO_TABLE} with a ddg and its standard error"
     errors = [(e.error, f"{e.name} in {file}") for file, edges in tables.items() for e in edges]
     sizes = [(abs(e.ddg), f"{e.name} in {file}") for file, edges in tables.items() for e in edges]
     error = at_most(1.0, errors, "standard error in kcal/mol", missing)
@@ -356,7 +405,7 @@ CHECKS = [
         severity="must",
         section="§8.7, §12",
         fn=enough_repeats,
-        measures="*edges*.csv or .tsv with n_repeats, or the raw report of OpenFE",
+        measures="*edges* or *ddg*, .csv or .tsv, with n_repeats, or the raw report of OpenFE",
     ),
     Check(
         id="alch-05",
@@ -372,7 +421,7 @@ CHECKS = [
         severity="should",
         section="§7.1.1, §12",
         fn=network_has_cycles,
-        measures="*edges*.csv or .tsv with both ligands, or *cycle*closure*.csv",
+        measures="*edges* or *ddg*, .csv or .tsv, with both ligands, or *cycle*closure*.csv",
     ),
     Check(
         id="alch-15",
@@ -388,7 +437,7 @@ CHECKS = [
         severity="must",
         section="§12",
         fn=results_are_reliable,
-        measures="*edges*.csv or .tsv with a ddg and its standard error",
+        measures="*edges* or *ddg*, .csv or .tsv, with a ddg and its standard error",
     ),
     Check(
         id="alch-17",
@@ -396,6 +445,6 @@ CHECKS = [
         severity="must",
         section="§8.5. The limit is our own rule of thumb",
         fn=cycles_close,
-        measures="*cycle*closure*.csv, or *edges*.csv or .tsv with both ligands",
+        measures="*cycle*closure*.csv, or *edges* or *ddg*, .csv or .tsv, with both ligands",
     ),
 ]

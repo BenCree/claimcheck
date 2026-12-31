@@ -6,8 +6,6 @@ sections are those of that paper.
 
 from __future__ import annotations
 
-from statistics import fmean
-
 from claimcheck.bestpractices import Check, Context, Paper, Result, at_least
 from claimcheck.bestpractices._files import matrix
 
@@ -31,24 +29,25 @@ def replicas_move(project: Context) -> Result:
     Examples
     --------
     >>> from claimcheck.bestpractices import try_out
-    >>> try_out(replicas_move, {"run_1/transitions.csv": "0.6,0.4,0\\n0.4,0.2,0.4\\n0,0.4,0.6\\n"})
+    >>> try_out(replicas_move, {"run_1/mixing.csv": "0.6,0.4,0\\n0.4,0.2,0.4\\n0,0.4,0.6\\n"})
     'PASS'
-    >>> try_out(replicas_move, {"run_1/transitions.csv": "0.9,0.1,0\\n0.1,0.8,0.1\\n0,0.1,0.9\\n"})
+    >>> try_out(replicas_move, {"run_1/mixing.csv": "0.9,0.1,0\\n0.1,0.8,0.1\\n0,0.1,0.9\\n"})
     'FAIL'
     """
     found = []
-    for path in project.find("*transition*.csv", "*exchange*.csv", "*mixing*.csv"):
+    # Not *transition*.csv: a Markov model has such a table too, and there a high diagonal is fine.
+    for path in project.find("*mixing*.csv", "*exchange*.csv"):
         rows = matrix(path)
         # The file may hold shares or counts, so every row is compared with its own sum.
         moved = [1 - row[i] / sum(row) for i, row in enumerate(rows) if sum(row) > 0]
         if moved:
             # The first and the last state have only one neighbour and move less, so the average counts.
-            found.append((fmean(moved), project.name(path)))
+            found.append((sum(moved) / len(moved), project.name(path)))
     return at_least(
         0.3,
         found,
         "share of the exchange attempts that move a replica",
-        "no transition matrix of a replica exchange (a square table of numbers, *transition*.csv)",
+        "no transition matrix of a replica exchange (a square table of numbers, *mixing*.csv)",
     )
 
 
@@ -59,6 +58,6 @@ CHECKS = [
         severity="should",
         section="§8.1.1",
         fn=replicas_move,
-        measures="*transition*.csv, *exchange*.csv or *mixing*.csv, one transition matrix per run",
+        measures="*mixing*.csv or *exchange*.csv, one transition matrix per run",
     ),
 ]

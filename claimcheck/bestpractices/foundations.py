@@ -25,20 +25,27 @@ PAPER = Paper(
     scope="Settings of all-atom molecular dynamics.",
 )
 
-NO_SETTINGS = "no settings of a GROMACS run (.mdp)"
+NO_SETTINGS = "no .mdp file that can be judged (a project with coarse-grained beads is left out)"
 
 
 def _gromacs_runs(project: Context) -> list[tuple[Path, dict[str, str], float, float]]:
-    """The settings file, the settings, the step in fs and the length in ps of each all-atom run in GROMACS."""
+    """The settings file, the settings, the step in fs and the length in ps of each run in GROMACS.
+
+    Coarse-grained beads follow other rules, so a project with such a run gives an empty list.
+    """
     runs = []
     for path in project.find("*.mdp"):
         settings = mdp(path)
         # Without these lines GROMACS takes the leap-frog integrator, steps of 1 fs, and no steps at all.
         step = (number(settings.get("dt", "0.001")) or 0) * 1000
         steps = number(settings.get("nsteps", "0")) or 0
-        moves_in_time = settings.get("integrator", "md").startswith(("md", "sd", "bd"))
-        # A step of 10 fs or more is only possible with coarse-grained beads. They follow other rules.
-        if moves_in_time and steps and 0 < step < 10:
+        # A minimisation has steps too, but no time.
+        if not settings.get("integrator", "md").startswith(("md", "sd", "bd")):
+            continue
+        # Only beads can take steps of 10 fs or more. The shorter steps in such a project are for settling them.
+        if step >= 10:
+            return []
+        if steps and step > 0:
             # A run with -1 steps goes on until somebody stops it.
             runs.append((path, settings, step, math.inf if steps < 0 else steps * step / 1000))
     return runs
@@ -77,14 +84,12 @@ def charges_are_summed(project: Context) -> Result:
             bad.append(f"{project.name(path)} has coulombtype = {kind}")
     for path in project.find("*system*.xml"):
         force = re.search(r'<Force [^>]*type="NonbondedForce"[^>]*>', text_of(path))
-        method = re.search(r'\bmethod="(\d)"', force[0]) if force else None
-        # OpenMM numbers the methods. 0 and 1 are for a molecule without a box, 2 is a plain cutoff, and 3 to 5
+        # OpenMM numbers the methods. 0 and 1 are for a molecule without a box, 2 is a reaction field, and 3 to 5
         # are Ewald sums.
-        if method and method[1] in "345":
+        if force and re.search(r'\bmethod="[345]"', force[0]):
             good.append(project.name(path))
-        elif method and method[1] == "2":
-            bad.append(f"{project.name(path)} has a plain cutoff")
-    return _verdict(good, bad, f"{NO_SETTINGS}, and no system.xml from OpenMM", "an Ewald sum in every periodic run")
+    missing = f"{NO_SETTINGS}, and no system.xml from OpenMM with an Ewald sum"
+    return _verdict(good, bad, missing, "an Ewald sum, and no plain cutoff")
 
 
 def production_has_right_ensemble(project: Context) -> Result:
@@ -138,11 +143,11 @@ def step_is_short_enough(project: Context) -> Result:
     for path, settings, step, _ in _gromacs_runs(project):
         bonds_are_free = settings.get("constraints", "none") == "none"
         limit = 1 if bonds_are_free else 4
-        bonds = "free" if bonds_are_free else "fixed"
+        # Water stays rigid without that line, and the file does not say whether there is anything else.
+        bonds = "free bonds to hydrogen, unless all of them are in rigid water" if bonds_are_free else "fixed bonds"
         # The tiny extra is for rounding: 0.001 ps times 1000 is not exactly 1.
         (good if step <= limit + 1e-9 else bad).append(
-            f"{project.name(path)} has steps of {step:g} fs with {bonds} bonds to hydrogen, "
-            f"and {limit} fs is the limit"
+            f"{project.name(path)} has steps of {step:g} fs, and {limit} fs is the limit with {bonds}"
         )
     return _verdict(good, bad, NO_SETTINGS, "the step fits the bonds in every run")
 
