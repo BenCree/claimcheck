@@ -17,8 +17,8 @@ concurrency:
 
 jobs:
   tests:
-    name: tests (Python ${{ matrix.python }})
-    runs-on: ubuntu-latest
+    name: tests (Python ${{ matrix.python }}, ${{ matrix.system }})
+    runs-on: ${{ matrix.system }}-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -26,6 +26,7 @@ jobs:
         # The lowest supported, and the newest that installs without a C compiler:
         # Snakemake needs `immutables`, which has no wheel for 3.14 yet.
         python: ["3.11", "3.13"]
+        system: [ubuntu, macos]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,13 +40,14 @@ jobs:
           CLAIMCHECK_NO_UNEXPECTED_SKIPS: "1"
 
   wheel:
-    name: wheel without extras (Python ${{ matrix.python }})
-    runs-on: ubuntu-latest
+    name: wheel without extras (Python ${{ matrix.python }}, ${{ matrix.system }})
+    runs-on: ${{ matrix.system }}-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         python: ["3.11", "3.15"]
+        system: [ubuntu, macos]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

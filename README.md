@@ -34,8 +34,8 @@ HOLDS   R2_control_finds_nothing   claimed 0.0  ->  claimed 0.0 lies within
 
 ## Install
 
-You need Python 3.11 or newer (`python3 --version` shows yours). claimcheck is tested on Linux.
-In a virtual environment:
+You need Python 3.11 or newer (`python3 --version` shows yours), on Linux or macOS. On Windows, use
+it inside [WSL](https://learn.microsoft.com/windows/wsl/install). In a virtual environment:
 
 ```bash
 pip install git+https://github.com/BenCree/claimcheck

@@ -264,6 +264,7 @@ def test_ci_installs_what_contributing_says_on_the_lowest_python_supported(jobs)
     lowest = re.search(r'^requires-python = ">=([\d.]+)"$', settings, re.M)
     assert f"- run: {told[1]}\n" in jobs["tests"]
     assert all(f'python: ["{lowest[1]}"' in jobs[name] for name in ("tests", "wheel"))
+    assert all("system: [ubuntu, macos]" in jobs[name] for name in ("tests", "wheel")), "README.md names both"
 
 
 def test_ci_switches_on_the_guard_against_skips(jobs):

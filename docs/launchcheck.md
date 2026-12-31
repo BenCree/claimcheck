@@ -53,9 +53,10 @@ directory. For a job that should be finished within the minute, give the output 
 
 ## Limits
 
+- It is for Linux and macOS. On Windows, use it inside WSL. The computer that `--host` names has to run Linux.
 - It looks once, and not inside the output. A well-formed file full of failures reads `ok`, so keep a check of your
   own for that.
 - `--min-files` counts the files that match the pattern, not which tasks wrote them.
-- With `--pid` on a process that has already ended, its exit code cannot be known. The outputs and the log decide, and
-  without `--since` the age of the outputs is not checked.
+- With `--pid`, nobody can say how the process ended, so the outputs and the log decide. If it had already ended, the
+  age of the outputs is only checked with `--since`.
 - The error patterns are narrow on purpose. A failure that prints none of them while the job stays alive is not seen.

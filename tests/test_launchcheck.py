@@ -208,13 +208,26 @@ def test_a_finished_process_with_its_output_is_ok(tmp_path):
     assert lc.main(["--pid", str(p.pid), "--expect", str(tmp_path / "out"), "--after", "0"]) == 0
 
 
-def test_a_live_process_is_running(tmp_path):
+def test_a_live_process_is_running(tmp_path, monkeypatch, capsys):
     p = subprocess.Popen([PY, "-c", "import time; time.sleep(300)"])
+    ask = ["--pid", str(p.pid), "--expect", str(tmp_path / "out"), "--after", "0"]
     try:
-        assert lc.main(["--pid", str(p.pid), "--expect", str(tmp_path / "out"), "--after", "0"]) == 3
+        assert lc.main(ask) == 3
+        # Some systems do not say when a process started.
+        monkeypatch.setattr(lc, "_started", lambda pid: None)
+        capsys.readouterr()
+        assert lc.main(ask) == 3 and "the age of the outputs was not checked" in capsys.readouterr().out
     finally:
         p.kill()
         p.wait()
+
+
+def test_on_windows_a_process_is_left_alone(monkeypatch, capsys):
+    """`os.kill(pid, 0)` asks about a process here, and on Windows it interrupts it."""
+    monkeypatch.setattr(lc.os, "kill", lambda pid, signal: pytest.fail("the process got a signal"))
+    monkeypatch.setattr(lc.sys, "platform", "win32")
+    assert lc.main(["--pid", "1", "--expect", "x", "--after", "0"]) == 2
+    assert "--pid does not work on Windows" in capsys.readouterr().out
 
 
 def test_a_file_that_a_process_wrote_at_once_is_not_too_old(tmp_path, monkeypatch):
@@ -229,8 +242,10 @@ def test_a_file_that_a_process_wrote_at_once_is_not_too_old(tmp_path, monkeypatc
     try:
         (tmp_path / "out").write_text("x")
         monkeypatch.setattr(os, "stat", late)
-        early = str(tmp_path / "out")
-        assert lc.main(["--pid", str(p.pid), "--expect", "nothing", "--early", early, "--after", "0"]) == 3
+        ask = ["--pid", str(p.pid), "--expect", "nothing", "--early", str(tmp_path / "out"), "--after", "0"]
+        assert lc.main(ask) == 3
+        os.utime(tmp_path / "out", (1e9, 1e9))
+        assert lc.main(ask) == 1, "it is older than the process"
     finally:
         p.kill()
         p.wait()
@@ -388,6 +403,20 @@ def as_if_remote(command, timeout=60.0):
     return lc.run_command(["bash", "-c", command[-1]], timeout)
 
 
+linux_only = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the other machine has to be Linux")
+
+
+def test_another_machine_that_is_no_linux_cannot_be_asked(tmp_path, monkeypatch):
+    """A Mac has another `stat`, and an empty list would read as a missing output."""
+    stat = tmp_path / "stat"
+    stat.write_text("#!/bin/sh\nexit 1\n")
+    stat.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+    with pytest.raises(lc.Unanswerable, match="anywhere: not a Linux machine"):
+        lc.Host("anywhere", runner=as_if_remote).files(f"{tmp_path}/*")
+
+
+@linux_only
 def test_the_remote_listing_finds_files_with_spaces_and_sizes(tmp_path):
     d = tmp_path / "Crystal structure"
     d.mkdir()
@@ -402,6 +431,7 @@ def test_the_remote_listing_finds_files_with_spaces_and_sizes(tmp_path):
     assert abs(host.now() - time.time()) < 60
 
 
+@linux_only
 def test_two_stars_reach_all_folders_below_on_both_machines(tmp_path):
     (tmp_path / "a" / "b").mkdir(parents=True)
     for folder in (tmp_path, tmp_path / "a", tmp_path / "a" / "b"):
@@ -411,6 +441,7 @@ def test_two_stars_reach_all_folders_below_on_both_machines(tmp_path):
     assert len(found[0]) == 3 and found[0] == found[1]
 
 
+@linux_only
 def test_remote_listing_skips_broken_symlinks(tmp_path):
     (tmp_path / "good.json").write_text("ok")
     os.symlink(tmp_path / "does_not_exist", tmp_path / "broken.json")

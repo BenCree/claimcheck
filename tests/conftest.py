@@ -117,8 +117,14 @@ def _ro_crate_context_from_a_file(tmp_path_factory):
 #: The tests that may be skipped after `pip install -e ".[dev]"`, each with words that the reason has to contain.
 ALLOWED_SKIPS = {
     "tests/test_bedroc.py::test_it_agrees_with_rdkit_calcbedroc": "rdkit",
+    "tests/test_dashboard.py::test_an_opened_browser_does_not_hold_the_callers_pipes": "the Linux opener",
+    "tests/test_dashboard.py::test_check_claims_opens_the_dashboard_only_when_asked": "the Linux opener",
+    "tests/test_dashboard.py::test_dashboard_cli_open_launches_the_opener_when_display_present": "the Linux opener",
     "tests/test_figures_default_look.py::"
     "test_without_a_style_the_figures_are_the_ones_drawn_before_styles_existed": "PNG bytes are not comparable",
+    "tests/test_launchcheck.py::test_remote_listing_skips_broken_symlinks": "has to be Linux",
+    "tests/test_launchcheck.py::test_the_remote_listing_finds_files_with_spaces_and_sizes": "has to be Linux",
+    "tests/test_launchcheck.py::test_two_stars_reach_all_folders_below_on_both_machines": "has to be Linux",
     "tests/test_namespace.py::test_the_iris_actually_resolve": "the redirect is not registered yet",
     "tests/test_open_ranges_emit.py::test_orjson_reads_the_croissant_file": "orjson",
     "tests/test_psdi.py::test_the_vendored_subset_is_the_whole_shapes_graph": "no upstream copy",

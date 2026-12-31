@@ -89,7 +89,7 @@ def test_a_snakemake_job_that_reads_stdin_does_not_eat_the_mcp_clients_requests(
     (tmp_path / "Snakefile").write_text(
         "rule all:\n    input: 'eaten.txt'\n"
         "rule reader:\n    output: 'eaten.txt'\n"
-        "    shell: 'touch started; timeout 3 cat > {output} || true'\n"
+        "    shell: 'touch started; cat > {output} || true'\n"
     )
     answered = _mcp_session(tmp_path, {**os.environ, "PYTHONPATH": str(REPO)}, 5)
     assert (tmp_path / "eaten.txt").read_text() == "", "the job read the protocol stream"
@@ -115,9 +115,7 @@ def test_a_fallback_step_that_reads_stdin_does_not_eat_the_mcp_clients_requests(
     root = _project(tmp_path / "p")
     eaten = tmp_path / "eaten.txt"
     wrapper = tmp_path / "py"
-    wrapper.write_text(
-        f"#!/bin/sh\ntouch '{root}/started'\ntimeout 2 cat >> '{eaten}'\nexec '{sys.executable}' \"$@\"\n"
-    )
+    wrapper.write_text(f"#!/bin/sh\ntouch '{root}/started'\ncat >> '{eaten}'\nexec '{sys.executable}' \"$@\"\n")
     wrapper.chmod(0o755)
     env = {**os.environ, "PYTHONPATH": str(REPO), "CLAIMCHECK_PY": str(wrapper), "CLAIMCHECK_FORCE_FALLBACK": "1"}
     answered = _mcp_session(root, env, 5)

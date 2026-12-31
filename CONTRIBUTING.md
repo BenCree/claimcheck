@@ -60,7 +60,8 @@ snakemake -c1 --forceall
 
 **The rule tests** in `examples/energy_vs_affinity/.tests/`, with copies of what each rule reads and writes. If a rule
 writes something else now, `tests/test_snakemake_rules.py` fails. Snakemake keeps a test that is there, so remove them
-first. It writes `"python"` into them and makes the copies read-only, and the last two commands change that.
+first. It writes `"python"` into them and makes the copies read-only, and the last two commands change that. On macOS,
+write `sed -i ''` here and below.
 
 ```bash
 cd examples/energy_vs_affinity

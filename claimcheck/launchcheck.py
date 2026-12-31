@@ -170,9 +170,11 @@ class Host:
                 found.append((st.st_mtime, size, path))
             return found
         # The same in bash, where every line is a time, a size and a path. With `globstar`, `**` goes through all
-        # folders below, and an empty IFS keeps a path with a space in one piece.
+        # folders below, and an empty IFS keeps a path with a space in one piece. A Mac has neither `globstar` nor this
+        # `stat`, and that must not look like a folder without files.
         script = (
-            "shopt -s globstar; IFS=; for f in $1; do "
+            '{ shopt -s globstar && stat -c %Y /; } > /dev/null 2>&1 || { echo "not a Linux machine"; exit 1; }; '
+            "IFS=; for f in $1; do "
             '[ -e "$f" ] || continue; '
             'if [ -d "$f" ]; then s=0; [ -n "$(ls -A "$f")" ] && s=1; else s=$(stat -c %s "$f"); fi; '
             'echo "$(stat -c %Y "$f") $s $f"; done; true'
@@ -415,6 +417,9 @@ def watch_slurm(
 
 def pid_alive(pid: int) -> bool:
     """Whether the process runs. One that has ended and waits for its parent (a zombie) does not."""
+    if sys.platform == "win32":
+        # There, `os.kill` would not ask about the process but interrupt it.
+        raise Unanswerable("--pid does not work on Windows")
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -430,14 +435,16 @@ def pid_alive(pid: int) -> bool:
 
 
 def _started(pid: int) -> float | None:
-    """When a process started, in seconds since 1970, or None on a system without /proc."""
+    """When a process started, in seconds since 1970, or None if this computer does not say."""
     try:
         # The name of the program is in brackets and can have spaces, so count from behind it. The 20th value from
         # there is the start, in ticks since the computer was switched on (`man 5 proc_pid_stat`).
         ticks = int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19])
         switched_on = re.search(r"^btime (\d+)", Path("/proc/stat").read_text(), re.M)
     except OSError:
-        return None
+        # macOS has no /proc, but `ps` gives the date. LC_ALL=C is for the names of the days and months in English.
+        rc, date = run_command(["env", "LC_ALL=C", "ps", "-o", "lstart=", "-p", str(pid)])
+        return time.mktime(time.strptime(date.strip(), "%a %b %d %H:%M:%S %Y")) if rc == 0 else None
     return int(switched_on[1]) + ticks / os.sysconf("SC_CLK_TCK") if switched_on else None
 
 
@@ -494,14 +501,12 @@ def watch_pid(
     start = clock()
     while pid_alive(pid) and clock() - start < after:
         sleep(min(poll, max(after - (clock() - start), 0)))
+    unknown = "" if since is not None else "; the age of the outputs was not checked"
     if pid_alive(pid):
-        state, detail = "running", f"process {pid} is running"
+        state, detail = "running", f"process {pid} is running{unknown}"
     else:
         # Only the parent of a process can ask how it ended, so this is not known.
-        state, detail = (
-            "gone",
-            f"no process {pid}" + ("" if since is not None else "; the age of the outputs was not checked"),
-        )
+        state, detail = "gone", f"no process {pid}{unknown}"
     return _local_report(
         host,
         state,
