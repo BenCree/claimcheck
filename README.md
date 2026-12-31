@@ -186,5 +186,7 @@ whole interval is inside it. [Every method and key](docs/REFERENCE.md#relationsh
 
 ## Citing and licence
 
-Cite the software ([CITATION.cff](CITATION.cff)) with the commit you used, which `pip freeze` shows.
-MIT licence, see [LICENSE](LICENSE).
+Cite the software ([CITATION.cff](CITATION.cff)) with the version, or with the commit that
+`pip freeze` shows.
+MIT licence, see [LICENSE](LICENSE). The rules of [PSDI](docs/REFERENCE.md#psdi) that come
+with it are [CC0](claimcheck/resources/psdi/LICENSE).

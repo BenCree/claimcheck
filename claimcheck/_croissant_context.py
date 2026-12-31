@@ -1,9 +1,9 @@
 """The `@context` at the top of a Croissant file, which says what web address each key stands for.
 
 Croissant is JSON-LD, which is JSON where every key has a web address behind it, so that two files mean the same thing
-by the same word. Every Croissant file has to carry this list. It comes from Croissant 1.1, appendix 1
-(http://mlcommons.org/croissant/1.1), and also has the keys that claimcheck does not write itself. The text of the
-specification is under CC BY-ND 4.0 (https://creativecommons.org/licenses/by-nd/4.0/).
+by the same word. Every Croissant file has to carry this list, also the keys that it does not use. It is the one of
+Croissant 1.0 (https://docs.mlcommons.org/croissant/docs/croissant-spec-1.0.html, appendix 1) with three more keys:
+`samplingRate`, which the files of `mlcroissant` have too, `containedIn` from Croissant 1.1, and `prov`.
 
 Do not shorten it. Without `field` in the list, `mlcroissant` does not know that something is a field, checks nothing
 about it, and calls the file valid. Without `@language` it ends with a KeyError.

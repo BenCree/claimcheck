@@ -13,7 +13,9 @@ dynamic = ["version"]
 description = "Recompute the claims made about a dataset, and say whether the data agree, refute them, or cannot tell."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+# The code is MIT. The rules of PSDI that `claimcheck.psdi` checks against are CC0.
+license = "MIT AND CC0-1.0"
+license-files = ["LICENSE", "claimcheck/resources/psdi/LICENSE"]
 authors = [{ name = "Ben Cree" }]
 keywords = ["reproducibility", "research data", "statistics", "confidence interval",
             "provenance", "snakemake", "croissant", "ro-crate"]

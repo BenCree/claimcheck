@@ -3,6 +3,7 @@
   "statement": "PSDI's published SHACL shapes for their DCAT resource catalogue. Vendored so that validation is reproducible offline — a checker that fetches its shapes over the network at run time cannot say what it checked against, and says something different on a train.",
   "source": "https://github.com/PSDI-UK/metadata",
   "license": "CC0-1.0",
+  "license_file": "LICENSE",
   "upstream_commit": "94855caf4e3d9912190e058e5947d116d23fc18c",
   "upstream_committed": "2026-08-04T08:57:34Z",
   "retrieved": "2026-08-05T18:08:55Z",

@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -79,6 +80,9 @@ def test_the_vendored_shapes_are_the_bytes_the_record_claims():
             f"{name} is not the file PROVENANCE.json describes: recorded {want['sha256'][:12]}, on disk {got[:12]}"
         )
         assert p.stat().st_size == want["bytes"]
+    assert "CC0 1.0 Universal" in (psdi.SHAPES / prov["license_file"]).read_text(), "a copy needs its licence"
+    told = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]
+    assert "CC0-1.0" in told["license"] and "claimcheck/resources/psdi/LICENSE" in told["license-files"]
 
 
 def test_nothing_is_shipped_that_no_code_opens():
