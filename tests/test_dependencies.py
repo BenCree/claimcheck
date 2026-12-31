@@ -7,6 +7,7 @@ computer. The last part refuses code that keeps its own record of a run, because
 from __future__ import annotations
 
 import ast
+import re
 import subprocess
 import sys
 import tomllib
@@ -112,6 +113,23 @@ def test_an_extra_that_loses_a_package_is_noticed(monkeypatch, extra, package):
     monkeypatch.setattr(sys.modules[__name__], "_declared", lambda: less)
     with pytest.raises(AssertionError, match=package):
         test_every_third_party_import_is_declared()
+
+
+def test_the_messages_name_the_packages_of_each_extra():
+    """They tell people what to install, so it has to be what pyproject.toml asks for."""
+    from claimcheck.emit import _EXTRA_PACKAGES
+
+    declared = _declared()
+    assert {extra: set(names.split()) for extra, names in _EXTRA_PACKAGES.items()} == {
+        extra: declared[extra] for extra in _EXTRA_PACKAGES
+    }
+
+
+def test_every_install_command_names_the_package_as_pyproject_does():
+    """pip refuses `NAME @ ADDRESS` if the package at that address has another name."""
+    name = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]["name"]
+    for page in ("README.md", "docs/REFERENCE.md", "examples/toy/environment.yml"):
+        assert set(re.findall(r"([\w-]+)(?:\[[^\]]*\])? @ git\+", (REPO / page).read_text())) == {name}, page
 
 
 def test_the_command_line_tools_are_declared_as_such():

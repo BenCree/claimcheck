@@ -665,13 +665,13 @@ python -m claimcheck.emit <format> <project-dir> [<out>]   # no <out> prints to 
   rocrate      RO-Crate 1.1 — the whole directory, named and hashed
 ```
 
-When a package is missing, the same command says which install brings it:
+When a package is missing, the same command says how to install it:
 
 ```
 ! psdi         a catalogue record for PSDI, the UK's Physical Sciences Data Infrastructure
-               needs the 'psdi' extra — pip install "claimcheck[psdi] @ git+https://github.com/BenCree/claimcheck" (in a checkout: pip install -e ".[psdi]")
+               needs the 'psdi' extra — pip install rdflib pyshacl
 ! rocrate      RO-Crate 1.1 — the whole directory, named and hashed
-               needs the 'rocrate' extra — pip install "claimcheck[rocrate] @ git+https://github.com/BenCree/claimcheck" (in a checkout: pip install -e ".[rocrate]")
+               needs the 'rocrate' extra — pip install rocrate roc-validator
 ```
 
 ```
@@ -1391,8 +1391,9 @@ contact card has room for an email address and a URL only, and you would never l
 
 ## Installation
 
-Python 3.11 or newer. On PyPI the name `claimcheck` belongs to a different project, so install from this repository.
-In a checkout:
+Python 3.11 or newer, on Linux or macOS. On Windows, use it inside
+[WSL](https://learn.microsoft.com/windows/wsl/install). It is not on PyPI, where the name `claimcheck` belongs to a
+different project. pip calls this one `pyclaimcheck`, and in Python it is `import claimcheck`. In a checkout:
 
 ```bash
 pip install -e .                   # the core. NO dependencies at all
@@ -1405,9 +1406,9 @@ pip install -e ".[dev]"            # everything, plus snakemake and the test too
 ```
 
 Without one, `pip install git+https://github.com/BenCree/claimcheck` installs the core, and an extra is named like
-this: `pip install "claimcheck[graph] @ git+https://github.com/BenCree/claimcheck"`. If a `claimcheck` is installed
-already, run `pip uninstall claimcheck` first: both projects are at version 0.1.0, and pip keeps a package whose name
-and version match.
+this: `pip install "pyclaimcheck[graph] @ git+https://github.com/BenCree/claimcheck"`. If pip lists a `claimcheck` too,
+run `pip uninstall claimcheck pyclaimcheck` and install again, because both put their files into the same folder. Do the
+same for a newer version: pip keeps a package as long as its version number is the same.
 
 | what you want | extra | packages |
 |---|---|---|

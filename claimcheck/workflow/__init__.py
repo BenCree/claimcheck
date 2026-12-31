@@ -534,8 +534,7 @@ def _warning_after(step: str, run: subprocess.CompletedProcess[str]) -> str | No
     if step in ("figures", "scrutiny", "propose", "dashboard"):
         return f"{step}: {_extract_error_summary(printed, step)}"
     # These two need the package `rdflib`, which not everybody has installed.
-    without_rdflib = "rdflib" in printed or (step == "dcat" and "needs the 'graph' extra" in printed)
-    if step in ("graph", "dcat") and without_rdflib:
+    if step in ("graph", "dcat") and "rdflib" in printed:
         return f"{step}: skipped because optional extra `rdflib` is missing"
     return None
 

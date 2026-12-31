@@ -11,6 +11,7 @@ import pytest
 
 import claimcheck
 from claimcheck import relate
+from claimcheck.emit import install_hint
 
 PACKAGE = Path(claimcheck.__file__).parent
 #: Every module that ends with `if __name__ == "__main__":`, by the name that follows `python -m`.
@@ -89,7 +90,7 @@ def test_a_command_without_its_packages_says_what_to_install(name, tmp_path):
     )
     assert r.returncode == 2, r.stderr
     assert r.stderr.startswith("error: ") and len(r.stderr.splitlines()) == 1
-    assert f'pip install "claimcheck[{extra}] @' in r.stderr
+    assert r.stderr.endswith(f"{install_hint(extra)}\n")
 
 
 @pytest.mark.parametrize("name", COMMANDS)

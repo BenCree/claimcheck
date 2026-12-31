@@ -131,25 +131,23 @@ def test_an_unknown_format_is_refused_with_the_list():
 
 
 def test_a_missing_extra_is_a_sentence_not_a_traceback(without_rdflib):
-    """Somebody who asks for `graph` without rdflib is told what to install."""
+    """Somebody who asks for `graph` without rdflib is told what to install. That is not claimcheck with an extra: pip
+    would put its own copy over the one that conda has installed."""
     with pytest.raises(emit.EmitError) as refused:
         emit.get("graph")
-    said = str(refused.value)
-    assert "needs the 'graph' extra" in said
-    assert 'pip install "claimcheck[graph] @ git+https://github.com/BenCree/claimcheck"' in said
-    assert 'pip install -e ".[graph]"' in said
+    assert str(refused.value) == "the 'graph' format needs the 'graph' extra — pip install rdflib"
 
 
 #: `pip install NAME` as people write it, without `@ <address>` after the name. pip then takes the project of that name
-#: from PyPI, and for claimcheck that is another one. The command is not written out here, because the test below reads
-#: this file too.
+#: from PyPI. For claimcheck that is another one, and pyclaimcheck is not there. The command is not written out here,
+#: because the test below reads this file too.
 _BARE = re.compile(
     r"""\b(?:pip3?|pipx|uv)\s+(?:pip\s+)?(?:install|add)\b[^\n;|&#`,()]*?[\s'"]"""
-    r"""claimcheck(?![\w./-])(?!(?:\[[^\]]*\])?\s*@)"""
+    r"""(?:py)?claimcheck(?![\w./-])(?!(?:\[[^\]]*\])?\s*@)"""
 )
 
 #: The same in a conda environment or a requirements file, where the name stands on a line of its own.
-_BARE_LINE = re.compile(r"""^\s*(?:-\s+)?["']?claimcheck\s*(?:\[[^\]]*\])?\s*(?:[=<>~!;#].*)?["']?\s*$""", re.M)
+_BARE_LINE = re.compile(r"""^\s*(?:-\s+)?["']?(?:py)?claimcheck\s*(?:\[[^\]]*\])?\s*(?:[=<>~!;#].*)?["']?\s*$""", re.M)
 
 
 def _bare_forms(name: str, text: str) -> list[str]:
@@ -175,12 +173,13 @@ def _bare_forms(name: str, text: str) -> list[str]:
     ],
 )
 def test_the_bare_install_form_is_recognised(name, line, bare):
-    assert bool(_bare_forms(name, line.replace("NAME", "claimcheck"))) is bare
+    for package in ("claimcheck", "pyclaimcheck"):
+        assert bool(_bare_forms(name, line.replace("NAME", package))) is bare
 
 
 def test_nobody_is_told_to_install_the_other_claimcheck():
-    """On PyPI the name claimcheck belongs to another project. Every file in git is read, also notebooks and
-    environment files."""
+    """On PyPI the name claimcheck belongs to another project, and pyclaimcheck to nobody yet. Every file in git is
+    read, also notebooks and environment files."""
     if not (REPO / ".git").exists() or shutil.which("git") is None:
         pytest.skip("not a git checkout, so there is no list of tracked files")
     tracked = subprocess.run(

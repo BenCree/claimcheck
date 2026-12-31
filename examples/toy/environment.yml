@@ -12,5 +12,5 @@ dependencies:
   - pip
   - pip:
       - mlcroissant
-      # From the repository: on PyPI the name `claimcheck` is a different project.
-      - claimcheck @ git+https://github.com/BenCree/claimcheck
+      # From the repository, because it is not on PyPI.
+      - pyclaimcheck @ git+https://github.com/BenCree/claimcheck

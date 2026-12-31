@@ -7,8 +7,9 @@ build-backend = "hatchling.build"
 # `tests/test_dependencies.py` checks all three.
 
 [project]
-name = "claimcheck"
-version = "0.1.0"
+# What pip and conda call it. On PyPI, `claimcheck` is another project. In Python it stays `import claimcheck`.
+name = "pyclaimcheck"
+dynamic = ["version"]
 description = "Recompute the claims made about a dataset, and say whether the data agree, refute them, or cannot tell."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -76,6 +77,9 @@ dev = [
 [project.scripts]
 claimcheck = "claimcheck.relate:main"
 claimcheck-dashboard = "claimcheck.dashboard:main"
+
+[tool.hatch.version]
+path = "claimcheck/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["claimcheck"]

@@ -35,7 +35,6 @@ from claimcheck.exceptions import EmitError, ProjectError
 
 __all__ = [
     "ENTRY_POINT_GROUP",
-    "SOURCE",
     "EmitError",
     "available",
     "emit",
@@ -78,17 +77,25 @@ _EXTRA_PROBE = {
     "rocrate": ("rocrate", "rocrate_validator"),
 }
 
+#: The same packages by the names that pip has for them, and those of the extra for `claimcheck.conform`.
+_EXTRA_PACKAGES = {
+    "graph": "rdflib",
+    "psdi": "rdflib pyshacl",
+    "rocrate": "rocrate roc-validator",
+    "conform": "mlcroissant rdflib pyshacl rocrate roc-validator",
+}
+
 #: Where other packages register their formats.
 ENTRY_POINT_GROUP = "claimcheck.emitters"
 
-#: Where to install claimcheck from. The name `claimcheck` on PyPI belongs to a different project, so the name alone
-#: would install that one.
-SOURCE = "git+https://github.com/BenCree/claimcheck"
-
 
 def install_hint(extra: str) -> str:
-    """How to install one extra of claimcheck. Every message takes its words from here."""
-    return f'pip install "claimcheck[{extra}] @ {SOURCE}" (in a checkout: pip install -e ".[{extra}]")'
+    """How to install the packages of one extra. Every message takes its words from here.
+
+    It names the packages and not `pyclaimcheck[...]`: with that, pip would put its own copy of claimcheck over the
+    one that conda has installed.
+    """
+    return f"pip install {_EXTRA_PACKAGES[extra]}"
 
 
 @contextlib.contextmanager
@@ -140,7 +147,7 @@ def available() -> dict[str, str | None]:
                 ok = ok and importlib.util.find_spec(probe) is not None
         except (ImportError, ValueError):
             ok = False
-        out[name] = None if ok else (f"needs the '{extra}' extra — {install_hint(extra or '')}")
+        out[name] = None if ok or not extra else f"needs the '{extra}' extra — {install_hint(extra)}"
     for name, render in _third_party().items():
         out[name] = str(render) if isinstance(render, EmitError) else None
     return out

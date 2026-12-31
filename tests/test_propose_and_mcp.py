@@ -20,9 +20,9 @@ from pathlib import Path
 import pytest
 from _dash import no_llm_env
 
+from claimcheck import __version__, scaffold
 from claimcheck import mcp_server as M
 from claimcheck import propose as P
-from claimcheck import scaffold
 from claimcheck import workflow as W
 
 REPO = Path(__file__).resolve().parents[1]
@@ -361,7 +361,7 @@ def test_mcp_server_stdio_lists_questions_proposes_experiment_and_updates_dashbo
 
     responses = [json.loads(line) for line in stdout.getvalue().splitlines() if line.strip()]
     assert [r["id"] for r in responses] == [1, 2, 3, 4, 5, 6]
-    assert responses[0]["result"]["serverInfo"]["name"] == "claimcheck"
+    assert responses[0]["result"]["serverInfo"] == {"name": "claimcheck", "version": __version__}
     tool_names = {t["name"] for t in responses[1]["result"]["tools"]}
     expected_tools = {
         "claimcheck_get_schema",

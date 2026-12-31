@@ -41,14 +41,15 @@ In a virtual environment:
 pip install git+https://github.com/BenCree/claimcheck
 ```
 
-Install it from GitHub: on PyPI the name `claimcheck` belongs to another project. If you have
-that one, run `pip uninstall claimcheck` first.
+It is not on PyPI, where the name `claimcheck` belongs to another project. pip calls this one
+`pyclaimcheck`. For a newer version, or if pip lists a `claimcheck` too, run
+`pip uninstall claimcheck pyclaimcheck` and install again.
 
 The core needs nothing but Python. Figures and some of the output formats need more packages,
 which you ask for by name ([the list](docs/REFERENCE.md#installation)):
 
 ```bash
-pip install "claimcheck[figures,graph] @ git+https://github.com/BenCree/claimcheck"
+pip install "pyclaimcheck[figures,graph] @ git+https://github.com/BenCree/claimcheck"
 ```
 
 ## Five minutes with the example

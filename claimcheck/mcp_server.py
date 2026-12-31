@@ -32,7 +32,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, TextIO
 
-from claimcheck import dashboard, grading, propose, scaffold, scrutiny, validate, workflow
+from claimcheck import __version__, dashboard, grading, propose, scaffold, scrutiny, validate, workflow
 from claimcheck._io import atomic_write_text, only_writer
 from claimcheck.bestpractices import BEST_PRACTICE
 from claimcheck.datasets import LEVELS
@@ -52,7 +52,7 @@ __all__ = [
 #: The version of MCP that the server answers with when a client does not say which one it speaks.
 PROTOCOL_VERSION = "2024-11-05"
 #: How the server introduces itself to a client.
-SERVER_INFO = {"name": "claimcheck", "version": "0.1.0"}
+SERVER_INFO = {"name": "claimcheck", "version": __version__}
 #: A key that TOML allows without quotes.
 _BARE_KEY_RE = re.compile(r"[A-Za-z0-9_-]+")
 #: The sections of `context.toml` that `claimcheck_register_claim` can change.
