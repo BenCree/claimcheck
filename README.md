@@ -179,7 +179,7 @@ whole interval is inside it. [Every method and key](docs/REFERENCE.md#relationsh
   publish data and verdicts (Croissant, DCAT, RO-Crate, RDF).
 - [Interactive tutorials](tutorials/README.md): loaded dice, public drug discovery data, and a made-up enzyme.
 - [Basic checks for simulations](docs/bestpractices.md): repeats, overlap, drift, box and settings, each with the
-  paper behind it.
+  paper behind it. When claimcheck judges your claims, it also warns about the ones that fail.
 - [Using it from an AI assistant](docs/propose_and_mcp.md) through MCP.
 - [Contributing](CONTRIBUTING.md): set up, run the tests, add a method.
 

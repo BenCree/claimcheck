@@ -421,15 +421,38 @@ def _outcome(
     }
 
 
+def _practice_changed(root: Path) -> bool:
+    """Whether the best-practice checks warn about something else now than when Snakemake had the claims judged.
+
+    Snakemake does not know the files that these checks read. It would leave a warning about one that was repaired.
+    """
+    from claimcheck.bestpractices import BEST_PRACTICE
+    from claimcheck.bestpractices.__main__ import failed_checks
+    from claimcheck.grading import run_record
+
+    try:
+        # Without a record no rule makes this file, and Snakemake would stop if it were told to make it again.
+        if not run_record(root, "results/claims.json"):
+            return False
+        verdicts = json.loads((root / "results" / "claims.json").read_text(encoding="utf-8"))
+        found, all_asked = failed_checks(root)
+        return all_asked and found != [w for w in verdicts["warnings"] if w["code"] == BEST_PRACTICE]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def _run_snakemake(smk: str, root: Path, target: str, env: dict[str, str]) -> dict[str, Any]:
     """Let Snakemake do the work, and say how it went.
 
     First comes a dry run, which finds a missing file or a wrong name before anything is computed.
     """
     steps: list[str] = []
+    # Snakemake would make the verdicts again for any target, and whatever they need, so only do it for these.
+    asked = target in ("all", "check_claims", "results/claims.json")
+    again = ["--forcerun", "results/claims.json"] if asked and _practice_changed(root) else []
     for option in ("-n", "-c1"):
         steps.append(f"snakemake {option}")
-        run = _run_command([smk, option, target], root, env)
+        run = _run_command([smk, option, target, *again], root, env)
         if run.returncode != 0:
             return _outcome("snakemake", root, target, steps, [], [run], failed=True)
     return _outcome("snakemake", root, target, steps, [], [run])

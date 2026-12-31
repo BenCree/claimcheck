@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -18,6 +19,7 @@ from _snakemake import snakemake_cmd, why_not
 
 from claimcheck import mcp_server as M
 from claimcheck import workflow as W
+from claimcheck.bestpractices import __main__ as runner
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -200,3 +202,54 @@ def test_nothing_a_run_writes_names_a_place_on_this_computer(tmp_path):
     written = sorted(f for f in (root / "results").rglob("*") if f.is_file())
     assert {"claims.json", "dashboard.html", "proposals.json"} <= {f.name for f in written}
     assert [f.name for f in written if str(tmp_path) in f.read_text(errors="replace")] == []
+
+
+def test_a_run_from_here_notices_a_repaired_file(tmp_path, monkeypatch):
+    """Snakemake does not know the files that the best-practice checks read, so it sees no reason to do anything."""
+    if snakemake_cmd() is None:
+        pytest.skip(why_not())
+    root = _project(tmp_path / "p")
+    (root / "Snakefile").write_text(
+        'from claimcheck.workflow import RULES\n\nrule all:\n    input:\n        "results/claims.json",\n\n'
+        'rule other:\n    output:\n        "other.txt",\n    shell:\n        "touch {output}"\n\ninclude: RULES\n'
+    )
+    edges, verdicts = root / "edges.csv", root / "results" / "claims.json"
+
+    def with_an_error_of(sigma: float) -> None:
+        edges.write_text(f"ligand_a,ligand_b,ddg,sigma\nA,B,1.2,{sigma}\n")
+
+    def warnings_after_a_run(target: str = "all") -> list[str]:
+        outcome = W.run_pipeline(root, target)
+        assert outcome["ok"] and outcome["mode"] == "snakemake", outcome["error_summary"]
+        return [w["claim"] for w in json.loads(verdicts.read_text())["warnings"] if w["code"] == "best_practice"]
+
+    with_an_error_of(2.7)
+    assert warnings_after_a_run() == ["alch-13", "alch-16"]
+    judged = verdicts.stat().st_mtime_ns
+    assert warnings_after_a_run() == ["alch-13", "alch-16"]
+    assert verdicts.stat().st_mtime_ns == judged, "nothing had changed"
+    with_an_error_of(0.3)
+    assert warnings_after_a_run() == ["alch-13"]
+    with_an_error_of(2.7)
+    assert warnings_after_a_run("check_claims") == ["alch-13", "alch-16"]
+    with_an_error_of(0.3)
+    assert warnings_after_a_run("results/claims.json") == ["alch-13"]
+
+    # Somebody who asks for another file does not want the verdicts, and what they need, made again.
+    with_an_error_of(2.7)
+    judged = verdicts.stat().st_mtime_ns
+    assert W._practice_changed(root) and W.run_pipeline(root, "other.txt")["ok"]
+    assert (root / "other.txt").is_file() and verdicts.stat().st_mtime_ns == judged
+
+    # Nothing is made again either if there was no time for every check, if the file holds something else, or if no
+    # rule made it. Snakemake would stop in that last case.
+    with monkeypatch.context() as m:
+        m.setattr(runner, "failed_checks", lambda root: ([], False))
+        assert not W._practice_changed(root)
+    old = verdicts.read_text(encoding="utf-8")
+    verdicts.write_text("[]")
+    assert not W._practice_changed(root)
+    verdicts.write_text(old)
+    assert W._practice_changed(root)
+    shutil.rmtree(root / ".snakemake")
+    assert not W._practice_changed(root)

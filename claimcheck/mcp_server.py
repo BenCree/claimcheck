@@ -34,6 +34,7 @@ from typing import Any, TextIO
 
 from claimcheck import dashboard, grading, propose, scaffold, scrutiny, validate, workflow
 from claimcheck._io import atomic_write_text, only_writer
+from claimcheck.bestpractices import BEST_PRACTICE
 from claimcheck.datasets import LEVELS
 from claimcheck.relate import ESTIMATORS, read_verdicts
 from claimcheck.scaffold import _toml_str
@@ -296,7 +297,8 @@ TOOLS: list[dict[str, Any]] = [
             "or pure-Python fallback) to validate context.toml, adjudicate claims, render "
             "figures, emit metadata/ontology files, and rebuild results/dashboard.html. Returns each "
             "claim's verdict with its reason, and warnings: report a warning together with the "
-            "verdict of the claim it names."
+            "verdict of the claim it names. A BEST_PRACTICE warning names a check and no claim. It is about the "
+            "files of a simulation."
         ),
         "inputSchema": {
             "type": "object",
@@ -1262,8 +1264,10 @@ def _verdicts_and_warnings(root: Path) -> tuple[dict[str, int], list[dict[str, A
         keys = ("id", "verdict", "why", "estimate", "ci_lo", "ci_hi", "claimed", "claimed_range")
         claims = [{k: r.get(k) for k in keys} for r in cdoc.get("relationships") or []]
         # `claims.json` has a list of warnings too, but it lacks the numbers that the project's own text gets wrong.
-        # `audit` looks for those as well.
-        warnings = [" ".join(scrutiny.render(w).split()) for w in scrutiny.audit(root)["warnings"]]
+        # `audit` looks for those as well. Only the failed best-practice checks have to come from the file.
+        found = scrutiny.audit(root)["warnings"]
+        found += [w for w in cdoc.get("warnings") or [] if w.get("code") == BEST_PRACTICE]
+        warnings = [" ".join(scrutiny.render(w).split()) for w in found]
     except (OSError, json.JSONDecodeError):
         pass
     return verdicts, claims, warnings

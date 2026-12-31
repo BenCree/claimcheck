@@ -135,7 +135,7 @@ true claim as readily as a false one.
 | [`validate`](#relate) | find mistakes in `context.toml`, such as a misspelt column, before anything is computed. With `--check` an error ends in exit status 1 | *nothing* |
 | [`scrutiny`](#relate) | find claims that cannot fail, refuted controls, and numbers in your text that contradict a verdict | *nothing* |
 | [`history`](#the-three-verdicts) | what each claim said when it was judged, so that an edited claim is noticed | *nothing* |
-| [`bestpractices`](bestpractices.md) | basic checks on the files of a simulation, taken from the best-practice papers | *nothing* |
+| [`bestpractices`](bestpractices.md) | basic checks on the files of a simulation, taken from the best-practice papers. `relate` warns about the ones that fail | *nothing* |
 | [`workflow`](#workflow) | the shared Snakemake rules: `from claimcheck.workflow import RULES`, then `include: RULES` | *nothing* |
 | [`launchcheck`](launchcheck.md) | start a long job, and check after a minute that it is running | *nothing* |
 | `rulings` | a list of decisions, and a check that no open question asks one again | *nothing* |
@@ -157,9 +157,9 @@ python -m claimcheck.relate <project-dir> [<out.json>]   # default: results/clai
 ```
 
 It prints what the [example project](#the-example-project) shows. The JSON has the estimate, the interval, the number
-of independent units, the coverage of a join and the reason for each verdict. The run time grows with the number of
-independent units more than with the number of claims: 7 claims took 3 s, and 22 claims over 15,501 units took 17
-minutes.
+of independent units, the coverage of a join and the reason for each verdict. Both have the warnings, also about the
+[checks for simulations](bestpractices.md) that fail. The run time grows with the number of independent units more than
+with the number of claims: 7 claims took 3 s, and 22 claims over 15,501 units took 17 minutes.
 
 The bootstrap draws the units that you name in `resampling_unit`, and claimcheck never guesses them. A unit is
 whatever your rows are independent across: a compound, a batch, a replica. Drawing single rows takes the rows as

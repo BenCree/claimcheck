@@ -8,6 +8,8 @@
 
 The exit status is 1 if a `must` check fails, and 0 otherwise. A `should` or a `consider` is advice: it is
 printed and stops nothing.
+
+`python -m claimcheck.relate` asks the checks on simulations too, and warns about each one that fails.
 """
 
 from __future__ import annotations
@@ -16,17 +18,23 @@ import argparse
 import importlib
 import pkgutil
 import sys
+import threading
 from pathlib import Path
 from types import ModuleType
 
 from claimcheck import bestpractices
 from claimcheck._io import command
-from claimcheck.bestpractices import FAIL, NA, PASS, UNTESTABLE, Check, Context, Result
+from claimcheck.bestpractices import BEST_PRACTICE, FAIL, NA, PASS, UNTESTABLE, Check, Context, Result
 from claimcheck.exceptions import ProjectError
 
 SEVERITIES = ("must", "should", "consider")
 MARK = {PASS: "  ok  ", FAIL: " FAIL ", UNTESTABLE: " untst", NA: "  n/a "}
 LINE = "=" * 78
+
+#: What `relate` spends on the checks: 10 seconds, and no file of more than 20 MB. Such a table usually takes 0.5 GB of
+#: memory, and up to 1.4 GB if its rows are very short. Both limits are our own choice.
+MAX_SECONDS = 10
+MAX_BYTES = 20_000_000
 
 
 def load_modules(only: str | None = None) -> list[ModuleType]:
@@ -44,6 +52,40 @@ def ask(check: Check, project: Context) -> Result:
         return check.fn(project)
     except Exception as error:
         return Result(UNTESTABLE, f"the check itself failed with {type(error).__name__}: {str(error)[:70]}")
+
+
+def failed_checks(root: Path | str, seconds: float = MAX_SECONDS) -> tuple[list[dict[str, str]], bool]:
+    """The checks on simulations that fail, as warnings for `results/claims.json`.
+
+    The checks on AI agents are not among them. They judge a finished project, and would be wrong in the middle of a
+    run.
+
+    Returns
+    -------
+    tuple
+        The warnings, and whether the time was enough to ask every check.
+    """
+    project = Context(root=Path(root).resolve(), max_bytes=MAX_BYTES)
+    modules = [module for module in load_modules() if module.PAPER.slug != "multi_agent_research"]
+    found: list[dict[str, str]] = []
+
+    def ask_all() -> None:
+        for module in modules:
+            for check in module.CHECKS:
+                result = ask(check, project)
+                if result.status == FAIL:
+                    why = f"{check.question} No: {result.detail}. From {module.PAPER.title}, {check.section}"
+                    why += "" if check.severity == "must" else ". This one is only advice"
+                    found.append(dict(code=BEST_PRACTICE, claim=check.id, why=why))
+
+    # A project can have a million files, or lie on a slow drive. The thread only reads, so when the time is up it can
+    # be left alone. The program does not wait for it at its end.
+    thread = threading.Thread(target=ask_all, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    # Ask first. The other way round, a warning that comes in between would be missing without a word.
+    all_asked = not thread.is_alive()
+    return list(found), all_asked
 
 
 def print_list(modules: list[ModuleType]) -> None:

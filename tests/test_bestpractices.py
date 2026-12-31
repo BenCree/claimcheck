@@ -13,12 +13,15 @@ import random
 import re
 import subprocess
 import sys
+import threading
 import time
 from itertools import product
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from claimcheck import dashboard, mcp_server, relate, scaffold, scrutiny
 from claimcheck.bestpractices import (
     FAIL,
     NA,
@@ -38,6 +41,7 @@ from claimcheck.bestpractices import (
     sampling_uncertainty,
     try_out,
 )
+from claimcheck.bestpractices import __main__ as runner
 from claimcheck.bestpractices.__main__ import load_modules, main
 
 REPO = Path(__file__).resolve().parents[1]
@@ -572,6 +576,175 @@ def test_the_old_script_gives_the_same_answers(tmp_path):
         for c in commands
     )
     assert old.returncode == new.returncode == 0 and old.stdout == new.stdout
+
+
+# ---------------------------------------------------------------------------
+# `relate` asks them in every run
+# ---------------------------------------------------------------------------
+
+CLAIM = """[project]
+name = "p"
+
+[[datasets]]
+id = "d"
+origin = "computed"
+files = ["d.csv"]
+
+[[variables]]
+dataset = "d"
+name = "x"
+unit = "1"
+
+[[relationships]]
+id = "MEAN"
+x = "d.x"
+y = "d.x"
+kind = "value"
+method = "mean"
+resampling_unit = "g"
+claimed_range = [2.0, 5.0]
+"""
+
+
+@pytest.fixture
+def project(tmp_path) -> Path:
+    """A project with a claim that holds, and one calculated free energy with a standard error of 5 kcal/mol."""
+    (tmp_path / "context.toml").write_text(CLAIM)
+    (tmp_path / "d.csv").write_text("g,x\n" + "".join(f"{g},{x}\n" for g, x in enumerate((3.1, 3.4, 3.5, 3.6, 3.9))))
+    return _project(tmp_path, 5)
+
+
+def _run(root: Path) -> dict:
+    assert relate.main([str(root)]) == 0
+    return json.loads((root / "results" / "claims.json").read_text())
+
+
+def test_a_failed_check_is_a_warning_everywhere_and_changes_no_verdict(project, capsys):
+    doc = _run(project)
+    out = capsys.readouterr().out
+    (warning,) = doc["warnings"]
+    assert (warning["code"], warning["claim"]) == ("best_practice", "alch-16")
+    assert "at most 1 kcal/mol" in warning["why"] and "the worst is 5 (A~B in edges.csv" in warning["why"]
+    assert alchemical.PAPER.title in warning["why"]
+    assert out.count("WARNING") == 1 and "WARNING best_practice: alch-16" in out and warning["why"] in out
+    assert "on the shape of these claims" not in out, "it is not about a claim"
+
+    page = dashboard.render(project)
+    assert "WARNING: best practice" in page[page.index("id='sec-warnings'") :] and "WARNINGS: 1" in page
+    (said,) = mcp_server._verdicts_and_warnings(project)[2]
+    assert said.startswith("BEST_PRACTICE alch-16 ")
+
+    # Neither the verdict nor the two functions that scripts use know about it.
+    assert doc["verdicts"] == {"agrees": 1}
+    assert relate.check(project)["warnings"] == [] and scrutiny.main([str(project), "--check"]) == 0
+
+    # With a better result the warning is gone.
+    _project(project, 0.2)
+    capsys.readouterr()
+    assert _run(project)["warnings"] == [] and "best-practice" not in capsys.readouterr().out
+
+
+def test_the_two_kinds_of_warnings_are_counted_apart(project, capsys):
+    (project / "context.toml").write_text(CLAIM.replace("claimed_range = [2.0, 5.0]", "claimed = 3.5"))
+    _run(project)
+    out = capsys.readouterr().out
+    assert "  1 warning(s) on the shape" in out and "  1 best-practice check(s) failed" in out
+
+
+def test_a_file_name_that_is_no_text_does_not_stop_a_run(project):
+    """An old ZIP file from Windows can leave such names behind, and they cannot be printed or saved."""
+    name = os.fsdecode(b"edges_\xb5M.csv")
+    said = Context(project).name(project / name)
+    assert said.isprintable() and said != Context(project).name(project / os.fsdecode(b"edges_\xb6M.csv"))
+    # A Mac accepts no such name.
+    if sys.platform == "linux":
+        (project / "edges.csv").rename(project / name)
+        (warning,) = _run(project)["warnings"]
+        assert f"A~B in {said}" in warning["why"]
+        assert said in dashboard.render(project)
+
+
+def test_a_project_that_is_not_finished_is_not_asked_about_its_ai_agents(tmp_path, capsys):
+    """Those checks look at the records of Snakemake, and `relate` can run before there are any."""
+    (tmp_path / "m.csv").write_text("a,b\n1,2\n2,3\n3,5\n")
+    new = scaffold.scaffold(tmp_path / "new", tmp_path / "m.csv")["directory"]
+    assert _run(Path(new))["warnings"] == _run(Path(new))["warnings"] == []
+    capsys.readouterr()
+    main(["--root", new])
+    assert "[ FAIL ] should   mar-11" in capsys.readouterr().out
+
+
+def test_advice_is_marked_as_advice(tmp_path):
+    (tmp_path / "edges.csv").write_text("ligand_a,ligand_b,ddg,sigma\nA,B,1,2\n")
+    why = {w["claim"]: w["why"] for w in runner.failed_checks(tmp_path)[0]}
+    assert list(why) == ["alch-13", "alch-16"]
+    assert why["alch-13"].endswith("§12. This one is only advice") and why["alch-16"].endswith("§12")
+
+
+def test_a_script_of_the_project_is_not_taken_for_a_module(project):
+    """`python -m` looks for modules in the project first, and `statistics.py` is a likely name for a script there."""
+    for name in ("statistics", "fractions", "numbers", "decimal"):
+        (project / f"{name}.py").write_text("raise SystemExit('a script of the project was run')\n")
+    env = {**os.environ, "PYTHONPATH": str(REPO)}
+    r = subprocess.run([sys.executable, "-m", "claimcheck.relate", "."], cwd=project, env=env, capture_output=True)
+    assert r.returncode == 0 and b"WARNING best_practice: alch-16" in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("trouble", ["an error", "a program that ends", "no time"])
+def test_no_trouble_with_the_checks_costs_the_verdicts(project, trouble, monkeypatch, capsys):
+    def failed_checks(root):
+        # A lack of memory can end the program right here, so the verdicts have to be saved by now.
+        assert json.loads((root / "results" / "claims.json").read_text())["verdicts"] == {"agrees": 1}
+        if trouble == "an error":
+            raise OSError("the drive is gone")
+        if trouble == "a program that ends":
+            raise SystemExit("bye")
+        return [], False
+
+    monkeypatch.setattr(runner, "failed_checks", failed_checks)
+    doc = _run(project)
+    assert doc["verdicts"] == {"agrees": 1} and doc["warnings"] == []
+    said = {
+        "an error": "the best-practice checks gave no answer (OSError: the drive is gone)",
+        "a program that ends": "the best-practice checks gave no answer (SystemExit: bye)",
+        "no time": "there was no time for every best-practice check",
+    }
+    assert f"  WARNING: {said[trouble]}" in capsys.readouterr().out
+
+
+def test_a_run_does_not_wait_for_a_check_that_takes_too_long(tmp_path, monkeypatch):
+    done, daemon = threading.Event(), []
+
+    def fails(project):
+        return Result(FAIL, "no")
+
+    def waits(project):
+        daemon.append(threading.current_thread().daemon)
+        done.wait(60)
+        return Result(FAIL, "too late")
+
+    checks = [Check(name, "Is it good?", "must", "§1", fn) for name, fn in (("quick", fails), ("slow", waits))]
+    monkeypatch.setattr(runner, "load_modules", lambda: [SimpleNamespace(PAPER=alchemical.PAPER, CHECKS=checks)])
+    found, all_asked = runner.failed_checks(tmp_path, seconds=1)
+    done.set()
+    assert [w["claim"] for w in found] == ["quick"] and not all_asked
+    assert daemon == [True], "or the program could not end before this check does"
+
+
+def test_a_run_leaves_a_big_file_to_the_command(project, monkeypatch):
+    """Without its big file a check could give a wrong answer, so it gives none."""
+    (project / "state.csv").write_text("Time (ps),Density (g/mL)\n7,1.01\n8,1.02\n")
+    (project / "receipt.json").write_text(json.dumps({"equil_ps": 9, "more": "x" * 100}))
+    failed = {}
+    for limit in (200, 100, 20):
+        monkeypatch.setattr(runner, "MAX_BYTES", limit)
+        failed[limit] = [w["claim"] for w in runner.failed_checks(project)[0]]
+    assert failed == {200: ["alch-16", "unc-11"], 100: ["alch-16"], 20: []}
+    # The small one beside it would be asked about alone, and is not.
+    (project / "old_edges.csv").write_text("edge,ddg,sigma\nA,1,5\n")
+    monkeypatch.setattr(runner, "MAX_BYTES", (project / "old_edges.csv").stat().st_size)
+    assert (project / "edges.csv").stat().st_size > runner.MAX_BYTES and runner.failed_checks(project) == ([], True)
+    assert main(["--root", str(project)]) == 1
 
 
 def test_the_document_lists_every_check():

@@ -3213,7 +3213,8 @@ def _render_other_warnings(rels: list[dict[str, Any]], warnings: list[dict[str, 
     """The warnings that are on no card, as a section of their own. Empty if there are none.
 
     A card shows the warnings that give the id of its claim. Without an id a warning names only the two columns, and
-    several claims can compare the same ones. A claim that was taken out of `context.toml` has no card.
+    several claims can compare the same ones. A claim that was taken out of `context.toml` has no card, and neither has
+    a best-practice check.
     """
     ids = {str(r["id"]) for r in rels if r.get("id")}
     others = [w for w in warnings if str(w.get("claim")) not in ids]

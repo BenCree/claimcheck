@@ -30,6 +30,7 @@ from claimcheck._io import read_context
 from claimcheck.exceptions import ProjectError, Unanswerable
 
 __all__ = [
+    "BEST_PRACTICE",
     "FAIL",
     "NA",
     "PASS",
@@ -47,6 +48,9 @@ PASS: Final = "PASS"
 FAIL: Final = "FAIL"
 UNTESTABLE: Final = "UNTESTABLE"
 NA: Final = "N/A"
+
+#: What a failed check is called among the warnings in `results/claims.json`.
+BEST_PRACTICE = "best_practice"
 
 Status = Literal["PASS", "FAIL", "UNTESTABLE", "N/A"]
 Severity = Literal["must", "should", "consider"]

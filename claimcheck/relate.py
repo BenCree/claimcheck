@@ -4716,7 +4716,8 @@ def check(root: Path | str) -> dict:
     Returns
     -------
     dict
-        What `main` writes to `results/claims.json`, before it adds the warnings about claims that were changed.
+        What `main` writes to `results/claims.json`, before it adds the warnings about claims that were changed and
+        best-practice checks that failed.
         `relationships` has one row for each claim, in the order of `context.toml`.
 
     Raises
@@ -4843,7 +4844,7 @@ def read_verdicts(root: Path) -> dict:
     Returns
     -------
     dict
-        The content of `results/claims.json`: what `check` returned, and the warnings about claims that were changed.
+        The content of `results/claims.json`: what `check` returned, and the warnings that `main` added.
 
     Raises
     ------
@@ -4953,8 +4954,12 @@ def main(argv: list[str] | None = None) -> int:
         history.record(root, d["relationships"])
     except (OSError, ValueError, KeyError) as e:
         print(f"  WARNING: {history.FILE} cannot be used ({e}), so a change to a judged claim does not show")
-    # `default=str` is for a date, which TOML has and JSON has not.
-    atomic_write_text(out, json.dumps(d, indent=2, default=str) + "\n")
+
+    def save() -> None:
+        # `default=str` is for a date, which TOML has and JSON has not.
+        atomic_write_text(out, json.dumps(d, indent=2, default=str) + "\n")
+
+    save()
     _print_claims(d["relationships"])
     _print_families(d.get("families", {}), d["relationships"])
 
@@ -4967,14 +4972,40 @@ def main(argv: list[str] | None = None) -> int:
             + ("..." if len(missing) > 8 else "")
         )
 
+    # The checks from the best-practice papers read the files of a simulation, if there are any. A failed one is a
+    # warning and changes no verdict. The verdicts are saved by now, so no trouble with these files can cost them, not
+    # even a big one that takes all the memory there is.
+    practice: list[dict[str, str]] = []
+    try:
+        from claimcheck.bestpractices.__main__ import failed_checks
+
+        practice, all_asked = failed_checks(root)
+        if not all_asked:
+            print(
+                "  WARNING: there was no time for every best-practice check. "
+                f"`python -m claimcheck.bestpractices --root {root}` asks them all"
+            )
+    # `SystemExit` is for a script of the project that has the name of a module that is imported here. Python would run
+    # it, and it can end the program.
+    except (Exception, SystemExit) as e:
+        print(f"  WARNING: the best-practice checks gave no answer ({type(e).__name__}: {e})")
+    if practice:
+        d["warnings"] += practice
+        save()
+
     # Warnings come before the counts. Whoever has read the counts has already drawn a conclusion.
-    for w in d.get("warnings", []):
+    for w in d["warnings"]:
         print(f"  WARNING {w['code']}: {w['claim']}")
         print(f"      {w['why']}")
-    if d.get("warnings"):
+    if len(d["warnings"]) > len(practice):
         print(
-            f"  {len(d['warnings'])} warning(s) on the shape of these claims, none of which changes a "
+            f"  {len(d['warnings']) - len(practice)} warning(s) on the shape of these claims, none of which changes a "
             f"verdict. `python -m claimcheck.scrutiny {root}` also reads the prose beside them."
+        )
+    if practice:
+        print(
+            f"  {len(practice)} best-practice check(s) failed, none of which changes a verdict. "
+            f"`python -m claimcheck.bestpractices --root {root}` shows them all."
         )
 
     # The counts, and which version of this file judged which declaration.

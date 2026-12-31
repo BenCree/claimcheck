@@ -27,6 +27,26 @@ one that you give.
 The command ends with exit status 1 if a `must` fails, so it can stop a script or a CI run. `--severity must`
 leaves out the advice, `--paper alchemical` asks only the checks of one paper, and `--list` shows them all.
 
+## When your claims are judged
+
+`relate` asks these checks as well when it judges the claims of a project. It warns about each one that fails, on the
+screen, in `results/claims.json` and on the dashboard. The verdicts stay as they are.
+
+```
+  WARNING best_practice: alch-15
+      Do neighbouring lambda windows overlap by at least 0.03? No: overlap of neighbouring windows: 1 of 11 below
+      0.03, the worst is 0.012 (windows 4 and 5 in edge_7/overlap.csv). From Best Practices for Alchemical Free
+      Energy Calculations, §8.5
+```
+
+No warning does not mean that all is well. A check that finds no file says nothing there, and so does one that would
+have to read a file of more than 20 MB. After 10 seconds `relate` goes on without the rest, and says so on the screen.
+The command above takes its time and shows every answer.
+
+Snakemake judges the claims again when a claim or its data have changed. It does not know the files that the checks
+read. After you have repaired one of those, run `snakemake -c1 --forcerun check_claims`. A run through
+[MCP](propose_and_mcp.md) does that by itself.
+
 ## The checks
 
 | check | question | from | reads |
@@ -79,4 +99,5 @@ A question is not a law. If a limit does not fit your system, say why in your no
 Good checks are small. They read a file that people have anyway, and they can fail.
 
 `multi_agent_research` is the odd one out. It looks at how a project divides work between AI agents, and it only
-runs if the `context.toml` has a `[research]` table, or if you ask for it with `--paper`.
+runs if the `context.toml` has a `[research]` table, or if you ask for it with `--paper`. It judges a finished
+project, so `relate` never asks it.
