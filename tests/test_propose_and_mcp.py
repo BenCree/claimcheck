@@ -610,22 +610,23 @@ def test_python_fallback_pipeline_and_clean_snakemake_error_extraction(tmp_path,
     msg_fb = str(exc_fb.value)
     assert "has a header and no rows" in msg_fb
 
-    # Snakemake prints long commands around an error. The summary has to begin with the error.
-    noisy_snakemake = (
-        "Building DAG of jobs...\n"
-        "  ERROR   D1  [method] unknown method 'bogus'\n"
-        "Error in rule check_claims:\n"
-        "shell:\n"
-        + "PYTHONPATH=/x python -m claimcheck.validate . && " * 60
-        + "\nCommand 'set -euo pipefail; "
-        + "x" * 2500
-        + "' returned non-zero exit status 1.\n"
-        "Exiting because a job execution failed. Look above for error message\n"
-    )
-    summary = W._extract_error_summary(noisy_snakemake, "snakemake -c1")
-    first_line = summary.splitlines()[0]
-    assert "unknown method 'bogus'" in first_line
-    assert "set -euo pipefail" not in summary
+    # Snakemake prints long commands around an error. The summary has to begin with the error. The command of an
+    # installed claimcheck begins with the Python.
+    for start in ("PYTHONPATH=/x python", "/env/bin/python", "'/my env/bin/python'", "python3"):
+        noisy_snakemake = (
+            "Building DAG of jobs...\n"
+            "  ERROR   D1  [method] unknown method 'bogus'\n"
+            "Error in rule check_claims:\n"
+            "shell:\n"
+            + f"{start} -m claimcheck.validate . && " * 60
+            + "\nCommand 'set -euo pipefail; "
+            + "x" * 2500
+            + "' returned non-zero exit status 1.\n"
+            "Exiting because a job execution failed. Look above for error message\n"
+        )
+        summary = W._extract_error_summary(noisy_snakemake, "snakemake -c1")
+        assert "unknown method 'bogus'" in summary.splitlines()[0]
+        assert "set -euo pipefail" not in summary and "claimcheck.validate" not in summary
 
 
 def test_the_run_reply_carries_each_reason_and_each_warning(tmp_path, monkeypatch):
@@ -659,6 +660,7 @@ def test_connect_claude_mcp_uses_local_scope_and_removes_untrusted_mcp_json(tmp_
     stale_mcp.write_text('{"mcpServers": {}}\n')
 
     calls: list[list[str]] = []
+    self_tests: list[str | None] = []
     real_run = subprocess.run
 
     def fake_which(cmd: str) -> str | None:
@@ -673,25 +675,44 @@ def test_connect_claude_mcp_uses_local_scope_and_removes_untrusted_mcp_json(tmp_
                 servers.pop(argv[5], None)
                 stale_mcp.write_text(json.dumps({"mcpServers": servers}))
             return subprocess.CompletedProcess(argv, 0, stdout="ok\n", stderr="")
+        self_tests.append(kwargs["env"].get("PYTHONPATH"))
         return real_run(argv, *args, **kwargs)
 
+    monkeypatch.delenv("PYTHONPATH", raising=False)
     monkeypatch.setattr(M.shutil, "which", fake_which)
     monkeypatch.setattr(M.subprocess, "run", fake_run)
 
     info = M.connect_claude_mcp(tmp_path)
     assert info["ok"] is True
     assert info["scope"] == "local"
+    assert self_tests == [str(REPO)], "the server is tried as it is registered"
     assert info["mcp_json"] is None
     assert not stale_mcp.exists(), ".mcp.json must be deleted by default"
 
     add_calls = [c for c in calls if c[:3] == ["/usr/local/bin/claude", "mcp", "add"]]
     assert len(add_calls) == 1
     assert add_calls[0][:5] == ["/usr/local/bin/claude", "mcp", "add", "-s", "local"]
+    env = add_calls[0].index("--env")
+    assert add_calls[0][env : env + 3] == ["--env", f"PYTHONPATH={REPO}", "--"]
 
     # The file is written if somebody asks for it.
     info_opt = M.connect_claude_mcp(tmp_path, write_mcp_json=True)
     assert info_opt["mcp_json"] == str(stale_mcp)
     assert list(json.loads(stale_mcp.read_text())["mcpServers"]) == ["claimcheck"]
+    assert json.loads(stale_mcp.read_text())["mcpServers"]["claimcheck"]["env"] == {"PYTHONPATH": str(REPO)}
+
+    # An installed claimcheck is found without its folder, unless it is one that PYTHONPATH leads to.
+    for variable in ("", "/apps/claimcheck/site-packages"):
+        with monkeypatch.context() as m:
+            m.setattr(W, "checkout", lambda: None)
+            m.setattr(M, "_self_test_mcp", lambda *args: None)
+            m.setenv("PYTHONPATH", variable)
+            M.connect_claude_mcp(tmp_path, write_mcp_json=True)
+        last = [c for c in calls if c[:3] == ["/usr/local/bin/claude", "mcp", "add"]][-1]
+        assert (f"PYTHONPATH={variable}" in last) == ("--env" in last) == bool(variable)
+        env_in_file = json.loads(stale_mcp.read_text())["mcpServers"]["claimcheck"]["env"]
+        assert env_in_file == ({"PYTHONPATH": variable} if variable else {})
+    M.connect_claude_mcp(tmp_path, write_mcp_json=True)
 
     # The servers of other programs in that file are not ours to delete.
     listed = json.loads(stale_mcp.read_text())["mcpServers"]

@@ -17,10 +17,13 @@
 # as you declare it.
 
 import os as _os
+import shutil as _shutil
+import subprocess as _subprocess
 import sys as _sys
 from pathlib import Path as _Path
 
 import claimcheck.workflow as _cw
+from claimcheck.exceptions import ProjectError as _ProjectError
 from claimcheck.grading import run_record as _run_record
 from claimcheck.workflow import declared_files as _declared_files
 
@@ -28,20 +31,35 @@ from claimcheck.workflow import declared_files as _declared_files
 #: of this file, inside the package.
 _PROJECT = _Path(workflow.basedir)
 
-#: The folder that holds the package. The commands below get it as PYTHONPATH, because the Python that runs them may
-#: not have claimcheck installed. It is taken from the imported module: in an included file, `__file__` is a file of
-#: Snakemake.
-_CLAIMCHECK = str(_Path(_cw.__file__).parents[2])
+#: The folder of a checkout. The commands below get it as PYTHONPATH, because the Python that runs them may not know
+#: it. It is None if claimcheck is installed. Then the commands find it by themselves.
+_CLAIMCHECK = _cw.checkout()
 
 # The Python that runs the commands below. The one that runs Snakemake can lack `rdflib`, which `graph` and `dcat`
-# need, and then `interpreter` looks for a better one. You can also name one yourself: in the environment variable
-# CLAIMCHECK_PY, or as `PY` in the Snakefile, above the include.
+# need. If claimcheck is a checkout, `interpreter` then looks for a better one nearby. You can also name one yourself:
+# in the environment variable CLAIMCHECK_PY, or as `PY` in the Snakefile, above the include. If claimcheck is
+# installed, that one needs it too, in the same version.
 #
 # The variable has to come first. A Snakefile may have a `PY` for its own rules, and that can be an older Python.
 # claimcheck does not run on it, because `tomllib`, which reads `context.toml`, came with Python 3.11. Another `PY`
 # would be no way out: it changes the project's own commands, and Snakemake then makes their finished files again.
-_PY = _os.environ.get("CLAIMCHECK_PY") or globals().get("PY") or _cw.interpreter()
-_ENV = f"PYTHONPATH={_CLAIMCHECK}"
+_PY = str(_os.environ.get("CLAIMCHECK_PY") or globals().get("PY") or _cw.interpreter())
+
+# What every command begins with. A path needs quotes if it has a space in it. But a `PY` can also be several words,
+# such as `nice python`, and those must not get any.
+_RUN = _cw.quoted(_PY) if _shutil.which(_PY) else _PY
+if _CLAIMCHECK:
+    _RUN = f"PYTHONPATH={_cw.quoted(_CLAIMCHECK)} {_RUN}"
+
+# Without claimcheck every command would fail, and then the old verdicts are lost: Snakemake deletes them before it
+# starts the job that makes new ones. So try it first, with `shell`, which also starts the commands.
+if not _CLAIMCHECK:
+    try:
+        shell(f'({_RUN} -c "import claimcheck.relate") > /dev/null')
+    except _subprocess.CalledProcessError:
+        raise _ProjectError(
+            f"{_PY} cannot import claimcheck. Install it there too, or let CLAIMCHECK_PY name a Python that has it."
+        ) from None
 
 
 def claimcheck_triples(wildcards):
@@ -115,16 +133,16 @@ rule check_claims:
     # On the braces: Python fills in this text first and Snakemake second, and each of them turns a doubled brace into
     # a single one. So `{{output}}` is left for Snakemake to fill in, and four braces leave one for the shell.
     shell:
-        f"{_ENV} {_PY} -m claimcheck.validate . --check --baseline {_cw.COLUMN_BASELINE} && "
-        f"({_ENV} {_PY} -m claimcheck.relate . {{output}} || test -s {{output}}) && "
-        f"({_ENV} {_PY} -m claimcheck.figures . figures/claims || "
+        f"{_RUN} -m claimcheck.validate . --check --baseline {_cw.quoted(_cw.COLUMN_BASELINE)} && "
+        f"({_RUN} -m claimcheck.relate . {{output}} || test -s {{output}}) && "
+        f"({_RUN} -m claimcheck.figures . figures/claims || "
         f"echo 'WARNING: claimcheck.figures failed; results/claims.json is written, figures/claims is not' >&2) && "
-        f"({_ENV} {_PY} -m claimcheck.scrutiny . || "
+        f"({_RUN} -m claimcheck.scrutiny . || "
         f"echo 'WARNING: claimcheck.scrutiny failed; the verdicts stand unscrutinised' >&2) && "
-        f"({_ENV} {_PY} -m claimcheck.propose . || "
+        f"({_RUN} -m claimcheck.propose . || "
         f"echo 'WARNING: claimcheck.propose failed; results/claims.json is written' >&2) && "
         f"(_open_flag=''; [ \"${{{{CLAIMCHECK_OPEN_DASHBOARD:-0}}}}\" = '1' ] && _open_flag='--open'; "
-        f"{_ENV} {_PY} -m claimcheck.dashboard . results/dashboard.html $_open_flag || "
+        f"{_RUN} -m claimcheck.dashboard . results/dashboard.html $_open_flag || "
         f"echo 'WARNING: claimcheck.dashboard failed; results/claims.json is written' >&2)"
 
 
@@ -146,10 +164,10 @@ rule belief:
     # The open questions and the page are made again, because now they can show the beliefs too. If that fails, it is
     # a warning, as above.
     shell:
-        f"{_ENV} {_PY} -m claimcheck.belief . {{output}} && "
-        f"({_ENV} {_PY} -m claimcheck.propose . || "
+        f"{_RUN} -m claimcheck.belief . {{output}} && "
+        f"({_RUN} -m claimcheck.propose . || "
         f"echo 'WARNING: claimcheck.propose failed; results/belief.json is written' >&2) && "
-        f"({_ENV} {_PY} -m claimcheck.dashboard . results/dashboard.html || "
+        f"({_RUN} -m claimcheck.dashboard . results/dashboard.html || "
         f"echo 'WARNING: claimcheck.dashboard failed; results/belief.json is written' >&2)"
 
 
@@ -168,7 +186,7 @@ rule croissant:
     output:
         "results/croissant.json",
     shell:
-        f"{_ENV} {_PY} -m claimcheck.croissant . {{output}}"
+        f"{_RUN} -m claimcheck.croissant . {{output}}"
 
 
 rule graph:
@@ -191,8 +209,8 @@ rule graph:
     output:
         "results/graph.ttl",
     shell:
-        f"{_ENV} {_PY} -m claimcheck.graph . {{output}} && "
-        f"({_ENV} {_PY} -m claimcheck.dashboard . results/dashboard.html || "
+        f"{_RUN} -m claimcheck.graph . {{output}} && "
+        f"({_RUN} -m claimcheck.dashboard . results/dashboard.html || "
         f"echo 'WARNING: claimcheck.dashboard failed; results/graph.ttl is written' >&2) && "
         # The hook is the program that the text above speaks of. It is for somebody with many projects who wants to do
         # one thing after every result, and does not want to put it into each Snakefile. These lines have no `f` in
@@ -218,7 +236,7 @@ rule dcat:
     output:
         "results/dcat.ttl",
     shell:
-        f"{_ENV} {_PY} -m claimcheck.emit dcat . {{output}}"
+        f"{_RUN} -m claimcheck.emit dcat . {{output}}"
 
 
 #: The main file of each rule above, for a `rule all` that asks for all of them. `results/belief.json` needs a

@@ -53,6 +53,7 @@ from claimcheck._io import atomic_write_text, command, read_json
 from claimcheck.exceptions import ProjectError
 from claimcheck.figures import result_line
 from claimcheck.relate import no_verdicts
+from claimcheck.workflow import checkout
 
 __all__ = [
     "MAX_BODY_SECONDS",
@@ -3554,21 +3555,21 @@ _DICE_PROCEDURES_HTML = (
 )
 
 
-def _render_mcp_section(has_dice_lab: bool, *, shown_root: str, py_exe: str, repo_root: str) -> str:
+def _render_mcp_section(has_dice_lab: bool, *, shown_root: str, py_exe: str, saved: bool) -> str:
     """How to connect a language model over MCP, the protocol through which it can use the tools of claimcheck.
 
     There are settings to copy into most programs, and a command each for Claude Code and Antigravity. On the live page
-    PYTHONPATH makes them find this copy of claimcheck, installed or not. A saved page has no `repo_root`: it leaves
-    PYTHONPATH out and says which words to replace.
+    PYTHONPATH makes them find a claimcheck that is not installed. A saved page names no folder of this computer, and
+    says which words to replace.
     """
     server: dict[str, Any] = {"command": py_exe, "args": ["-m", "claimcheck.mcp_server", shown_root]}
     mcp_run = shlex.join([server["command"], *server["args"]])
     claude_env = agy_env = to_replace = ""
-    if repo_root:
-        server["env"] = {"PYTHONPATH": repo_root}
-        path_env = shlex.quote(f"PYTHONPATH={repo_root}")
+    if not saved and (folder := checkout() or os.environ.get("PYTHONPATH")):
+        server["env"] = {"PYTHONPATH": folder}
+        path_env = shlex.quote(f"PYTHONPATH={folder}")
         claude_env, agy_env = f"--env {path_env} ", f"env {path_env} "
-    else:
+    if saved:
         to_replace = (
             f"<div class='sub'>Replace <code>{html.escape(shown_root)}</code> with the full path of the project "
             f"folder, and <code>{html.escape(py_exe)}</code> with the full path of the Python that has claimcheck."
@@ -3748,11 +3749,10 @@ def render(
     # The commands on the page name the project and claimcheck. A saved page may be published, so there they name no
     # place on this computer.
     if inline_figures:
-        shown_root, serve_root, py_exe, repo_root = root.name, ".", "python", ""
+        shown_root, serve_root, py_exe = root.name, ".", "python"
     else:
         shown_root = serve_root = str(root)
         py_exe = sys.executable or "python"
-        repo_root = str(Path(__file__).resolve().parents[1])
     serve_cmd = shlex.join([py_exe, "-m", "claimcheck.dashboard", serve_root, "--serve", "--open"])
     llm_section = _render_llm_section(_default_provider(api_token), serve_cmd=serve_cmd)
     script = _post_helper_js(active_exp, api_token) + _BUTTONS_JS + _BELIEF_GRAPH_JS + _EXPIRY_JS
@@ -3762,7 +3762,7 @@ def render(
     has_dice_lab = (root / "dice_lab.py").is_file()
     in_dice_tutorial = has_dice_lab or (root.parent / "dice_lab.py").is_file()
     how_section = _render_how_it_works_panel(in_dice_tutorial) if (in_dice_tutorial or not rels) else ""
-    mcp_section = _render_mcp_section(has_dice_lab, shown_root=shown_root, py_exe=py_exe, repo_root=repo_root)
+    mcp_section = _render_mcp_section(has_dice_lab, shown_root=shown_root, py_exe=py_exe, saved=inline_figures)
 
     stage_section = _render_stage_progress_section(stage_doc)
     sim_results_section = _render_sim_results_section(

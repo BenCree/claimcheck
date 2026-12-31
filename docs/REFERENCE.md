@@ -1013,9 +1013,14 @@ from claimcheck.workflow import RULES
 include: RULES
 ```
 
+Snakemake reads these lines itself, so install it in the same environment as claimcheck.
+
 The rules run their commands with the Python that the environment variable `CLAIMCHECK_PY` names. Without it they take
-a `PY` that the `Snakefile` sets above these lines, and otherwise the Python that runs Snakemake. Only if that one
-lacks `rdflib`, which `graph` and `dcat` need, do they look in the environments next to it, and take the first that
+a `PY` that the `Snakefile` sets above these lines, and otherwise the Python that runs Snakemake. If claimcheck is
+installed, that Python needs it too, in the same version, with the packages for the figures and formats that you want.
+
+A checkout, also after `pip install -e .`, works with any Python that has the packages. If the one that runs Snakemake
+lacks `rdflib`, which `graph` and `dcat` need, the rules look in the environments next to it, and take the first that
 has it.
 
 A mistake in `context.toml` stops `check_claims`. If you have many old projects and cannot repair them all now, write

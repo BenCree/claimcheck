@@ -119,6 +119,9 @@ def test_an_agents_reply_keeps_every_line_of_a_mistake():
     mistake = ["error: d.csv is not the file that was checked in.", "  declared sha256 00", "  actual   sha256 11"]
     printed = ["Building DAG of jobs...", *mistake, "Error in rule check_claims:"]
     assert _extract_error_summary("\n".join(printed)).splitlines()[:3] == mistake
+    # A wrong option in a rule of the project. This line looks a little like the command of a rule.
+    wrong = "python -m claimcheck.figures: error: unrecognized arguments: --styel nature"
+    assert wrong in _extract_error_summary(f"Building DAG of jobs...\n{wrong}\nError in rule mine:")
 
 
 @pytest.mark.parametrize(

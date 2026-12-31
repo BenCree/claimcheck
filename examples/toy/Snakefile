@@ -9,8 +9,8 @@
 
 from claimcheck.workflow import RULES as CLAIMCHECK_RULES, interpreter
 
-# The Python for the steps. `interpreter()` takes the one that CLAIMCHECK_PY names, or else the running one. If that one
-# lacks rdflib, it looks for another nearby. The picture needs matplotlib too, which it does not look for.
+# The Python for the steps. `interpreter()` takes the one that CLAIMCHECK_PY names, or else the running one. In a
+# checkout it also looks nearby for one with rdflib. The picture needs matplotlib too, which it does not look for.
 PY = interpreter()
 
 

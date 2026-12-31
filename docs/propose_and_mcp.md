@@ -32,6 +32,8 @@ outer key differently:
 }
 ```
 
+The `env` part is for a checkout. Leave it out if claimcheck is installed.
+
 ### The tools
 
 - `claimcheck_init_project`: starts a project, as `python -m claimcheck.scaffold` does.

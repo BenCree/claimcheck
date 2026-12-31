@@ -154,12 +154,19 @@ def test_the_part_about_the_assistant_is_the_last_on_every_page(tmp_path):
         assert page.index(f"id='{first}'") < page.index("id='sec-mcp'") == page.rindex("<h2") + len("<h2 ")
 
 
-def test_a_saved_page_says_which_words_of_its_commands_to_replace(tmp_path):
+def test_a_saved_page_says_which_words_of_its_commands_to_replace(tmp_path, monkeypatch):
     root = project(tmp_path / "p")
     saved, live = D.render(root), D.render(root, inline_figures=False)
     assert "PYTHONPATH" not in saved
     assert "Replace <code>p</code> with the full path of the project folder" in saved
     assert "PYTHONPATH" in live and "Replace <code>" not in live
+    # An installed claimcheck is found without its folder, unless it is one that PYTHONPATH leads to.
+    monkeypatch.setattr(D, "checkout", lambda: None)
+    monkeypatch.setenv("PYTHONPATH", "/apps/site-packages")
+    assert "--env PYTHONPATH=/apps/site-packages" in D.render(root, inline_figures=False)
+    monkeypatch.delenv("PYTHONPATH")
+    live = D.render(root, inline_figures=False)
+    assert "PYTHONPATH" not in live and "Replace <code>" not in live
 
 
 def test_the_command_under_an_open_question_answers_it(tmp_path):

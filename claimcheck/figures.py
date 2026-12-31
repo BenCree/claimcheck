@@ -1581,7 +1581,8 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"WARNING claimcheck.figures: matplotlib is not importable with {sys.executable}; "
             f"no claim figures written to {out}. "
-            "The verdicts are unaffected. Install matplotlib in that environment or set CLAIMCHECK_PY.",
+            "The verdicts are unaffected. Install matplotlib there, or let CLAIMCHECK_PY name a Python that has "
+            "matplotlib and claimcheck.",
             file=sys.stderr,
         )
         return 0

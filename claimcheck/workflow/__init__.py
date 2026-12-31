@@ -28,6 +28,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -43,9 +44,11 @@ __all__ = [
     "PROSE_KEYS",
     "RULES",
     "can_import",
+    "checkout",
     "declaration_digest",
     "declared_files",
     "interpreter",
+    "quoted",
     "run_pipeline",
     "verdict_digest",
 ]
@@ -146,6 +149,17 @@ def _digest(name: str, body: dict) -> str:
     return f"{name}:" + hashlib.sha256(canonical.encode()).hexdigest()[:16]
 
 
+def checkout() -> str | None:
+    """The folder that another Python needs as its PYTHONPATH to find this claimcheck, or None if it is installed.
+
+    A checkout holds only our own files, so every Python can use it. An installed claimcheck lies in `site-packages`,
+    beside everything else that was installed for this one Python. Another Python must not get that folder, because
+    packages such as numpy only load in the version of Python that they were made for.
+    """
+    folder = Path(__file__).parents[2]
+    return None if folder.name in ("site-packages", "dist-packages") else str(folder)
+
+
 def interpreter(candidates: list[str] | None = None) -> str:
     """The Python that the rules start their commands with.
 
@@ -155,18 +169,21 @@ def interpreter(candidates: list[str] | None = None) -> str:
     still be judged with that, and a format that needs more says so itself. A Python that is too old for claimcheck
     does not count. It has no `tomllib`, which came with Python 3.11.
 
+    The ones nearby only count for a checkout. They cannot use a claimcheck that is installed for the running one.
+
     Looking for it at the start of each run means that no project has to write down a path, which would only be right
     on one computer.
 
     Parameters
     ----------
     candidates
-        Paths of other Pythons to try.
+        Paths of other Pythons to try. If claimcheck is installed, they need it too.
     """
     if chosen := os.environ.get("CLAIMCHECK_PY"):
         return chosen
-    for py in [sys.executable, *(candidates or []), *_siblings()]:
-        if can_import(py, "tomllib", "rdflib"):
+    nearby, needed = (_siblings(), "tomllib") if checkout() else ([], "claimcheck")
+    for py in [sys.executable, *(candidates or []), *nearby]:
+        if can_import(py, needed, "rdflib"):
             return py
     return sys.executable
 
@@ -179,6 +196,20 @@ def can_import(py: str, *modules: str) -> bool:
         )
     except (OSError, subprocess.SubprocessError):
         return False
+
+
+def quoted(path: str) -> str:
+    """A path for a command, in quotes only if the shell could split or change it.
+
+    `shlex.quote` puts them around every ü too. The command would mean the same, but Snakemake runs a finished rule
+    again when the text of its command changes.
+
+    Examples
+    --------
+    >>> print(quoted("/data/müller/claimcheck"), quoted("/my env/bin/python"))
+    /data/müller/claimcheck '/my env/bin/python'
+    """
+    return path if re.fullmatch(r"[\w@%+=:,./~^\x80-\U0010ffff-]+", path) else shlex.quote(path)
 
 
 def _siblings() -> list[str]:
@@ -289,8 +320,9 @@ def _is_boilerplate_line(line: str) -> bool:
         return True
     if any(tok in line for tok in _BOILERPLATE_SUBSTRINGS):
         return True
-    # The command of a rule, printed in full.
-    if "PYTHONPATH=" in s and "-m claimcheck." in s:
+    # The command of a rule, printed in full. If claimcheck is installed, it begins with the Python. A message that
+    # names a command has a ` before it, or a : behind the name.
+    if ("PYTHONPATH=" in s and "-m claimcheck." in s) or re.match(r"('[^']+'|[^\s`]+) -m claimcheck\.\w+ ", s):
         return True
     # The time, which Snakemake prints above each job.
     if s.startswith("[") and s.endswith("]") and len(s) < 40 and ":" in s:
@@ -351,16 +383,16 @@ def _extract_error_summary(raw_output: str, step: str = "") -> str:
     return "\n".join(ordered)
 
 
-def _pipeline_env(py: str, repo_root: str) -> dict[str, str]:
+def _pipeline_env(py: str) -> dict[str, str]:
     """The environment variables for the steps, so that they use this claimcheck and open nothing on the screen."""
-    existing_pp = os.environ.get("PYTHONPATH", "")
-    py_path = f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else repo_root
+    # A project can have rules that run with another Python, so an installed claimcheck adds no folder here.
+    folders = [folder for folder in (checkout(), os.environ.get("PYTHONPATH")) if folder]
     # The rules can start a program of yours after a result (see `claims.smk`). A run from here does that only if
     # CLAIMCHECK_AFTER_RESULT names one. Otherwise it gets `true`, a program that does nothing.
     after_cmd = "/bin/true" if Path("/bin/true").exists() else "true"
     return {
         **os.environ,
-        "PYTHONPATH": py_path,
+        **({"PYTHONPATH": os.pathsep.join(folders)} if folders else {}),
         "CLAIMCHECK_PY": py,
         "CLAIMCHECK_OPEN_DASHBOARD": "0",
         "CLAIMCHECK_AFTER_RESULT": os.environ.get("CLAIMCHECK_AFTER_RESULT", after_cmd),
@@ -579,11 +611,15 @@ def run_pipeline(
     if not isinstance(target, str) or not target.strip() or target.lstrip().startswith("-"):
         raise ValueError(f"target must be a rule or file name, not {target!r}; options cannot be passed as a target")
     root_path = Path(root).resolve()
-    repo_root = str(Path(__file__).resolve().parents[2])
     py = py_exe or os.environ.get("CLAIMCHECK_PY") or sys.executable
-    env = _pipeline_env(py, repo_root)
+    env = _pipeline_env(py)
 
     smk = None if force_fallback else _find_snakemake(py)
-    if smk is not None and (root_path / "Snakefile").is_file():
-        return _run_snakemake(smk, root_path, target, env)
-    return _run_python_fallback(root_path, target, py, env)
+    if smk is None or not (root_path / "Snakefile").is_file():
+        return _run_python_fallback(root_path, target, py, env)
+    outcome = _run_snakemake(smk, root_path, target, env)
+    # A Snakemake from another environment cannot read the Snakefile. Going on without it would leave out the rules of
+    # the project, and could judge old data.
+    if outcome.get("failed_step") == "snakemake -n" and "No module named 'claimcheck'" in outcome["error_summary"]:
+        outcome["error_summary"] = f"{smk} does not find claimcheck. Install both in one environment."
+    return outcome

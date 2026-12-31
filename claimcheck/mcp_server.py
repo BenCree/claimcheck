@@ -1487,7 +1487,7 @@ def serve(default_root: Path, stdin: TextIO | None = None, stdout: TextIO | None
     return 0
 
 
-def _self_test_mcp(py_exe: str, repo_root: Path, exp_root: Path) -> None:
+def _self_test_mcp(py_exe: str, extra_env: dict[str, str], exp_root: Path) -> None:
     """Start the server as a client would, and raise an error if it does not answer the first message."""
     init_req = (
         json.dumps(
@@ -1504,14 +1504,13 @@ def _self_test_mcp(py_exe: str, repo_root: Path, exp_root: Path) -> None:
         )
         + "\n"
     )
-    # claimcheck need not be installed, so PYTHONPATH says where it lies. Give up after 15 seconds.
-    env = {**os.environ, "PYTHONPATH": str(repo_root)}
+    # Give up after 15 seconds.
     r = subprocess.run(
         [py_exe, "-m", "claimcheck.mcp_server", str(exp_root)],
         input=init_req,
         capture_output=True,
         text=True,
-        env=env,
+        env={**os.environ, **extra_env},
         timeout=15,
     )
     if r.returncode != 0 or not r.stdout.strip():
@@ -1538,7 +1537,9 @@ def _update_mcp_json(path: Path, name: str, entry: dict[str, Any] | None) -> Non
         atomic_write_text(path, json.dumps(doc, indent=2) + "\n")
 
 
-def _register_in_claude_code(claude_exe: str, name: str, scope: str, py: str, repo_root: Path, root: Path) -> None:
+def _register_in_claude_code(
+    claude_exe: str, name: str, scope: str, py: str, extra_env: dict[str, str], root: Path
+) -> None:
     """Register the server with the `claude` command. `RuntimeError` if that refuses it."""
     # First take out every older registration with this name, so that the new one is the only one. A `local` one
     # belongs to the folder where it was made, and that can have been the home folder. A `project` one is the entry in
@@ -1556,8 +1557,9 @@ def _register_in_claude_code(claude_exe: str, name: str, scope: str, py: str, re
         )
 
     server = [py, "-m", "claimcheck.mcp_server", str(root)]
+    env = [word for key, value in extra_env.items() for word in ("--env", f"{key}={value}")]
     add = subprocess.run(
-        [claude_exe, "mcp", "add", "-s", scope, name, "--env", f"PYTHONPATH={repo_root}", "--", *server],
+        [claude_exe, "mcp", "add", "-s", scope, name, *env, "--", *server],
         cwd=str(root),
         capture_output=True,
         text=True,
@@ -1614,16 +1616,19 @@ def connect_claude_mcp(
     if scope not in ("local", "user", "project"):
         raise ValueError(f"invalid scope {scope!r}; choose 'local', 'user', or 'project'")
     root = Path(exp_root).resolve()
-    repo_root = Path(__file__).resolve().parents[1]
     py = py_exe or sys.executable
-    _self_test_mcp(py, repo_root, root)
+    # A checkout has to be named to the server. An installed claimcheck is found without that, unless it is one that
+    # PYTHONPATH leads to, as after `module load` on a cluster.
+    folder = workflow.checkout() or os.environ.get("PYTHONPATH")
+    extra_env = {"PYTHONPATH": folder} if folder else {}
+    _self_test_mcp(py, extra_env, root)
 
     mcp_json_path = root / ".mcp.json"
     _update_mcp_json(mcp_json_path, name, None)
 
     claude_exe = shutil.which("claude")
     if claude_exe:
-        _register_in_claude_code(claude_exe, name, scope, py, repo_root, root)
+        _register_in_claude_code(claude_exe, name, scope, py, extra_env, root)
         claude_status = f"registered `{name}` in Claude Code ({scope} scope) using {py}"
     else:
         suffix = "wrote .mcp.json" if write_mcp_json else "self-test passed; .mcp.json not written"
@@ -1631,11 +1636,7 @@ def connect_claude_mcp(
 
     # Last, because the clean-up before the registration also takes the entry out of the file.
     if write_mcp_json:
-        entry = {
-            "command": py,
-            "args": ["-m", "claimcheck.mcp_server", str(root)],
-            "env": {"PYTHONPATH": str(repo_root)},
-        }
+        entry = {"command": py, "args": ["-m", "claimcheck.mcp_server", str(root)], "env": extra_env}
         _update_mcp_json(mcp_json_path, name, entry)
 
     return {
