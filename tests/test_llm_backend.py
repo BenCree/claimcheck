@@ -198,6 +198,7 @@ def test_a_key_from_the_environment_goes_to_the_providers_own_address(tmp_path, 
     sent: list[tuple[str, dict]] = []
 
     def capture(url, body, headers):
+        assert "temperature" not in json.dumps(body), "some models refuse one"
         sent.append((url, {k.lower(): v for k, v in headers.items()}))
         return {
             "choices": [{"message": {"content": "ok"}}],

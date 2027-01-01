@@ -648,7 +648,7 @@ def _schema_doc(root: Path) -> dict[str, Any]:
     methods = {m: ESTIMATORS[m][1] for m in sorted(ESTIMATORS)}
     return {
         "sections": {
-            "project": {"required": ["name"], "optional": ["title", "description", "license"]},
+            "project": {"required": ["name"], "optional": ["title", "context", "license"]},
             "datasets": {
                 "required": ["id", "origin", "files"],
                 "origins": ["computed", "manual"],
@@ -1261,7 +1261,7 @@ def _verdicts_and_warnings(root: Path) -> tuple[dict[str, int], list[dict[str, A
     try:
         cdoc = json.loads(claims_file.read_text(encoding="utf-8"))
         verdicts = dict(cdoc.get("verdicts") or {})
-        keys = ("id", "verdict", "why", "estimate", "ci_lo", "ci_hi", "claimed", "claimed_range")
+        keys = ("id", "verdict", "spec_error", "why", "estimate", "ci_lo", "ci_hi", "claimed", "claimed_range")
         claims = [{k: r.get(k) for k in keys} for r in cdoc.get("relationships") or []]
         # `claims.json` has a list of warnings too, but it lacks the numbers that the project's own text gets wrong.
         # `audit` looks for those as well. Only the failed best-practice checks have to come from the file.
@@ -1444,7 +1444,7 @@ def handle_message(default_root: Path, msg: dict[str, Any]) -> dict[str, Any] | 
         return ok(
             {
                 "isError": False,
-                "content": [{"type": "text", "text": json.dumps(res, indent=2)}],
+                "content": [{"type": "text", "text": json.dumps(res, indent=2, default=str)}],
             }
         )
     return err(-32601, f"method not found: {method!r}")

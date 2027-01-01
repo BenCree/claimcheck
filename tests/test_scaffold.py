@@ -351,10 +351,10 @@ def test_the_template_for_two_files_is_a_claim_about_both(tmp_path):
 
 def test_the_first_commands_it_names_need_no_snakemake(tmp_path, csv, capsys):
     """A plain install does not have it. So the printed commands and the first ones in the README are claimcheck's."""
-    out = tmp_path / "study"
+    out = tmp_path / "my study"
     assert scaffold.main([str(out), str(csv), "--no-multi-agent"]) == 0
     printed = capsys.readouterr().out
-    assert f"python -m claimcheck.relate {out}" in printed and "snakemake" not in printed
+    assert f"python -m claimcheck.relate '{out}'" in printed and "snakemake" not in printed
     first = (out / "README.md").read_text().split("```")[1]
     assert "python -m claimcheck.relate ." in first and "snakemake" not in first
 

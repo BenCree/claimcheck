@@ -605,8 +605,8 @@ def clear_answer(
 DEFAULT_MODELS: dict[str, str] = {
     "anthropic": "claude-sonnet-5-6",
     "ollama": "llama3.2",
-    "openai": "gpt-4o-mini",
-    "gemini": "gemini-2.5-flash",
+    "openai": "gpt-6-luna",
+    "gemini": "gemini-3.5-flash-lite",
 }
 
 #: The address where each provider takes requests.
@@ -808,7 +808,7 @@ def ask_model(
         )
 
     # Each provider wants the prompt and the key in its own form. Gemini would also take the key in the address, as
-    # `?key=`, but an address ends up in logs and messages. With a low temperature an answer depends less on chance.
+    # `?key=`, but an address ends up in logs and messages. None of them gets a temperature, because some refuse it.
     message = {"role": "user", "content": prompt}
     headers: dict[str, str] = {}
     payload: dict[str, Any]
@@ -819,7 +819,7 @@ def ask_model(
         payload = {"contents": [{"parts": [{"text": prompt}]}]}
         headers = {"x-goog-api-key": key}
     else:
-        payload = {"model": mdl, "temperature": 0.2, "messages": [message]}
+        payload = {"model": mdl, "messages": [message]}
         if key:
             headers = {"Authorization": f"Bearer {key}"}
     # An error can quote what the server said, and the server can quote the key. So take the key out before the text is

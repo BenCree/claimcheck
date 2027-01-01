@@ -426,6 +426,15 @@ def test_the_server_uses_the_streams_of_the_moment(tmp_path, monkeypatch):
     assert json.loads(sys.stdout.getvalue())["id"] == 1
 
 
+def test_the_server_answers_when_the_context_has_a_date(tmp_path):
+    """TOML knows dates and JSON does not, so a date is sent as text."""
+    root = _fixture(tmp_path)
+    toml = (root / "context.toml").read_text()
+    (root / "context.toml").write_text(toml.replace('level = "toy"', 'level = "toy"\nretrieved = 2026-01-02'))
+    call = {"id": 1, "method": "tools/call", "params": {"name": "claimcheck_get_context", "arguments": {}}}
+    assert '"retrieved": "2026-01-02"' in M.handle_message(root, call)["result"]["content"][0]["text"]
+
+
 def test_the_examples_in_the_schema_can_be_registered_as_they_are(tmp_path):
     (tmp_path / "data").mkdir()
     rows = "".join(f"b{i},water,{i % 2},0.{i},0.{i},0.{9 - i}\n" for i in range(8))
@@ -489,6 +498,7 @@ def test_mcp_schema_context_upsert_rejection_and_remove_crud(tmp_path):
     schema = M.call_tool(root, "claimcheck_get_schema", {})
     assert schema["methods"]["mean"] == "value"
     assert schema["methods"]["pearson"] == "correlation"
+    assert schema["sections"]["project"]["optional"] == ["title", "context", "license"]
     assert {"mean", "binomial_count", "mean_diff", "pool_check"} <= set(schema["examples"])
 
     before = M.call_tool(root, "claimcheck_get_context", {})
@@ -645,8 +655,8 @@ def test_the_run_reply_carries_each_reason_and_each_warning(tmp_path, monkeypatc
     monkeypatch.setattr(W, "_find_snakemake", lambda *_: None)
     reply = M.call_tool(tmp_path, "claimcheck_run_snakemake", {"target": "results/claims.json"})
     stored = json.loads((tmp_path / "results" / "claims.json").read_text())
-    assert [(c["id"], c["verdict"], c["why"]) for c in reply["claims"]] == [
-        (r["id"], "agrees", r["why"]) for r in stored["relationships"]
+    assert [(c["id"], c["verdict"], c["why"], c["spec_error"]) for c in reply["claims"]] == [
+        (r["id"], "agrees", r["why"], None) for r in stored["relationships"]
     ]
     mine = [w for w in reply["warnings"] if w.split()[0] in ("NO_WIDTH_LIMIT", "PROSE_CONFLICT")]
     assert mine[0] == f"NO_WIDTH_LIMIT NO_LIMIT (advice) {stored['warnings'][0]['why']}"

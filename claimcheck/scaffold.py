@@ -24,6 +24,7 @@ import argparse
 import csv
 import datetime
 import json
+import shlex
 import shutil
 import tomllib
 from collections.abc import Iterable
@@ -817,7 +818,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     to_do = "fill in units and a claim in" if d["datasets"] else "put a CSV file in data/ and describe it in"
     print(f"\n  Next: {to_do} context.toml, then run")
-    print(f"    python -m claimcheck.validate {d['directory']}\n    python -m claimcheck.relate {d['directory']}")
+    folder = shlex.quote(str(d["directory"]))
+    print(f"    python -m claimcheck.validate {folder}\n    python -m claimcheck.relate {folder}")
     return 0
 
 
