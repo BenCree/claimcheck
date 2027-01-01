@@ -9,4 +9,4 @@ In Python, `from claimcheck.relate import check` gives you the function that doe
 the verdicts.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
