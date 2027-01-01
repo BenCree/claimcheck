@@ -28,10 +28,11 @@ y = "runs.ddg"                  # a one-column method: x = y
 kind = "value"
 method = "pooled_sd"            # or "pooled_se"
 group = "ligand"                # the column within which the replicates sit
-resampling_unit = "ligand"      # must equal `group` (or be omitted): a group is one independent draw, its rows are not
+resampling_unit = "ligand"      # must equal `group`: a group is one independent draw, its rows are not. You may leave
+                                # it out, unless the dataset declares another unit
 protocol = "timestep_fs"        # optional: a column that must hold one value for the groups to be poolable
 interval = "chi2"               # optional: "chi2" or "bootstrap"; the default depends on the number of groups (below)
-replicate_mean = "harmonic"     # pooled_se only, optional: "harmonic" (default) or "arithmetic"
+# replicate_mean = "harmonic"   # pooled_se only, optional: "harmonic" (default) or "arithmetic"
 pool_check = "PD1_check"        # optional: the id of a pool_check claim whose verdict is shown beside this one
 claimed_range = [0.0, 0.3]
 ```

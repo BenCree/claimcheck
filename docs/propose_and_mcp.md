@@ -1,7 +1,8 @@
 # Open questions, and a language model that helps with them
 
-After a run, `claimcheck` lists what the results leave open: refuted and unverifiable claims, a missing control,
-assumptions that nobody has tested. The dashboard, `results/proposals.json` and `results/proposals.md` show the list.
+`python -m claimcheck.propose <folder>`, which the workflow runs too, lists what the results leave open: refuted and
+unverifiable claims, a missing control, assumptions that nobody has tested. The dashboard, `results/proposals.json` and
+`results/proposals.md` show the list.
 Beside each question stands the experiment that would answer it, once you or a language model have written one.
 
 ## Connect an AI assistant
@@ -12,8 +13,9 @@ MCP (Model Context Protocol) is how an assistant calls other programs. For Claud
 python -m claimcheck.mcp_server /absolute/path/to/experiment --connect
 ```
 
-This registers the server for that folder alone, in `~/.claude.json`. An older registration with the same name is
-replaced, at local, user and project scope. It writes no `.mcp.json`, which Claude Code would ask you to trust.
+This registers the server for that folder, in `~/.claude.json`. For a folder in a git repository, Claude Code takes the
+whole repository, so connect again when you change to another experiment in it. An older registration with the same
+name is replaced, at local, user and project scope. It writes no `.mcp.json`, which Claude Code would ask you to trust.
 
 Claude Desktop, Cursor, VS Code, Antigravity and others take an entry like this in their own settings. Some name the
 outer key differently:
@@ -39,8 +41,8 @@ The `env` part is for a checkout. Leave it out if claimcheck is installed.
 - `claimcheck_init_project`: starts a project, as `python -m claimcheck.scaffold` does.
 - `claimcheck_get_schema`: the rules for `context.toml`, the `kind` of each method, and blocks to copy.
 - `claimcheck_get_context`: `context.toml` as text, and as lists of datasets, columns and claims.
-- `claimcheck_register_claim`: adds or replaces datasets, columns and claims. A block with an error or a missing unit
-  is refused.
+- `claimcheck_register_claim`: adds or replaces datasets, columns and claims. A block with an error is refused, and
+  so is a claim on a column without a unit.
 - `claimcheck_remove_claim`: takes out a claim, a dataset, a column (`"dataset.name"`) or an answer.
 - `claimcheck_validate`: checks `context.toml` against the files, before anything is computed.
 - `claimcheck_run_snakemake`: runs the workflow, with or without Snakemake, and returns each verdict with its reason

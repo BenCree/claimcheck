@@ -169,7 +169,7 @@ whole interval is inside it. [Every method and key](docs/REFERENCE.md#relationsh
   are not, the interval is too narrow.
 - With few units the interval is too narrow: a true mean is refuted 16% of the time at 5 units and
   7% at 20, where 5% is meant.
-- It warns when a claim is edited after its result. It cannot know what you saw before that.
+- It warns when a claim with an `id` is edited after its result. It cannot know what you saw before that.
 - It does not sign its results, so a verdict file does not prove who made it.
 
 ## Where the rest is

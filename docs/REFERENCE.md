@@ -1030,10 +1030,10 @@ If it only works after a `shell.prefix`, put that above these lines as well. If 
 all its rules, these still run outside of it. If its `PY` is only in there, name a Python outside in `CLAIMCHECK_PY`.
 
 A checkout, also after `pip install -e .`, works with any Python that has the packages. If the one that runs Snakemake
-lacks `rdflib`, which `graph` and `dcat` need, the rules look in the environments next to it, and take the first that
-has it.
+lacks `rdflib`, which `graph` and `dcat` need, the rules look in the conda environments next to it, and take the first
+that has it.
 
-A mistake in `context.toml` stops `check_claims`. If you have many old projects and cannot repair them all now, write
+An error from `validate` stops `check_claims`. If you have many old projects and cannot repair them all now, write
 down the mistakes that they have today: `python -m claimcheck.validate --tree <projects> --write-baseline <file>`. Put
 the path of that file into `CLAIMCHECK_BASELINE`, and only new mistakes stop the rule. Without the variable the file
 `claimcheck/baselines/column_refs.json` in the package is used, if you put one there.
@@ -1226,6 +1226,7 @@ unit = "1"                             # "1" is dimensionless, declared. Not the
 description = "Measured affinity as pKD"
 
 [[relationships]]
+id = "C1"                              # without an id, nobody is warned when the claim is edited
 x = "meas.energy"
 y = "meas.affinity"
 kind = "correlation"
@@ -1401,9 +1402,10 @@ contact card has room for an email address and a URL only, and you would never l
 
 ## Installation
 
-Python 3.11 or newer, on Linux or macOS. On Windows, use it inside
-[WSL](https://learn.microsoft.com/windows/wsl/install). It is not on PyPI, where the name `claimcheck` belongs to a
-different project. pip calls this one `pyclaimcheck`, and in Python it is `import claimcheck`. In a checkout:
+Python 3.11 or newer, on Linux or macOS. Snakemake, which runs the workflow, needs a C compiler on Python 3.14 and
+newer. On Windows, use it inside [WSL](https://learn.microsoft.com/windows/wsl/install). It is not on PyPI, where the
+name `claimcheck` belongs to a different project. pip calls this one `pyclaimcheck`, and in Python it is
+`import claimcheck`. In a checkout:
 
 ```bash
 pip install -e .                   # the core. NO dependencies at all
@@ -1417,8 +1419,8 @@ pip install -e ".[dev]"            # everything, plus snakemake and the test too
 
 Without one, `pip install git+https://github.com/BenCree/claimcheck` installs the core, and an extra is named like
 this: `pip install "pyclaimcheck[graph] @ git+https://github.com/BenCree/claimcheck"`. If pip lists a `claimcheck` too,
-run `pip uninstall claimcheck pyclaimcheck` and install again, because both put their files into the same folder. Do the
-same for a newer version: pip keeps a package as long as its version number is the same.
+run `pip uninstall claimcheck pyclaimcheck` and install again, because both put their files into the same folder. Do
+the same for a newer version: pip keeps a package as long as its version number is the same.
 
 | what you want | extra | packages |
 |---|---|---|

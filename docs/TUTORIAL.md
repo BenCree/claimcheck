@@ -49,7 +49,7 @@ narrow, and noise passes for a signal more often
 
 ## `context.toml`: the whole declaration
 
-Four kinds of block, and nothing else configures the package.
+This project uses four kinds of block ([all of them](REFERENCE.md#the-contexttoml-format)).
 
 ```toml
 [project]
