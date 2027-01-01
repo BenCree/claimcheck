@@ -10,7 +10,7 @@ If claimcheck is not installed, put the folder that holds it on `sys.path` befor
 
 This is what happens, in order:
 
-1. `validate` looks for mistakes in `context.toml`. If it finds one, the run stops here.
+1. `validate` looks for mistakes in `context.toml`. If it finds an error, the run stops here.
 2. `relate` computes every claim again and writes the verdicts to `results/claims.json`.
 3. `figures` draws the claims, `scrutiny` warns about verdicts to be careful with, and `propose` lists the
    questions that are still open.

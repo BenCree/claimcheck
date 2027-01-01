@@ -206,6 +206,30 @@ def test_a_python_that_works_in_the_rules_of_a_project_works_in_these_too(instal
         assert f"{start} -m claimcheck.belief" in r.stdout
 
 
+def test_a_container_for_the_whole_snakefile_is_not_for_these_rules(tmp_path):
+    """They look for their Python outside. In there a command can fail, after Snakemake has deleted the old results."""
+    sm = snakemake_cmd()
+    if sm is None:
+        pytest.skip(why_not())
+    project = tmp_path / "project"
+    shutil.copytree(REPO / "examples" / "energy_vs_affinity", project, ignore=shutil.ignore_patterns(".*", "results"))
+    (project / "Snakefile").write_text(
+        'from claimcheck.workflow import RULES\n\ncontainer: "my.sif"\n\ninclude: RULES\n'
+    )
+    # These only say their version, and fail when Snakemake wants to run a command in the container.
+    for name in ("apptainer", "singularity"):
+        (tmp_path / name).write_text('#!/bin/sh\n[ "$1" = --version ] && echo "apptainer version 1.4.0"\n')
+        (tmp_path / name).chmod(0o755)
+    r = subprocess.run(
+        [*sm, "--sdm", "apptainer", "-c2", "check_claims", "belief", "croissant", "graph", "dcat"],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PYTHONPATH": str(REPO), "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"},
+    )
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
 def test_only_a_path_that_the_shell_could_split_or_change_gets_quotes():
     """Quotes that are not needed would change the commands of finished projects, and Snakemake would run them again."""
     for path in ("/home/me/code", "~/code", "/data/müller", unicodedata.normalize("NFD", "/data/müller"), "/data/งาน"):

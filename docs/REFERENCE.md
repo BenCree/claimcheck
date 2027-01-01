@@ -1018,6 +1018,8 @@ Snakemake reads these lines itself, so install it in the same environment as cla
 The rules run their commands with the Python that the environment variable `CLAIMCHECK_PY` names. Without it they take
 a `PY` that the `Snakefile` sets above these lines, and otherwise the Python that runs Snakemake. If claimcheck is
 installed, that Python needs it too, in the same version, with the packages for the figures and formats that you want.
+If it only works after a `shell.prefix`, put that above these lines as well. If the `Snakefile` names one container for
+all its rules, these still run outside of it. If its `PY` is only in there, name a Python outside in `CLAIMCHECK_PY`.
 
 A checkout, also after `pip install -e .`, works with any Python that has the packages. If the one that runs Snakemake
 lacks `rdflib`, which `graph` and `dcat` need, the rules look in the environments next to it, and take the first that

@@ -52,13 +52,15 @@ if _CLAIMCHECK:
     _RUN = f"PYTHONPATH={_cw.quoted(_CLAIMCHECK)} {_RUN}"
 
 # Without claimcheck every command would fail, and then the old verdicts are lost: Snakemake deletes them before it
-# starts the job that makes new ones. So try it first, with `shell`, which also starts the commands.
+# starts the job that makes new ones. So try it first, with `shell`, which also starts the commands. It only knows a
+# `shell.prefix` that stands above the include.
 if not _CLAIMCHECK:
     try:
         shell(f'({_RUN} -c "import claimcheck.relate") > /dev/null')
     except _subprocess.CalledProcessError:
         raise _ProjectError(
-            f"{_PY} cannot import claimcheck. Install it there too, or let CLAIMCHECK_PY name a Python that has it."
+            f"{_PY} cannot import claimcheck. Install it there too, or let CLAIMCHECK_PY name a Python that has it. "
+            "If it needs the `shell.prefix` of the Snakefile, put that above the include."
         ) from None
 
 
@@ -110,11 +112,15 @@ rule check_claims:
         # runs the rule again when it changes. Without it you could edit a claimed value and keep the old verdict.
         # `verdict_digest` says which changes count.
         verdict_fields=_cw.verdict_digest(_PROJECT),
+    # A Snakefile can name one container for all its rules. These rules look for their Python outside of it, so each of
+    # them says that it runs there.
+    container:
+        None
     # The command does six things, one after the other.
     #
-    # 1. `validate` looks for mistakes in `context.toml`, such as a column that is not in the data, and stops the rule
-    #    if there is one. Without it `relate` would answer `unverifiable` to such a claim, and that looks as if the
-    #    data had been asked. It lets pass what `COLUMN_BASELINE` allows, and a data file that is yet to be made.
+    # 1. `validate` looks for mistakes in `context.toml`, and stops the rule if it finds an error, such as a column
+    #    that is not in the data. Without it `relate` would answer `unverifiable` to such a claim, and that looks as if
+    #    the data had been asked. It lets pass what `COLUMN_BASELINE` allows, and a data file that is yet to be made.
     # 2. `relate` computes the claims and writes the verdicts.
     # 3. `figures` draws each claim.
     # 4. `scrutiny` warns about a claim that could not have failed, a control that was refuted, and a number in the
@@ -161,6 +167,8 @@ rule belief:
         declared=_cw.declaration_digest(_PROJECT),
     output:
         "results/belief.json",
+    container:
+        None
     # The open questions and the page are made again, because now they can show the beliefs too. If that fails, it is
     # a warning, as above.
     shell:
@@ -185,6 +193,8 @@ rule croissant:
         declared=_cw.declaration_digest(_PROJECT),
     output:
         "results/croissant.json",
+    container:
+        None
     shell:
         f"{_RUN} -m claimcheck.croissant . {{output}}"
 
@@ -208,6 +218,8 @@ rule graph:
         declared=_cw.declaration_digest(_PROJECT),
     output:
         "results/graph.ttl",
+    container:
+        None
     shell:
         f"{_RUN} -m claimcheck.graph . {{output}} && "
         f"({_RUN} -m claimcheck.dashboard . results/dashboard.html || "
@@ -235,6 +247,8 @@ rule dcat:
         declared=_cw.declaration_digest(_PROJECT),
     output:
         "results/dcat.ttl",
+    container:
+        None
     shell:
         f"{_RUN} -m claimcheck.emit dcat . {{output}}"
 
