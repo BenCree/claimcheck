@@ -97,7 +97,7 @@ def _self_test_mcp(py: str, root: Path, env: dict[str, str]) -> None:
 
 
 def _register_local_claude_mcp(py: str, root: Path, env: dict[str, str]) -> str:
-    """Tell Claude Code about claimcheck's MCP server, for this folder only. Returns a line that says how it went,
+    """Tell Claude Code about claimcheck's MCP server, in this clone. Returns a line that says how it went,
     or raises an error if the server or Claude Code refuses."""
     _self_test_mcp(py, root, env)
     claude_exe = shutil.which("claude")
@@ -145,8 +145,8 @@ def main(argv: list[str] | None = None) -> int:
         ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
         print(
             f"ERROR: claimcheck requires Python >= 3.11 (running {ver} at {sys.executable}).\n\n"
-            "Option A — Fast venv + pip / uv (recommended, no Mamba needed):\n"
-            "  cd ../.. && python3 -m venv .venv && source .venv/bin/activate && "
+            "Option A — Fast venv + pip / uv, with Python 3.11 to 3.13 (recommended, no Mamba needed):\n"
+            "  cd ../.. && python3.13 -m venv .venv && source .venv/bin/activate && "
             "pip install -e '.[figures,graph]' snakemake\n"
             "  cd tutorials/T001_loaded_dice_and_claims && python start_tutorial.py\n\n"
             "Option B — Miniforge (mamba):\n"
@@ -194,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     mcp_grp.add_argument(
         "--connect-mcp",
         action="store_true",
-        help="register claimcheck MCP server in Claude Code at -s local for this folder",
+        help="register claimcheck MCP server in Claude Code at -s local in this clone",
     )
     mcp_grp.add_argument(
         "--no-mcp",
@@ -239,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
     elif not a.no_mcp and sys.stdin.isatty() and shutil.which("claude"):
         try:
             ans = (
-                input("Register claimcheck MCP server for this folder in Claude Code (-s local)? [Y/n]: ")
+                input("Register claimcheck MCP server in Claude Code for this clone (-s local)? [Y/n]: ")
                 .strip()
                 .lower()
             )
@@ -282,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Pipeline mode:  {pipeline_mode}")
     print(f"Dashboard HTML: {TUTORIAL_DIR / 'results' / 'dashboard.html'}")
     print(f"MCP status:     {mcp_status}")
-    print("\n1) Register Claude Code MCP for this folder (-s local):")
+    print("\n1) Register Claude Code MCP in this clone (-s local):")
     print(f"   cd {TUTORIAL_DIR} && {local_cmd}")
     print("\n2) Or add to Claude Desktop (claude_desktop_config.json):")
     print(json.dumps(mcp_cfg, indent=2))

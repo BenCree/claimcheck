@@ -26,7 +26,7 @@ Either way starts in the top folder of claimcheck: `git clone https://github.com
 
 ### With pip
 
-You need Python 3.11 or newer:
+You need Python 3.11 to 3.13 (on a newer one, Snakemake needs a C compiler):
 
 ```bash
 python3 -m venv .venv && \

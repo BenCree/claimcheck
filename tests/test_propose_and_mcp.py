@@ -208,9 +208,8 @@ def test_propose_cli_prints_open_answered_and_total_counts(tmp_path, capsys):
     assert "4 open question(s) (1 answered, 5 total)" in out
 
 
-def test_surface_trap_guard_prompts_pool_check_and_mean_diff_until_registered(tmp_path):
-    """In the dice tutorial, rolls on two surfaces should be compared before they are put together. The question stays
-    until there are claims that do so."""
+def test_the_dice_tutorial_asks_for_the_difference_between_the_surfaces(tmp_path):
+    """It does not ask for a `pool_check`. Without a `protocol`, that one agrees for a die that is loaded on glass."""
     root = _fixture(tmp_path)
     (root / "dice_lab.py").write_text("# marker\n")
     (root / "data" / "felt.csv").write_text("session,surface,face\nS1,felt,3\nS2,felt,4\n")
@@ -224,22 +223,16 @@ def test_surface_trap_guard_prompts_pool_check_and_mean_diff_until_registered(tm
         '[[relationships]]\nid = "C_felt"\nx = "d7_felt.face"\ny = "d7_felt.face"\n'
         'kind = "value"\nmethod = "mean"\nclaimed = 3.5\nresampling_unit = "session"\n'
     )
-    qs = P.extract_questions(root)
-    q_ids = {q["id"]: q for q in qs}
-    assert "Q_SURFACE_POOL_AND_DIFF" in q_ids
-    assert q_ids["Q_SURFACE_POOL_AND_DIFF"]["kind"] == "missing_comparison"
+    question = {q["id"]: q for q in P.extract_questions(root)}["Q_SURFACE_DIFF"]
+    assert question["kind"] == "missing_comparison" and "pool_check" not in str(question)
 
-    # With a `pool_check` and a `mean_diff` claim the question is gone.
+    # With a `mean_diff` claim the question is gone.
     (root / "context.toml").write_text(
         (root / "context.toml").read_text()
-        + '\n[[relationships]]\nid = "PC"\nx = "d7_felt.face"\ny = "d7_felt.face"\n'
-        'kind = "value"\nmethod = "pool_check"\ngroup = "session"\nprotocol = "surface"\n'
-        'claimed = 1\nresampling_unit = "session"\n'
-        '\n[[relationships]]\nid = "MD"\nx = "d7_felt.face"\ny = "d7_felt.face"\n'
+        + '\n[[relationships]]\nid = "MD"\nx = "d7_felt.face"\ny = "d7_felt.face"\n'
         'kind = "value"\nmethod = "mean_diff"\nclaimed = 0.0\nresampling_unit = "session"\n'
     )
-    qs_after = P.extract_questions(root)
-    assert "Q_SURFACE_POOL_AND_DIFF" not in {q["id"] for q in qs_after}
+    assert "Q_SURFACE_DIFF" not in {q["id"] for q in P.extract_questions(root)}
 
 
 def test_only_the_dice_tutorial_meets_dice_and_surfaces(tmp_path):

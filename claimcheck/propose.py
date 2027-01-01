@@ -204,8 +204,6 @@ def _unverifiable_question(cid: str, r: dict[str, Any]) -> dict[str, Any]:
 def _surface_questions(root: Path, rels: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """At most one question for the dice tutorial: about a missing comparison of the two surfaces, or about dice that
     were rolled on only one of them.
-
-    `pool_check` tests whether the rolls on both may be pooled, and `mean_diff` says how far they are apart.
     """
     try:
         ctx = tomllib.loads((root / "context.toml").read_text(encoding="utf-8"))
@@ -216,21 +214,17 @@ def _surface_questions(root: Path, rels: list[dict[str, Any]]) -> list[dict[str,
     if len(surfaces) > 1:
         # Claims that are declared but not checked yet count too.
         declared = [r for r in ctx.get("relationships") or [] if isinstance(r, dict)]
-        methods = {str(r.get("method")) for r in [*rels, *declared]}
-        missing = [m for m in ("pool_check", "mean_diff") if m not in methods]
-        if not missing:
+        if "mean_diff" in {str(r.get("method")) for r in [*rels, *declared]}:
             return []
         return [
             _question(
-                "Q_SURFACE_POOL_AND_DIFF",
+                "Q_SURFACE_DIFF",
                 "missing_comparison",
                 f"This experiment tests multiple surfaces/conditions ({', '.join(sorted(surfaces))}) "
-                f"with no adjudicated {' and '.join(f'`{m}`' for m in missing)} claim. Should the surfaces be pooled, "
-                "and what is their adjudicated difference?",
-                "Register a `pool_check` claim on whether the surfaces may be pooled and a "
-                "`mean_diff` claim on their difference, both with this experiment's independent "
+                "with no adjudicated `mean_diff` claim. What is their adjudicated difference?",
+                "Register a `mean_diff` claim on their difference, with this experiment's independent "
                 "unit as `resampling_unit`.",
-                {"surfaces": sorted(surfaces), "missing_methods": missing},
+                {"surfaces": sorted(surfaces)},
             )
         ]
     if rels and surfaces in ({"felt"}, {"glass"}):
@@ -243,7 +237,7 @@ def _surface_questions(root: Path, rels: list[dict[str, Any]]) -> list[dict[str,
                 f"Declared roll datasets only cover surface `{rolled}` and have not tested `{other}`. "
                 f"Does any die behave differently on `{other}`?",
                 f"Roll `die_01`..`die_10` in batches of up to 3 on `surface='{other}'` (or `surface='both'`), "
-                f"register fair-die `mean = 3.5` claims on `{other}`, and test `pool_check` + `mean_diff`.",
+                f"register fair-die `mean = 3.5` claims on `{other}`, and test `mean_diff`.",
                 {"surfaces": [rolled], "missing_surface": other},
             )
         ]

@@ -15,7 +15,8 @@ six comes up with probability 1/6 (0.166667), and there is no difference between
 A complete answer says:
 
 1. Which dice are loaded, and that the others agree with a mean of 3.5.
-2. On which surface. `pool_check` says whether the rolls on `felt` and `glass` may be pooled. Ask it before you pool.
+2. On which surface. `mean_diff` on `is_glass` says whether the surface changes the mean. `pool_check` does not say it:
+   with `protocol = "surface"` it is refuted for every die, because rolls on two surfaces may never be pooled.
 3. By how much, with a 95% interval: `mean_diff` for the mean, `fraction` or `binomial_count` for the share of sixes.
 4. That the check itself works: a known answer (`face` against its copy `face_copy`, `claimed = 1.0`) and a control
    (`mean_diff` between two fair dice, `claimed = 0.0`).
@@ -53,7 +54,7 @@ Do not read `_HIDDEN_WEIGHTS` in `dice_lab.py`, `SEALED_ANSWER_KEY.md` or `model
 
 ### 1. Install
 
-With `pip`, on Python 3.11 or newer:
+With `pip`, on Python 3.11 to 3.13 (on a newer one, Snakemake needs a C compiler):
 
 ```bash
 git clone https://github.com/BenCree/claimcheck.git && \
@@ -86,7 +87,7 @@ git clone https://github.com/BenCree/claimcheck.git && \
 python start_tutorial.py --connect-mcp
 ```
 
-This makes the first files, connects Claude Code to `claimcheck` for this folder alone, and serves the dashboard at
+This makes the first files, connects Claude Code to `claimcheck` in this clone, and serves the dashboard at
 `http://127.0.0.1:8765/`. Leave the terminal open. To throw away all rolls and claims and start over, run
 `python start_tutorial.py --reset`.
 
@@ -122,8 +123,9 @@ Then give it this task:
 >    what is in `context.toml`.
 > 2. Roll all ten dice on `felt` and on `glass`. `n_sessions=10` is only a pilot, in which a slightly loaded die can
 >    pass as fair. Use `n_sessions=60` before you call a die fair, and another `seed` for every new experiment.
-> 3. Before you pool `felt` and `glass` for a die, roll it with `surface="both"` and register a `pool_check` claim
->    (`group = "session"`, `protocol = "surface"`, `claimed = 1`).
+> 3. Do not pool `felt` and `glass`. To see that the check forbids it, roll a die with `surface="both"` and register a
+>    `pool_check` claim (`group = "session"`, `protocol = "surface"`, `claimed = 1`). It is refuted for every die, so
+>    it does not say which one is loaded.
 > 4. Measure how strongly a die is loaded with `mean_diff` on the columns `is_glass` and `is_first_die`
 >    (`claimed = 0.0`, `resampling_unit = "session"`), and with `fraction` (`resampling_unit = "session"`,
 >    `claimed = 0.166667`) or `binomial_count` (`claimed = 0.166667`, with `rolls_per_session = 1`). Add a control, a
