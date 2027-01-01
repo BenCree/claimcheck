@@ -135,10 +135,126 @@ def test_a_loop_adds_up_only_the_edges_on_it():
     assert [(round(c.left_over, 6), round(c.error, 6)) for c in cycles] == [(1.0, 0.6), (0.5, round(0.27**0.5, 6))]
 
 
-def test_a_table_with_the_same_pair_twice_is_not_one_network():
-    """Two methods in one table: a loop with edges from both would mean nothing."""
-    rows = "ligand_a,ligand_b,ddg,sigma\nA,B,1,0.1\nB,C,1,0.1\nA,C,2,0.1\nA,B,9,0.1\n"
-    assert try_out(alchemical.cycles_close, {"edges.csv": rows}) == UNTESTABLE
+@pytest.mark.parametrize(
+    "tables",
+    [
+        # Nobody knows the unit of the table with the loop: two others have this column in different units.
+        {"old_edges.csv": "A,B,1,0.1\nB,C,1,0.1\nA,C,2,0.1\n"},
+        # Two methods in one table, so every pair comes twice.
+        {"kJ_edges.csv": 2 * "A,B,1,0.1\nB,C,1,0.1\nA,C,2,0.1\n"},
+        # Half of the network is in another table.
+        {"kJ_edges.csv": "B,C,1,0.1\n", "old_edges.csv": "A,C,2,0.1\n"},
+        # One transformation of the loop failed.
+        {"kJ_edges.csv": "A,B,1,0.1\nB,C,1,0.1\nA,C,Error,Error\n"},
+    ],
+)
+def test_a_loop_that_cannot_be_added_up_gets_no_answer(tmp_path, tables):
+    """No warning, and no `PASS` either, because the pairs can belong to two networks. The other tables are stars."""
+    context = ""
+    for unit in ("kcal", "kJ"):
+        context += f'[[datasets]]\nid = "{unit}"\nfiles = ["{unit}_edges.csv"]\n'
+        context += f'[[variables]]\ndataset = "{unit}"\nname = "ddg"\nunit = "{unit}/mol"\n'
+    (tmp_path / "context.toml").write_text(context)
+    star = "A,B,1,0.1\nA,D,1,0.1\n"
+    for name, rows in ({"kcal_edges.csv": star, "kJ_edges.csv": star, "old_edges.csv": star} | tables).items():
+        (tmp_path / name).write_text("ligand_a,ligand_b,ddg,sigma\n" + rows)
+    assert alchemical.network_has_cycles(Context(tmp_path)).status == UNTESTABLE
+    assert alchemical.cycles_close(Context(tmp_path)).status == UNTESTABLE
+    for name in tables:
+        (tmp_path / name).write_text("ligand_a,ligand_b,ddg,sigma\n" + 2 * star)
+    assert alchemical.network_has_cycles(Context(tmp_path)).status == FAIL
+
+
+@pytest.mark.parametrize("header", ["target", "protein_id"])
+def test_each_target_in_a_table_is_a_network_of_its_own(header):
+    """Both proteins have a ligand 26 and a ligand 28. A loop through both networks would mean nothing."""
+    table = f"{header},ligand_a,ligand_b,ddg,sigma\nCDK2,26,32,1,0.1\nCDK2,28,32,1,0.1\n"
+    table += "MCL1,26,27,5,0.1\nMCL1,28,27,1,0.1\n"
+    assert try_out(alchemical.cycles_close, {"edges.csv": table}) == UNTESTABLE
+    assert try_out(alchemical.cycles_close, {"edges.csv": table + "MCL1,26,28,4,0.1\n"}) == PASS
+    assert try_out(alchemical.cycles_close, {"edges.csv": table + "MCL1,26,28,7,0.1\n"}) == FAIL
+
+
+def test_two_structures_of_one_target_are_one_network():
+    table = "pdb_id,target,ligand_a,ligand_b,ddg,sigma\n1H1Q,CDK2,A,B,1,0.1\n1H1Q,CDK2,B,C,1,0.1\n"
+    assert try_out(alchemical.cycles_close, {"edges.csv": table + "1OIU,CDK2,A,C,7,0.1\n"}) == FAIL
+
+
+@pytest.mark.parametrize(
+    ("check", "table"),
+    [
+        # What stands below a merged cell can be another run, another leg, or another ligand.
+        (
+            alchemical.cycles_close,
+            "ligand_a,ligand_b,repeat,ddg,err\nA,B,1,1.5,0.1\n,,2,3.5,0.1\nB,C,1,1.5,0.1\nA,C,1,3.0,0.1\n",
+        ),
+        (alchemical.enough_repeats, "ligand_a,ligand_b,leg,n_repeats\nA,B,complex,3\n,,solvent,1\n"),
+        (alchemical.network_has_cycles, ",ligand_a,ligand_b,ddg,err\n0,A,B,3,0.1\n1,,C,4,0.1\n2,B,C,1,0.1\n"),
+        (alchemical.network_has_cycles, "ligand_a,ligand_b,ddg,err\nA,B,3,0.1\nC,,4,0.1\nB,C,1,0.1\n"),
+        # A loop through the lines without a target would lead through both of them.
+        (
+            alchemical.cycles_close,
+            "ligand_a,ligand_b,ddg,err,target\n1,2,1,0.1,CDK2\n1,3,1,0.1,\n4,5,1,0.1,MCL1\n3,4,1,0.1,\n1,4,7,0.1,\n",
+        ),
+        # A line with the units, and lines that sum up the others.
+        (alchemical.results_are_reliable, "edge,ddg,err\n,kJ/mol,kJ/mol\nA~B,6.3,2.0\n"),
+        (alchemical.cycles_close, ",ligand_a,ligand_b,ddg,err\n0,A,B,1,0.1\n1,B,C,1,0.1\n2,A,C,2,0.1\nmean,,,1,0.1\n"),
+        (alchemical.enough_repeats, "edge,ddg,n_repeats\nA~B,1.0,3\nA~C,0.5,3\nMean,0.75,\n"),
+        (alchemical.results_are_reliable, ",ddg,sem\ncount,5.0,5.0\nmean,0.3,0.2\nstd,1.5,0.1\n"),
+        # Only the last one of two columns with the same name could be read.
+        (alchemical.results_are_reliable, "edge,dg_complex,err,ddg,err\nA~B,-10.1,1.4,1.5,1.5\n"),
+    ],
+)
+def test_a_table_is_read_as_a_whole_or_not_at_all(check, table):
+    assert try_out(check, {"edges.csv": table}) == UNTESTABLE
+
+
+def test_the_table_in_the_docs_can_be_read():
+    docs = (REPO / "docs" / "bestpractices.md").read_text(encoding="utf-8")
+    table = docs.split("## Tables of free energies")[1].split("```")[1].strip()
+    for check in (
+        alchemical.enough_repeats,
+        alchemical.network_has_cycles,
+        alchemical.results_are_reliable,
+        alchemical.cycles_close,
+    ):
+        assert try_out(check, {"edges.csv": table}) == PASS
+
+
+def test_a_transformation_without_its_number_of_repeats_has_none():
+    # A spreadsheet can save empty columns beside a table, and empty lines below it.
+    table = "ligand_a,ligand_b,ddg,n_repeats,,\nminocycline,B,1.0,3,,\n"
+    for line, answer in ((",,,,,\n", PASS), ("minocycline,C,0.5,,,\n", FAIL)):
+        assert try_out(alchemical.enough_repeats, {"edges.csv": table + line}) == answer
+
+
+@pytest.mark.parametrize("mean", ["ddg_mean", "ddg_avg", "mean ddG", "ddg"])
+def test_a_single_repeat_is_not_the_result(mean):
+    """The mean leaves 1.4 kcal/mol in this loop. That is fine if its error is 0.5 in each edge, but not if it is 0.3.
+    The first repeat leaves 5.6, its error is 0.1, and the scatter of the repeats is 0.9."""
+    table = f"ligand_a,ligand_b,ddg_1,err_1,ddg_2,err_2,{mean},ddg_std,ddg_mean_err\n"
+    for error, answer in ((0.5, PASS), (0.3, FAIL)):
+        rows = f"A,B,3.0,0.1,0.0,0.1,1.5,0.9,{error}\nB,C,2.6,0.1,0.0,0.1,1.3,0.9,{error}\n"
+        rows += f"A,C,0.0,0.1,2.8,0.1,1.4,0.9,{error}\n"
+        assert try_out(alchemical.cycles_close, {"edges.csv": table + rows}) == answer
+        # Nobody can tell what the column with the mean is if it has another name.
+        other = table.replace(mean + ",", "average,")
+        assert try_out(alchemical.cycles_close, {"edges.csv": other + rows}) == UNTESTABLE
+
+
+def test_a_reference_against_itself_is_no_loop():
+    star = "ligand_a,ligand_b,ddg,sigma\nref,A,1.0,0.1\nref,B,1.5,0.1\nref,ref,0.0,0.0\n"
+    assert try_out(alchemical.network_has_cycles, {"edges.csv": star}) == FAIL
+    assert try_out(alchemical.cycles_close, {"edges.csv": star}) == UNTESTABLE
+
+
+def test_a_big_star_is_read_quickly():
+    """A search through the whole star for every new ligand would take 20 s."""
+    start = time.monotonic()
+    rows = "".join(f"compound_{i},reference,1,0.1\n" for i in range(6_000))
+    table = "ligand_a,ligand_b,ddg,sigma\n" + rows
+    assert try_out(alchemical.network_has_cycles, {"edges.csv": table}) == FAIL
+    assert time.monotonic() - start < 10
 
 
 def test_the_limits_are_in_kcal_and_kj_are_converted():
@@ -146,8 +262,18 @@ def test_the_limits_are_in_kcal_and_kj_are_converted():
     table = "edge,ddg (kJ/mol),sigma (kJ/mol)\nA~B,40,{}\n"
     assert try_out(alchemical.results_are_reliable, {"edges.csv": table.format(4.1)}) == PASS
     assert try_out(alchemical.results_are_reliable, {"edges.csv": table.format(4.3)}) == FAIL
-    loop = "cycle,sum_ddg_kj,sigma\nA-B-C,7,2\n"
-    assert try_out(alchemical.cycles_close, {"cycle_closure.csv": loop}) == FAIL, "4 kJ/mol are two errors, 7 are not"
+    loop = "cycle,sum_ddg_kj,sigma\nA-B-C,7,{}\n"
+    assert try_out(alchemical.cycles_close, {"cycle_closure.csv": loop.format(2)}) == FAIL, "two errors are 4 kJ/mol"
+    assert try_out(alchemical.cycles_close, {"cycle_closure.csv": loop.format(4)}) == PASS, "two errors are 8 kJ/mol"
+
+
+@pytest.mark.parametrize(
+    ("columns", "answer"), [("sum_ddg,sem", PASS), ("closure_error,length", FAIL), ("sum_ddg,err_sum", UNTESTABLE)]
+)
+def test_a_loop_can_leave_two_standard_errors_or_1_kcal(columns, answer):
+    """If there is an error, but its name is not understood, nobody knows how much is fine."""
+    table = f"cycle,{columns}\nA-B-C,1.5,0.9\n"
+    assert try_out(alchemical.cycles_close, {"cycle_closure.csv": table}) == answer
 
 
 def test_the_unit_can_stand_in_context_toml_and_a_guess_is_named(tmp_path):
@@ -169,6 +295,9 @@ def test_the_unit_can_stand_in_context_toml_and_a_guess_is_named(tmp_path):
     assert answers("kJ/mol", "KiloJ-PER-MOL") == [PASS, PASS]
     assert answers("kcal/mol", "kcal/mol") == [FAIL, FAIL]
     assert "(A~B in ddg.csv)" in alchemical.results_are_reliable(Context(tmp_path)).detail
+    # A table that somebody typed can have a space after each comma.
+    (tmp_path / "ddg.csv").write_text("edge, ddg, sigma\nA~B, 4, 1.4\n")
+    assert answers("kJ/mol", "kJ/mol") == [PASS, PASS]
     # A unit that the checks do not know is not a reason to guess, but a block without a unit is.
     assert answers("J/mol", "eV") == [UNTESTABLE, UNTESTABLE]
     assert answers("", "") == [FAIL, FAIL]
@@ -209,8 +338,8 @@ def test_the_original_of_a_copy_has_the_same_unit(tmp_path):
         ("ddg_kT", 1.69),
         ("ddg (k_B T)", 1.69),
         ("ddg", 1),
-        ("ddg_k_total", 1),
-        ("ddg_300K_T4L", 1),
+        ("ddG / kcal mol-1", 1),
+        ("ddg [kcal/mole]", 1),
     ],
 )
 def test_the_unit_in_the_header_counts(header, limit):
@@ -220,22 +349,57 @@ def test_the_unit_in_the_header_counts(header, limit):
         assert try_out(alchemical.results_are_reliable, {"ddg.csv": table}) == answer
 
 
+def test_kt_is_not_found_inside_other_words():
+    assert alchemical._factor("dg_k_total") is None and alchemical._factor("dg_300K_T4L") is None
+
+
+def test_a_unit_is_not_guessed_beside_a_different_one():
+    """The repeats are in kJ/mol, and nobody said it of their mean."""
+    rows = "A~B,16.0,18.0,17.0,0.5\n"
+    table = "edge,ddg_1 (kJ/mol),ddg_2 (kJ/mol),ddg_mean,sem\n" + rows
+    assert try_out(alchemical.results_are_reliable, {"edges.csv": table}) == UNTESTABLE
+    context = '[[datasets]]\nid = "d"\nfiles = ["edges.csv"]\n'
+    context += '[[variables]]\ndataset = "d"\nname = "ddg_1"\nunit = "{}/mol"\n'
+    table = "edge,ddg_1,ddg_2,ddg_mean,sem\n" + rows
+    for unit, answer in (("kJ", UNTESTABLE), ("kcal", FAIL)):
+        files = {"edges.csv": table, "context.toml": context.format(unit)}
+        assert try_out(alchemical.results_are_reliable, files) == answer
+    table = "edge,ddg (kcal/mol),err (kJ/mol)\nA~B,1.5,2.0\n"
+    assert try_out(alchemical.results_are_reliable, {"edges.csv": table}) == UNTESTABLE
+
+
 @pytest.mark.parametrize("word", ["exp", "meas", "obs", "ref", "lit"])
 def test_a_measurement_and_the_distance_to_it_are_not_judged(word):
     check = alchemical.results_are_reliable
-    for distance in ("abs_err_calc", "error", "ddg_error", f"sigma_{word}"):
+    for distance in ("abs_err_calc", "err_calc_abs", "error", "ddg_error", f"sigma_{word}"):
         table = f"edge,ddg_{word},ddg_calc,{distance}\nA~B,40.0,1.2,3.0\n"
         assert try_out(check, {"edges.csv": table}) == UNTESTABLE, distance
     assert try_out(check, {"edges.csv": f"edge,ddg_{word},ddg_calc,sigma\nA~B,40.0,1.2,0.3\n"}) == PASS
 
 
-def test_the_name_of_a_column_has_to_be_that_of_an_error():
-    for name, answer in {"error": FAIL, "unc_kcal": FAIL, "ddg_uncertainty": FAIL, "stderr": FAIL}.items():
-        table = f"edge,ddg,{name}\nA~B,1.2,3.0\n"
-        assert try_out(alchemical.results_are_reliable, {"edges.csv": table}) == answer, name
+def test_a_column_counts_only_if_its_whole_name_is_understood():
+    check = alchemical.results_are_reliable
+    for name in ("error", "unc_kcal", "ddg_uncertainty", "Std. Err.", "standard error", "SE", "sem [kcal mol^-1]"):
+        assert try_out(check, {"edges.csv": f"edge,ddg,{name}\nA~B,1.2,3.0\n"}) == FAIL, name
+    # The scatter of the repeats is more than the error of their mean, and the mean of their errors is less.
+    for name in ("std", "standard deviation", "err_mean", "mean error", "pred_error", "err_1", "err_abs", "err (%)"):
+        assert try_out(check, {"edges.csv": f"edge,ddg,{name}\nA~B,1.2,3.0\n"}) == UNTESTABLE, name
+    for name in ("ddg_err_complex", "ddg_mbar_err", "ddg_err_実験"):
+        assert try_out(check, {"edges.csv": f"edge,ddg,{name}\nA~B,1.2,3.0\n"}) == UNTESTABLE, name
+    for name in ("ddg_1", "ddg_exp", "ddg_uncorrected", "ddg_solvent", "abs_ddg", "|ddG|"):
+        assert try_out(check, {"edges.csv": f"edge,{name},sigma\nA~B,1.2,3.0\n"}) == UNTESTABLE, name
     # Transformations that change a charge are often given with and without a correction.
     table = "edge,ddg,ddg_uncorrected,ddg_err\nA~B,1.0,3.4,0.2\n"
-    assert try_out(alchemical.results_are_reliable, {"edges.csv": table}) == PASS
+    assert try_out(check, {"edges.csv": table}) == PASS
+    # The error can stand before the difference.
+    table = "edge,ddg_err,ddg_kcal\nA~B,0.2,16.0\n"
+    assert try_out(check, {"edges.csv": table}) == FAIL
+
+
+@pytest.mark.parametrize("columns", ["ddG,ddG_pred,ddG_pred_err", "ddg,err,sem", "ddg,err,err.1"])
+def test_two_columns_that_could_be_meant_give_no_answer(columns):
+    """One of two results can be a label that a model was trained on. pandas writes err.1 for a second err."""
+    assert try_out(alchemical.results_are_reliable, {"edges.csv": f"edge,{columns}\nA~B,1.2,3.0,3.0\n"}) == UNTESTABLE
 
 
 def test_an_overlap_matrix_from_pandas_or_numpy_can_be_read():
@@ -754,6 +918,8 @@ def test_the_document_lists_every_check():
     for module in PAPERS:
         for check in module.CHECKS:
             paper = f"[{module.PAPER.slug}]({module.PAPER.url})"
-            rows.append(f"| `{check.id}` | {check.question} | {paper} {check.section} | {check.measures} |")
+            # A `*` of a file name needs a backslash. Without it Markdown takes two of them as italics and hides them.
+            measures = check.measures.replace("*", r"\*")
+            rows.append(f"| `{check.id}` | {check.question} | {paper} {check.section} | {measures} |")
     wanted = "\n".join(rows)
     assert wanted in (REPO / "docs" / "bestpractices.md").read_text(encoding="utf-8"), wanted

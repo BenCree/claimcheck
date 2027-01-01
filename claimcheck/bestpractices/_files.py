@@ -43,16 +43,21 @@ def number(text: Any) -> float | None:
 def table(path: Path) -> list[dict[str, str]]:
     """The rows of a CSV or TSV file, each as {column: cell}.
 
-    OpenMM starts the header of its log with a `#`, and that is dropped.
+    OpenMM starts the header of its log with a `#`, and that is dropped. If two columns have the same name, nobody can
+    tell which cell is which, and there are no rows.
     """
     lines = text_of(path).lstrip("\ufeff#").splitlines()
     if not lines:
         return []
     tabs = "\t" in lines[0]
     try:
-        return list(csv.DictReader(lines, delimiter="\t" if tabs else ","))
+        reader = csv.DictReader(lines, delimiter="\t" if tabs else ",", skipinitialspace=True)
+        # A spreadsheet can save empty lines below a table, with nothing but commas.
+        rows = [row for row in reader if any(row.values())]
     except csv.Error:
         return []
+    names = [name for name in reader.fieldnames or () if name]
+    return rows if len(set(names)) == len(names) else []
 
 
 def column(rows: list[dict[str, str]], *patterns: str) -> str | None:

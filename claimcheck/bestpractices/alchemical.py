@@ -54,12 +54,18 @@ SECOND_LIGAND = r"^(ligand|lig|state)_?(j|b|2)$"
 #: What stands in the names of the columns that come from an experiment.
 MEASURED = r"exp|meas|(?<![a-z])(obs|ref|lit)"
 
-#: The calculated difference, so not a column such as ddg_exp.
-DDG = rf"^ddg(?!.*({MEASURED}))"
+#: The words for a standard error. A column called std is none, because it holds the scatter of the repeats.
+STANDARD_ERROR = {"err", "error", "se", "sem", "sigma", "stderr", "unc", "uncert", "uncertainty"}
 
-#: Its standard error. The name has to start with it, because abs_err is the distance to the experiment. And
-#: ddg_uncorrected is no uncertainty.
-STANDARD_ERROR = rf"^(?!.*({MEASURED}))(ddg_?)?(sigma|std|err|uncert|(unc|sem)(?![a-z]))"
+#: The words that may stand beside ddg, also in the name of its error: ddg_calc_err. With any other word or number in
+#: its name, as in ddg_exp, ddg_1 or err_abs, a column holds something else.
+HARMLESS = {"ddg", "calc", "calculated", "fep", "mean", "avg", "average", "pred", "predicted"}
+
+#: The protein, if a table holds several. Two of them can share the name of a ligand: CDK2 and MCL1 both have a 26.
+TARGET = r"^(target|protein|receptor|system)(.?(name|id))?$"
+
+#: What a line begins with if it sums up others. pandas writes some of these below a table.
+SUMMARY = r"(count|sum|total|mean|average|avg|median|std|sd|sem|min|max)$"
 
 
 class Edge(NamedTuple):
@@ -81,6 +87,37 @@ class Cycle(NamedTuple):
 
 #: How many kcal/mol there are in one of each unit. For kT, which pymbar and alchemlyb use, that is at 298 K.
 IN_KCAL = {"kcal|kilocal": 1.0, "kj|kiloj": 1 / 4.184, r"(?<!\d)k_?b?\W?t(?![a-z])": 0.593}
+
+#: What does not count as a word: a unit such as kcal/mol or kJ mol-1, the direction in DDG(i->j), and the "standard"
+#: of a standard error.
+NO_WORD = (
+    rf"(?<![a-z])({'|'.join(IN_KCAL)})([\W_]*(per[\W_]*)?mole?)?([\W_]*-1)?"
+    r"|\(\w+->\w+\)|(standard|std)(?=[\W_]*err)"
+)
+
+
+def _words(name: str | None) -> set[str]:
+    """The words, numbers and signs in the name of a column, without its unit."""
+    return set(re.findall(r"[^\W\d_]+|\d+|[%|]", re.sub(NO_WORD, " ", (name or "").lower())))
+
+
+def _named(rows: list[dict[str, str]], words: set[str]) -> str | None:
+    """The column with one of these words in its name, if there is just one and its whole name is understood.
+
+    Examples
+    --------
+    >>> _named([{"ddg_1": "1.1", "ddg_exp": "1.3", "DDG(i->j) (kcal/mol)": "1.2"}], {"ddg"})
+    'DDG(i->j) (kcal/mol)'
+    """
+    names = []
+    for name in rows[0] if rows else ():
+        found = _words(name)
+        # The error of a mean is called ddg_mean_err. A mean_err can be the mean of several errors.
+        known = words | HARMLESS if "ddg" in found else words
+        # pandas calls the second of two columns with the name err err.1.
+        if found & words and found <= known and f"{name}.1" not in rows[0]:
+            names.append(name)
+    return names[0] if len(names) == 1 else None
 
 
 def _factor(text: str) -> float | None:
@@ -116,28 +153,48 @@ def _to_kcal(project: Context, path: Path, name: str) -> tuple[float, str] | Non
     return factor, "" if own else f", read as {units[0]}"
 
 
-def _edge_tables(project: Context) -> dict[str, list[Edge]]:
-    """The transformations in each table that has a calculated difference and its standard error."""
-    tables = {}
+def _tables(project: Context) -> Iterator[tuple[Path, list[dict[str, str]]]]:
+    """The tables in which every line names its transformation.
+
+    A line without a name holds a mean, a second header, or what is left of merged cells. Nobody can tell which, so a
+    table with such a line is left out.
+    """
     for path in project.find(*EDGE_TABLES):
         rows = table(path)
+        names = [name for name in (column(rows, c) for c in (TARGET, FIRST_LIGAND, SECOND_LIGAND)) if name]
+        # Some tables have neither a target nor ligands, but the first column always names the line.
+        names += [*rows[0]][:1] if rows else []
+        if all(row[name] and not re.match(SUMMARY, row[name], re.IGNORECASE) for row in rows for name in names):
+            yield path, rows
+
+
+def _edge_tables(project: Context) -> dict[str, list[Edge]]:
+    """The transformations in each table that has a calculated difference and its standard error.
+
+    A table with several targets counts as one table for each of them.
+    """
+    tables: dict[str, list[Edge]] = {}
+    for path, rows in _tables(project):
         # Beside a measurement, a column called error is the distance to it.
-        no_distance = "(?!or)" if column(rows, MEASURED) else ""
-        ddg, error = column(rows, DDG), column(rows, STANDARD_ERROR + no_distance)
+        distance = {"error"} if column(rows, MEASURED) else set()
+        ddg, error = _named(rows, {"ddg"}), _named(rows, STANDARD_ERROR - distance)
         if ddg is None or error is None or (known := _to_kcal(project, path, ddg)) is None:
             continue
         unit, remark = known
-        first, second = column(rows, FIRST_LIGAND), column(rows, SECOND_LIGAND)
-        edges = []
+        # If another column has a different unit, nobody can tell which one the standard error has.
+        others = [_to_kcal(project, path, name) for name in rows[0] if name]
+        if any(other and not other[1] and other[0] != unit for other in others):
+            continue
+        first, second, target = (column(rows, name) for name in (FIRST_LIGAND, SECOND_LIGAND, TARGET))
         for row in rows:
             size, spread = number(row[ddg]), number(row[error])
+            # An edge that failed has no number.
             if size is None or spread is None:
                 continue
             ligands = (row[first], row[second]) if first and second else None
-            name = " to ".join(ligands) if ligands else str(next(iter(row.values())))
-            edges.append(Edge(name, ligands, size * unit, spread * unit))
-        if edges:
-            tables[project.name(path) + remark] = edges
+            name = " to ".join(ligands) if ligands else next(iter(row.values()))
+            place = project.name(path) + (f" ({row[target]})" if target else "") + remark
+            tables.setdefault(place, []).append(Edge(name, ligands, size * unit, spread * unit))
     return tables
 
 
@@ -170,9 +227,10 @@ def _cycles_in(edges: list[Edge]) -> Iterator[Cycle]:
     for edge in edges:
         assert edge.ligands is not None
         first, second = edge.ligands
-        way_back = _way(links, second, first)
+        # Nothing leads to a ligand that is new, and a reference against itself is no loop.
+        way_back = _way(links, second, first) if first in links and first != second else None
         if way_back is None:
-            # This edge reaches a new ligand, so it closes nothing yet. The way back has the opposite sign.
+            # This edge closes nothing yet. The way back has the opposite sign.
             links.setdefault(first, {})[second] = (edge.ddg, edge.error)
             links.setdefault(second, {})[first] = (-edge.ddg, edge.error)
             continue
@@ -191,8 +249,11 @@ def _cycles(project: Context) -> tuple[list[Cycle], bool]:
     found = []
     for path in project.find("*cycle*closure*.csv", "*cycle*closure*.tsv"):
         rows = table(path)
-        total, error = column(rows, "^(sum|closure)"), column(rows, STANDARD_ERROR)
+        total, error = column(rows, "^(sum|closure)"), _named(rows, STANDARD_ERROR)
         if total is None or (known := _to_kcal(project, path, total)) is None:
+            continue
+        # Without a standard error the limit is 1 kcal/mol. One whose name is not understood can allow more.
+        if error is None and any(_words(name) & STANDARD_ERROR for name in rows[0] if name != total):
             continue
         unit, remark = known
         for row in rows:
@@ -230,8 +291,7 @@ def enough_repeats(project: Context) -> Result:
     'FAIL'
     """
     found: list[tuple[float, str]] = []
-    for path in project.find(*EDGE_TABLES):
-        rows = table(path)
+    for path, rows in _tables(project):
         first, second = column(rows, FIRST_LIGAND), column(rows, SECOND_LIGAND)
         repeats, leg = column(rows, r"^n_?(repeats|replicates)"), column(rows, "^leg$")
         dg = column(rows, "^dg")
@@ -312,10 +372,21 @@ def network_has_cycles(project: Context) -> Result:
     """
     cycles, has_network = _cycles(project)
     if not has_network:
-        return Result(UNTESTABLE, f"{NO_TABLE} with both ligands, a ddg and its standard error")
-    if not cycles:
-        return Result(FAIL, "no closed loop in the network, so its results cannot be checked against each other")
-    return Result(PASS, f"{len(cycles)} independent closed loops, the first is {cycles[0].name}")
+        return Result(UNTESTABLE, f"{NO_TABLE} with both ligands, a ddg and its standard error, and no pair twice")
+    if cycles:
+        return Result(PASS, f"{len(cycles)} independent closed loops, the first is {cycles[0].name}")
+    # Before this warns, it looks at the pairs of all tables together, whatever else stands there. A loop that only
+    # shows up now is no answer: a number or its unit can be missing, or it leads through two networks.
+    pairs: dict[frozenset[str], Edge] = {}
+    for path in project.find(*EDGE_TABLES):
+        rows = table(path)
+        first, second = column(rows, FIRST_LIGAND), column(rows, SECOND_LIGAND)
+        if first and second:
+            found = [(row[first], row[second]) for row in rows if row[first] and row[second]]
+            pairs |= {frozenset(pair): Edge("", pair, 0, 0) for pair in found}
+    if any(_cycles_in(list(pairs.values()))):
+        return Result(UNTESTABLE, "all pairs of ligands together form a closed loop, but it cannot be added up")
+    return Result(FAIL, "no closed loop in the network, so its results cannot be checked against each other")
 
 
 def windows_overlap(project: Context) -> Result:
@@ -385,7 +456,10 @@ def cycles_close(project: Context) -> Result:
     """
     cycles, _ = _cycles(project)
     if not cycles:
-        return Result(UNTESTABLE, "no closed loop: no *cycle*closure*.csv, and no loop in a table of transformations")
+        return Result(
+            UNTESTABLE,
+            "no closed loop that can be added up, neither in a *cycle*closure*.csv nor in a table of transformations",
+        )
     open_ones = [c for c in cycles if not abs(c.left_over) <= max(1.0, 2 * c.error)]
     if not open_ones:
         worst = max(cycles, key=lambda c: abs(c.left_over))
