@@ -77,7 +77,7 @@ def test_a_range_that_is_not_two_numbers_is_in_the_verdict_and_stops_no_figure(t
     (tmp_path / "context.toml").write_text(ONE_CLAIM.replace("claimed = 1.0", f"claimed_range = {rng}"))
     for name in ("relate", "figures"):
         to = [str(tmp_path / "figures")] if name == "figures" else []
-        assert importlib.import_module(f"claimcheck.{name}").main([str(tmp_path), *to]) == 0
+        assert importlib.import_module(f"claimcheck.{name}").main([str(tmp_path), *to]) == (name == "relate")
     (row,) = json.loads((tmp_path / "results" / "claims.json").read_text())["relationships"]
     assert row["verdict"] == "unverifiable" and f"claimed {json.loads(rng)}  ->" in capsys.readouterr().out
     # The formats for publishing take such a claim too, with null for both ends of the range.
@@ -85,6 +85,24 @@ def test_a_range_that_is_not_two_numbers_is_in_the_verdict_and_stops_no_figure(t
     for name in ("croissant", "graph"):
         assert importlib.import_module(f"claimcheck.{name}").main([str(tmp_path)]) == 0
     assert '"claimedLow": null' in (tmp_path / "results" / "croissant.json").read_text()
+
+
+@pytest.mark.parametrize(
+    "method, more, verdict",
+    [
+        ("binomial_count", "", "refuted"),
+        ("pooled_sd", 'group = "g"\n', "refuted"),
+        ("topn_recovery", "", "unverifiable"),
+    ],
+)
+def test_one_column_may_be_written_in_two_ways(tmp_path, method, more, verdict):
+    """With one dataset, `d.v` and `v` are the same column. The last method needs two columns."""
+    (tmp_path / "d.csv").write_text("v,g\n" + "".join(f"{i % 2},{i // 4}\n" for i in range(40)))
+    text = ONE_CLAIM.replace('y = "d.v"', 'y = "v"').replace('"mean"', f'"{method}"')
+    unit = '[[variables]]\ndataset = "d"\nname = "v"\nunit = "1"\n'
+    (tmp_path / "context.toml").write_text(text + more + unit)
+    (row,) = importlib.import_module("claimcheck.relate").check(tmp_path)["relationships"]
+    assert (row["verdict"], row.get("spec_error", False)) == (verdict, verdict == "unverifiable"), row["why"]
 
 
 def test_an_unknown_question_and_a_port_that_is_taken_are_said_in_one_line(tmp_path, capsys):
@@ -132,6 +150,8 @@ def test_an_agents_reply_keeps_every_line_of_a_mistake():
         (ONE_CLAIM.replace('files = ["d.csv"]\n', ""), "`files`"),
         (ONE_CLAIM + '[[variables]]\ndataset = "d"\nunit = "1"\n', "[[variables]]"),
         (ONE_CLAIM + 'evidence = "from the paper"\n', "`evidence`"),
+        (ONE_CLAIM + "id = 1\n", "the id 1 is not in quotes"),
+        (ONE_CLAIM + 'id = "A"\n[[relationships]]\nid = "A"\n', "the id 'A' is not in quotes, or two claims have it"),
     ],
 )
 def test_relate_names_what_a_block_lacks_in_one_line(tmp_path, capsys, wrong, said):

@@ -42,7 +42,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
-from typing import Any, Literal, NamedTuple
+from typing import Any, Literal, NamedTuple, TypeGuard
 
 from claimcheck._io import atomic_write_text, command, read_context, read_json
 from claimcheck.datasets import LEVEL_RANK, LEVELS, canonical_level, join
@@ -1099,6 +1099,15 @@ def no_label_refusal(blank: int, n: int, unit: str | None) -> str | None:
     )
 
 
+def _mistake(verdict: Callable[..., dict], key: str, why: str) -> dict:
+    """The refusal of a claim that has a mistake in `key`.
+
+    Nobody compared it with the data, so its `unverifiable` is no answer of theirs. The mark `spec_error` says so, and
+    with it `relate` ends with exit status 1.
+    """
+    return verdict(UNVERIFIABLE, why, spec_error=True, spec_error_key=key)
+
+
 def _sign_test(
     rel: dict, row: dict, rows: list[dict], x: str, y: str, unit: str | None, verdict: Callable[..., dict]
 ) -> dict:
@@ -1109,7 +1118,7 @@ def _sign_test(
     """
     event = rel.get("event")
     if event is not None and event not in SIGN_EVENTS:
-        return verdict(UNVERIFIABLE, f"event = {event!r} is not one of {', '.join(SIGN_EVENTS)}")
+        return _mistake(verdict, "event", f"event = {event!r} is not one of {', '.join(SIGN_EVENTS)}")
     # One sign for each unit has to be made here, because the bootstrap passes on values without their labels.
     pairs, clusters, sign = _sign_units(rows, y, unit, event)
     row |= {k: v for k, v in sign.items() if k != "refused"}
@@ -1408,9 +1417,11 @@ def _binomial_count(
     The estimate is the share of units that pass, with the exact interval of `clopper_pearson` and the exact p of
     `binomial_p`. Nothing is drawn at random.
     """
-    if rel["x"] != rel["y"]:
-        return verdict(
-            UNVERIFIABLE, f"binomial_count is a one-column method: write x = y (x = {rel['x']!r}, y = {rel['y']!r})"
+    if row["x"] != row["y"]:
+        return _mistake(
+            verdict,
+            "x_or_y",
+            f"binomial_count is a one-column method: write x = y (x = {rel['x']!r}, y = {rel['y']!r})",
         )
     info = _count_units(rows, y, unit)
     row |= {k: v for k, v in info.items() if k != "refused"}
@@ -1433,13 +1444,7 @@ def _binomial_count(
     p_null = 0.5
     if rel.get("p_null") is not None:
         p_null = float(rel["p_null"])
-    elif (
-        rel.get("claimed_range") is None
-        and isinstance(claimed, (int, float))
-        and not isinstance(claimed, bool)
-        and math.isfinite(claimed)
-        and 0.0 < claimed < 1.0
-    ):
+    elif claimed is not None and 0.0 < claimed < 1.0:
         p_null = float(claimed)
     p_value = binomial_p(n_pass, n, p_null)
     row |= {
@@ -1569,9 +1574,10 @@ def _topn_recovery(
     The estimate is the share of the actives on the shortlist, with the interval of `clopper_pearson` and the p of
     `hypergeom_tails`. Nothing is drawn at random.
     """
-    if rel["x"] == rel["y"]:
-        return verdict(
-            UNVERIFIABLE,
+    if row["x"] == row["y"]:
+        return _mistake(
+            verdict,
+            "x_or_y",
             f"topn_recovery is a two-column method: x is the label and y the shortlist indicator "
             f"(x = y = {rel['x']!r})",
         )
@@ -2148,46 +2154,56 @@ def _pooled_keys(rel: dict, row: dict, verdict: Callable[..., dict]) -> dict | N
     # independent of each other and the runs within one are not.
     group = rel.get("group")
     if not isinstance(group, str) or not group:
-        return verdict(
-            UNVERIFIABLE,
+        return _mistake(
+            verdict,
+            "group",
             f'{rel["method"]} needs `group = "<column>"`, the column within which the replicates sit '
             f"(for example the ligand); none is declared",
         )
     if row["resampling_unit"] and row["resampling_unit"] != group:
-        return verdict(
-            UNVERIFIABLE,
-            f"{rel['method']} resamples groups, so `resampling_unit` must be the group column: this claim declares "
-            f"group = {group!r} and resampling_unit = {row['resampling_unit']!r}",
+        return _mistake(
+            verdict,
+            "resampling_unit",
+            f"{rel['method']} resamples groups, so `resampling_unit` must be the group column: group = {group!r}, and "
+            f"this claim or its dataset declares resampling_unit = {row['resampling_unit']!r}",
         )
     row["resampling_unit"] = group
     row["group"] = group
     # The claim can name a `pool_check` claim. Its answer is added when all claims are judged (`_link_pool_checks`).
     if rel["method"] != "pool_check" and rel.get("pool_check"):
         row["pool_check"] = str(rel["pool_check"])
-    if rel["x"] != rel["y"]:
-        return verdict(
-            UNVERIFIABLE, f"{rel['method']} is a one-column method: write x = y (x = {rel['x']!r}, y = {rel['y']!r})"
+    if row["x"] != row["y"]:
+        return _mistake(
+            verdict,
+            "x_or_y",
+            f"{rel['method']} is a one-column method: write x = y (x = {rel['x']!r}, y = {rel['y']!r})",
         )
     # The optional keys. A misspelt value must not turn into the default without a word.
-    bad_key = None
     if rel["method"] != "pool_check" and rel.get("interval") is not None and rel["interval"] not in INTERVALS:
-        bad_key = f"interval = {rel['interval']!r} is not one of {', '.join(INTERVALS)}"
-    elif (
+        return _mistake(verdict, "interval", f"interval = {rel['interval']!r} is not one of {', '.join(INTERVALS)}")
+    if (
         rel["method"] == "pooled_se"
         and rel.get("replicate_mean") is not None
         and rel["replicate_mean"] not in REPLICATE_MEANS
     ):
-        bad_key = f"replicate_mean = {rel['replicate_mean']!r} is not one of {', '.join(REPLICATE_MEANS)}"
-    elif rel["method"] == "pool_check" and (
+        return _mistake(
+            verdict,
+            "replicate_mean",
+            f"replicate_mean = {rel['replicate_mean']!r} is not one of {', '.join(REPLICATE_MEANS)}",
+        )
+    if rel["method"] == "pool_check" and (
         isinstance(rel.get("claimed"), bool) or rel.get("claimed") not in (None, 1, 1.0)
     ):
-        bad_key = (
+        return _mistake(
+            verdict,
+            "claimed",
             f"pool_check claims that pooling is justified, claimed = 1; claimed = {rel['claimed']!r} is not accepted "
-            f"(a claim that pooling is NOT justified is not a pool_check claim)"
+            f"(a claim that pooling is NOT justified is not a pool_check claim)",
         )
-    elif rel["method"] == "pool_check" and rel.get("claimed_range") is not None:
-        bad_key = "pool_check is deterministic and takes claimed = 1, not claimed_range"
-    return verdict(UNVERIFIABLE, bad_key) if bad_key else None
+    if rel["method"] == "pool_check" and rel.get("claimed_range") is not None:
+        why = "pool_check is deterministic and takes claimed = 1, not claimed_range"
+        return _mistake(verdict, "claimed_range", why)
+    return None
 
 
 def _judge_pool_check(row: dict, info: dict, verdict: Callable[..., dict]) -> dict:
@@ -2288,12 +2304,11 @@ def _pooled(
     method, group = rel["method"], row["group"]
     protocol = rel.get("protocol")
     if protocol is not None and (not isinstance(protocol, str) or protocol not in columns_of(rows)):
-        return verdict(
-            UNVERIFIABLE,
+        return _mistake(
+            verdict,
+            "protocol",
             f"protocol = {protocol!r} is not a column of the data, so whether the groups share one protocol cannot be "
             f"checked",
-            spec_error=True,
-            spec_error_key="protocol",
         )
     pairs, info = _pooled_groups(rows, y, group, protocol)
     row |= {k: v for k, v in info.items() if k != "refused" and not k.startswith("_")}
@@ -2576,16 +2591,16 @@ def _stratified_refusal(
     xd, yd, unit = row["x_dataset"], row["y_dataset"], row["resampling_unit"]
     kT, yunit, off = row["kT"], row["y_resampling_unit"], row["offset_column"]
     # First the keys of the claim.
-    bad_key = None
     if not isinstance(kT, (int, float)) or isinstance(kT, bool) or not math.isfinite(kT) or kT <= 0:
-        bad_key = f"stratified_dF needs `kT`, a positive number in the unit of y ({rel['y']}); got {kT!r}"
-    elif xd == yd:
-        bad_key = (
+        why = f"stratified_dF needs `kT`, a positive number in the unit of y ({rel['y']}); got {kT!r}"
+        return _mistake(verdict, "kT", why)
+    if xd == yd:
+        return _mistake(
+            verdict,
+            "x_or_y",
             "stratified_dF reads the well labels and the deltas from two different datasets (frames of the end state, "
-            "and per-unit estimates of the difference between two ladders); x and y name one dataset"
+            "and per-unit estimates of the difference between two ladders); x and y name one dataset",
         )
-    if bad_key:
-        return verdict(UNVERIFIABLE, bad_key)
     # Then the tables. They need rows, and every column that the claim names. A table without rows has no columns
     # either, so its columns are not called missing.
     xrows, yrows = sets[xd]["rows"], sets[yd]["rows"]
@@ -2599,16 +2614,9 @@ def _stratified_refusal(
     if yunit and yrows and (not isinstance(yunit, str) or yunit not in columns[yd]):
         missing.append(f"{yd}.{yunit} (y_resampling_unit)")
     if missing:
-        return verdict(
-            UNVERIFIABLE, f"the data has no column {', '.join(missing)}", spec_error=True, spec_error_key="x_or_y"
-        )
+        return _mistake(verdict, "x_or_y", f"the data has no column {', '.join(missing)}")
     if off is not None and yrows and (not isinstance(off, str) or off not in columns[yd]):
-        return verdict(
-            UNVERIFIABLE,
-            f"offset = {off!r} is not a column of y's dataset ({yd})",
-            spec_error=True,
-            spec_error_key="offset",
-        )
+        return _mistake(verdict, "offset", f"offset = {off!r} is not a column of y's dataset ({yd})")
     if not xrows or not yrows:
         return verdict(
             UNVERIFIABLE, f"the data has no rows in {', '.join(d for d, r in ((xd, xrows), (yd, yrows)) if not r)}"
@@ -3353,10 +3361,7 @@ def _predicted_side(rel: dict, null: float) -> int | None:
 
     rng = rel.get("claimed_range")
     if rng is not None:
-        try:
-            lo, hi = exact(float(rng[0])), exact(float(rng[1]))
-        except (TypeError, ValueError, IndexError, KeyError):
-            return None
+        lo, hi = map(exact, rng)
         if lo == hi == null:
             return 0
         # A range that starts at the null still names a side: [0.5, 1.0] for a sign test says "more than half".
@@ -3366,7 +3371,7 @@ def _predicted_side(rel: dict, null: float) -> int | None:
             return -1
         return None
     c = rel.get("claimed")
-    if not isinstance(c, (int, float)) or isinstance(c, bool):
+    if c is None:
         return None
     c = exact(c)
     return 0 if c == null else (1 if c > null else -1)
@@ -3652,6 +3657,11 @@ def _ref(text: str, only: str | None) -> tuple[str, str]:
     return only, text
 
 
+def _is_num(val: Any) -> TypeGuard[int | float]:
+    """Whether the value is a number. Python counts True and False as numbers too, but here they are not."""
+    return isinstance(val, (int, float)) and not isinstance(val, bool)
+
+
 def _usable(v: Any) -> float | None:
     """`v` as a number, or None when it is empty, unreadable, infinite or NaN."""
     try:
@@ -3795,15 +3805,6 @@ def _range_verdict(
 
     `where` is the sentence about the interval, and `printed` are its two ends as that sentence prints them.
     """
-    # An open side is -inf or inf, because TOML has no null. NaN is refused here: every comparison with it is false, so
-    # the claim would end below as if the interval crossed an end of the range.
-    if (
-        not isinstance(rng, list)
-        or len(rng) != 2
-        or any(isinstance(x, bool) or not isinstance(x, (int, float)) or math.isnan(x) for x in rng)
-        or rng[0] > rng[1]
-    ):
-        return verdict(UNVERIFIABLE, f"claimed_range {rng!r} is not [lo, hi] with -inf or inf for an open side")
     a, b = float(rng[0]), float(rng[1])
     text = f"[{a:g}, {b:g}]"
     if a <= lo and hi <= b:
@@ -3828,29 +3829,26 @@ def _range_verdict(
     )
 
 
-def _number_refusal(rel: dict, limit: Any, verdict: Callable[..., dict]) -> dict | None:
-    """The refusal of a claim whose `claimed` or width limit is no usable number, else None.
-
-    That is a mistake in context.toml and no result. `spec_error` marks such a row, so that nobody takes its
-    `unverifiable` for an answer of the data.
-    """
-    claimed = rel["claimed"]
-    if isinstance(claimed, bool) or not isinstance(claimed, (int, float)) or not math.isfinite(claimed):
-        return verdict(
-            UNVERIFIABLE,
+def _claimed_refusal(rel: dict, verdict: Callable[..., dict]) -> dict | None:
+    """The refusal of a claim whose `claimed`, `claimed_range` or `max_ci_width` cannot be used, else None."""
+    claimed, rng, limit = rel.get("claimed"), rel.get("claimed_range"), rel.get("max_ci_width")
+    if claimed is not None and not (_is_num(claimed) and math.isfinite(claimed)):
+        return _mistake(
+            verdict,
+            "claimed",
             f"claimed = {claimed!r} is not a finite number (use `claimed_range = [lo, hi]` for an interval)",
-            spec_error=True,
-            spec_error_key="claimed",
         )
-    if limit is not None and (
-        isinstance(limit, bool) or not isinstance(limit, (int, float)) or math.isnan(limit) or limit < 0
+    if claimed is not None and rng is not None:
+        return _mistake(verdict, "claimed_range", "the claim has both `claimed` and `claimed_range`. Keep only one")
+    # An open side is -inf or inf, because TOML has no null. NaN is refused here: every comparison with it is false, so
+    # the claim would end as if the interval crossed an end of the range.
+    if rng is not None and not (
+        isinstance(rng, list) and len(rng) == 2 and all(map(_is_num, rng)) and rng[0] <= rng[1]
     ):
-        return verdict(
-            UNVERIFIABLE,
-            f"max_ci_width = {limit!r} is not a non-negative number",
-            spec_error=True,
-            spec_error_key="max_ci_width",
-        )
+        why = f"claimed_range {rng!r} is not [lo, hi] with -inf or inf for an open side"
+        return _mistake(verdict, "claimed_range", why)
+    if limit is not None and not (_is_num(limit) and limit >= 0):
+        return _mistake(verdict, "max_ci_width", f"max_ci_width = {limit!r} is not a non-negative number")
     return None
 
 
@@ -3890,9 +3888,6 @@ def _value_verdict(
     # How wide the interval may be. The claim says it, or else there may be a default for the method.
     declared = "max_ci_width" in rel
     limit = rel["max_ci_width"] if declared else default_width_limit(rel["method"])
-    refused = _number_refusal(rel, limit, verdict)
-    if refused:
-        return refused
     # The limit that was used. None says that there was none, and `claimcheck.scrutiny` looks for that.
     row["max_ci_width"] = limit
     if not (lo <= claimed <= hi):
@@ -3953,9 +3948,6 @@ def _correlation_verdict(
         return verdict(UNVERIFIABLE, "a correlation claim states neither `claimed` nor `claimed_range`")
     # How wide the interval may be. The claim says it, or else there may be a default for the method.
     limit = rel["max_ci_width"] if "max_ci_width" in rel else default_width_limit(rel["method"])
-    refused = _number_refusal(rel, limit, verdict)
-    if refused:
-        return refused
     # The limit that was used. None says that there was none, and `claimcheck.scrutiny` looks for that.
     row["max_ci_width"] = limit
     inside = lo <= raw_claimed <= hi
@@ -4304,8 +4296,9 @@ def _read_keys(
         )
         if "tie_tol" not in m.keys or not ok:
             *others, last = map(repr, TIE_TOL_METHODS)
-            return verdict(
-                UNVERIFIABLE,
+            return _mistake(
+                verdict,
+                "tie_tol",
                 f"tie_tol = {tie_tol!r} is not accepted: it must be a positive number and applies to methods "
                 f"{', '.join(others)} and {last} only (this claim's method is {rel['method']!r})",
             )
@@ -4315,15 +4308,16 @@ def _read_keys(
     n_perm = rel.get("n_perm")
     if n_perm is not None:
         if isinstance(n_perm, bool) or not isinstance(n_perm, int) or n_perm < 1:
-            return verdict(
-                UNVERIFIABLE,
+            return _mistake(
+                verdict,
+                "n_perm",
                 f"n_perm = {n_perm!r} is not accepted: it must be a whole number of permutation draws, 1 or more",
             )
         row["n_perm"] = n_perm
     fam = rel.get("family")
     if fam is not None:
         if not isinstance(fam, str) or not fam:
-            return verdict(UNVERIFIABLE, f"family = {fam!r} is not accepted: it must be a non-empty name")
+            return _mistake(verdict, "family", f"family = {fam!r} is not accepted: it must be a non-empty name")
         row["family"] = fam
 
     # `alpha`: how strongly bedroc prefers the top of the list. Its result means nothing without this number, so there
@@ -4331,8 +4325,9 @@ def _read_keys(
     if "alpha" in m.keys:
         alpha = rel.get("alpha")
         if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not math.isfinite(alpha) or alpha <= 0:
-            return verdict(
-                UNVERIFIABLE,
+            return _mistake(
+                verdict,
+                "alpha",
                 (
                     f"{rel['method']} needs `alpha = <positive number>` and none is declared"
                     if alpha is None
@@ -4354,23 +4349,26 @@ def _read_keys(
         (xd, x), (yd, y) = _ref(rel["x"], only), _ref(rel["y"], only)
         base_ref = rel.get("baseline")
         if not isinstance(base_ref, str) or not base_ref:
-            return verdict(
-                UNVERIFIABLE,
+            return _mistake(
+                verdict,
+                "baseline",
                 f'{rel["method"]} needs `baseline = "<dataset>.<column>"`, the score column `y` is '
                 f"compared against; none is declared. It is the whole claim: without it there is "
                 f"{m.difference.one} and nothing to subtract",
             )
         bd, second = _ref(base_ref, only)
         if bd != yd:
-            return verdict(
-                UNVERIFIABLE,
+            return _mistake(
+                verdict,
+                "baseline",
                 f"baseline {base_ref!r} is in dataset {bd!r} and `y` is in {yd!r}. The two scores must be "
                 f"columns of ONE table, written there by the rule that computed them: a paired difference is "
                 f"a statement about identical rows, and `join` lines up two datasets, not three",
             )
         if rel["method"] in PAIRED_DIFFERENCE_METHODS and x == y and xd == yd:
-            return verdict(
-                UNVERIFIABLE,
+            return _mistake(
+                verdict,
+                "x_or_y",
                 f"x and y are both {rel['x']!r}: the label used as its own score is an oracle, so the "
                 f"difference would be 1 minus the baseline's {m.difference.one.removeprefix('one ')} and not a "
                 f"comparison of two scores. "
@@ -4379,8 +4377,9 @@ def _read_keys(
         row["baseline"] = f"{bd}.{second}"
         row["baseline_unit"] = declared.get((bd, second), {}).get("unit")
     elif rel.get("baseline") is not None:
-        return verdict(
-            UNVERIFIABLE,
+        return _mistake(
+            verdict,
+            "baseline",
             f"`baseline` applies to the paired-difference methods "
             f"{', '.join(sorted(PAIRED_DIFFERENCE_METHODS))} only, or the paired "
             f"metric-difference methods {', '.join(sorted(PAIRED_METRIC_DIFFERENCE_METHODS))} "
@@ -4398,12 +4397,11 @@ def _read_keys(
             and 0.0 < float(p_null_raw) < 1.0
         )
         if rel["method"] != "binomial_count" or not ok_p:
-            return verdict(
-                UNVERIFIABLE,
+            return _mistake(
+                verdict,
+                "p_null",
                 f"p_null = {p_null_raw!r} is not accepted: it must be a finite number strictly in (0, 1) and "
                 f"applies to method 'binomial_count' only (this claim's method is {rel['method']!r})",
-                spec_error=True,
-                spec_error_key="p_null",
             )
 
     return _pooled_keys(rel, row, verdict) if rel["method"] in POOLED_METHODS else None
@@ -4470,9 +4468,7 @@ def _column_refusal(
     # otherwise stand in for a missing one.
     absent = [f"{d}.{c}" if row["cross_dataset"] else c for d, c in used if c not in columns[d]]
     if absent:
-        return verdict(
-            UNVERIFIABLE, f"the data has no column {', '.join(absent)}", spec_error=True, spec_error_key="x_or_y"
-        )
+        return _mistake(verdict, "x_or_y", f"the data has no column {', '.join(absent)}")
     # Each column needs a declared unit. Without it nobody can compare the result with one of their own.
     undeclared = [c for d, c in used if declared.get((d, c), {}).get("unit") is None]
     if undeclared:
@@ -4497,19 +4493,14 @@ def _column_refusal(
     unit = row["resampling_unit"]
     if unit and unit not in cols:
         if rel["method"] in POOLED_METHODS:
-            return verdict(
-                UNVERIFIABLE,
+            return _mistake(
+                verdict,
+                "group",
                 f"group column {unit!r} is not a column of the data: {rel['method']} pools the replicates within each "
                 f"{unit}, so without it there are no groups",
-                spec_error=True,
-                spec_error_key="group",
             )
-        return verdict(
-            UNVERIFIABLE,
-            f"resampling unit {unit!r} is not a column of the data. Correct the name in context.toml",
-            spec_error=True,
-            spec_error_key="resampling_unit",
-        )
+        why = f"resampling unit {unit!r} is not a column of the data. Correct the name in context.toml"
+        return _mistake(verdict, "resampling_unit", why)
     return None
 
 
@@ -4532,28 +4523,21 @@ def _adjudicate(rel: dict, root: Path, sets: dict, columns: dict, declared: dict
 
     def no_column(key: str, value: object) -> dict:
         """The refusal of a list or a table where the name of a column belongs."""
-        return verdict(
-            UNVERIFIABLE, f"{key} = {value!r} is not the name of a column", spec_error=True, spec_error_key=key
-        )
+        return _mistake(verdict, key, f"{key} = {value!r} is not the name of a column")
 
     # This is the unit of the claim or of its dataset.
     if isinstance(row["resampling_unit"], (list, dict)):
         return no_column("resampling_unit", row["resampling_unit"])
     # The method that the claim names is the one that runs. An unknown one is an error and never replaced by a default.
     if rel["method"] not in METHODS:
-        return verdict(
-            UNVERIFIABLE,
-            f"unknown method {rel['method']!r}. Known: {', '.join(sorted(METHODS))}",
-            spec_error=True,
-            spec_error_key="method",
-        )
+        return _mistake(verdict, "method", f"unknown method {rel['method']!r}. Known: {', '.join(sorted(METHODS))}")
     m = METHODS[rel["method"]]
     if rel["kind"] != m.kind:
-        return verdict(
-            UNVERIFIABLE, f"{rel['method']!r} computes a {m.kind}, but this claim declares kind {rel['kind']!r}"
-        )
-    # The keys that only some claims have, such as `tie_tol` or `baseline`.
-    refused = _read_keys(rel, row, m, declared, only, verdict)
+        why = f"{rel['method']!r} computes a {m.kind}, but this claim declares kind {rel['kind']!r}"
+        return _mistake(verdict, "kind", why)
+    # The keys that only some claims have, such as `tie_tol` or `baseline`, and then what is claimed. A mistake there
+    # is found before anything is computed, so nobody has seen a result when they correct it.
+    refused = _read_keys(rel, row, m, declared, only, verdict) or _claimed_refusal(rel, verdict)
     if refused:
         return refused
     # For a pooled method this is its `group`, which `_read_keys` has put here.
@@ -4564,12 +4548,8 @@ def _adjudicate(rel: dict, root: Path, sets: dict, columns: dict, declared: dict
     # Both datasets have to be declared.
     unknown = [d for d in (xd, yd) if d not in sets]
     if unknown:
-        return verdict(
-            UNVERIFIABLE,
-            f"no dataset with id {', '.join(repr(u) for u in unknown)}. Known: {', '.join(sorted(sets))}",
-            spec_error=True,
-            spec_error_key="dataset",
-        )
+        why = f"no dataset with id {', '.join(repr(u) for u in unknown)}. Known: {', '.join(sorted(sets))}"
+        return _mistake(verdict, "dataset", why)
 
     # This method takes x from one table and y from another and never joins them, so it goes its own way from here.
     if rel["method"] in STRATIFIED_METHODS:
@@ -4582,8 +4562,9 @@ def _adjudicate(rel: dict, root: Path, sets: dict, columns: dict, declared: dict
     else:
         key = rel.get("join")
         if not key:
-            return verdict(
-                UNVERIFIABLE,
+            return _mistake(
+                verdict,
+                "join",
                 f"{xd} and {yd} are different datasets and no `join` key is "
                 f"declared, so their rows cannot be lined up",
             )
@@ -4592,12 +4573,12 @@ def _adjudicate(rel: dict, root: Path, sets: dict, columns: dict, declared: dict
         pairs_rows, jr = join(sets[xd], sets[yd], key)
         row["join"] = jr
         if jr["refused"]:
+            if key not in columns[xd] & columns[yd]:
+                return _mistake(verdict, "join", jr["refused"])
             return verdict(UNVERIFIABLE, jr["refused"])
         clash = join_collision(columns[xd] & columns[yd], key, y, second)
         if clash:
-            return verdict(
-                UNVERIFIABLE, join_collision_message(clash[1], xd, yd), spec_error=True, spec_error_key=clash[0]
-            )
+            return _mistake(verdict, clash[0], join_collision_message(clash[1], xd, yd))
         rows, cols = joined_rows(pairs_rows, unit), columns[xd] | columns[yd]
 
     # An empty table, or a join without a match, is a fact about the data and no `spec_error` of the claim.
@@ -4607,7 +4588,7 @@ def _adjudicate(rel: dict, root: Path, sets: dict, columns: dict, declared: dict
             f"the data has no rows after joining {xd} and {yd}" if xd != yd else f"the data has no rows in {xd}",
         )
     # The columns that are compared: x, y and, for a paired difference, the one that `baseline` names.
-    used = [(xd, x), (yd, y)] + ([(yd, second)] if second else [])
+    used = [(xd, x), (yd, y)] + ([(yd, second)] if second is not None else [])
     refused = _column_refusal(rel, row, used, cols, columns, declared, verdict)
     if refused:
         return refused
@@ -4678,16 +4659,13 @@ def _link_pool_checks(out: list[dict]) -> None:
                 f"so no check is shown."
             )
         else:
-            same = (target["x"], target.get("group"), target.get("resampling_unit")) == (
-                r_["x"],
-                r_.get("group"),
-                r_.get("resampling_unit"),
-            )
+            # None for a check with a mistake in it, because it has read nothing.
+            same = None if target.get("spec_error") else all(target.get(k) == r_.get(k) for k in ("x", "group"))
             r_["pool_check_verdict"] = target["verdict"]
             r_["pool_check_same_data"] = same
             note = (
                 f" Pooling check {pid!r}: {target['verdict'].upper()} ({target['why']})"
-                + ("" if same else " [it reads a different column or group from this claim]")
+                + (" [it reads a different column or group from this claim]" if same is False else "")
                 + ". This is reported beside the estimate and does not change its verdict."
             )
         r_["why"] = r_["why"] + note
@@ -4733,7 +4711,12 @@ def check(root: Path | str) -> dict:
     ctx = read_context(root)
     if "name" not in ctx.get("project", {}):
         raise ProjectError(f"{root / 'context.toml'} has no [project] table with a `name`")
+    seen = set()
     for rel in ctx.get("relationships", []):
+        if name := rel.get("id"):
+            if not isinstance(name, str) or name in seen:
+                raise ProjectError(f"{root / 'context.toml'}: the id {name!r} is not in quotes, or two claims have it")
+            seen.add(name)
         if not isinstance(rel.get("evidence", {}), dict):
             raise ProjectError(
                 f"{root / 'context.toml'}: the `evidence` of claim {rel.get('id')!r} is not a table. "
@@ -4795,9 +4778,7 @@ def check(root: Path | str) -> dict:
         "project": ctx["project"]["name"],
         "n_spec_errors": n_spec,
         "spec_errors": [
-            {"id": r.get("id"), "key": r.get("spec_error_key"), "why": r.get("why")}
-            for r in out
-            if r.get("spec_error")
+            {"id": _label(r), "key": r.get("spec_error_key"), "why": r.get("why")} for r in out if r.get("spec_error")
         ],
         # Which version of this file and which declaration gave these verdicts: the first 16 digits of their sha256.
         "relate_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16],

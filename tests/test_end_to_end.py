@@ -61,6 +61,21 @@ def test_a_first_run_shows_both_verdicts(built):
     assert d["verdicts"] == {"agrees": 1, "refuted": 1}, d["verdicts"]
 
 
+def test_a_mistake_in_one_claim_keeps_the_verdict_on_the_other(tmp_path):
+    """`relate` ends with an error then, and Snakemake deletes the results of a job that fails."""
+    sm = snakemake_cmd()
+    if sm is None:
+        pytest.skip(why_not())
+    work = tmp_path / "example"
+    shutil.copytree(EXAMPLE, work, ignore=shutil.ignore_patterns(".*", "results"))
+    text = (work / "context.toml").read_text()
+    (work / "context.toml").write_text(text.replace('kind = "correlation"', 'kind = "corelation"', 1))
+    r = _run(*sm, "-c1", "check_claims", cwd=work)
+    assert r.returncode == 0, r.stderr[-2000:]
+    d = json.loads((work / "results/claims.json").read_text())
+    assert d["n_spec_errors"] == 1 and d["verdicts"]["unverifiable"] == 1 and len(d["verdicts"]) == 2
+
+
 def test_snakemake_recorded_the_dataset_digest_without_us_writing_one(built):
     """claimcheck writes no record of a run, because Snakemake already keeps a checksum of every input. It keeps none
     of an output. So the rule that makes croissant.json has to have the data files as inputs, or their checksums are

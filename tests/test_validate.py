@@ -9,6 +9,8 @@ import contextlib
 import io
 import json
 
+import pytest
+
 from claimcheck import validate as V
 
 
@@ -241,22 +243,7 @@ def test_the_report_goes_where_the_output_goes_when_it_is_called(tmp_path):
 # ------------------------------------------------------------------ `relate` marks such mistakes too
 
 
-def test_relate_marks_a_specification_error_and_exits_non_zero(tmp_path):
-    """For people who run `relate` and not `validate` first."""
-    from claimcheck import relate as R
-
-    d = _ctx(tmp_path, unit="cysteine")
-    got = R.check(d)
-    assert got["n_spec_errors"] == 1
-    assert got["spec_errors"][0]["key"] == "resampling_unit"
-    bad = [r for r in got["relationships"] if r.get("spec_error")]
-    assert len(bad) == 1 and bad[0]["spec_error_key"] == "resampling_unit"
-    assert bad[0]["verdict"] == "unverifiable", "the vocabulary is deliberately unchanged"
-    assert R.main([str(d), str(tmp_path / "out.json")]) == 1, "a spec error must not exit zero"
-
-
 def test_relate_exits_zero_and_flags_nothing_on_a_sound_claim(tmp_path):
-    """The same project as above, with a resampling unit that is there."""
     from claimcheck import relate as R
 
     d = _ctx(tmp_path, unit="edge_id")
@@ -266,17 +253,67 @@ def test_relate_exits_zero_and_flags_nothing_on_a_sound_claim(tmp_path):
     assert R.main([str(d), str(tmp_path / "out.json")]) == 0
 
 
-def test_an_unknown_method_is_a_specification_error_too(tmp_path):
-    """A method that does not exist is a mistake in the declaration and says nothing about the data."""
+@pytest.mark.parametrize(
+    "key, wrong",
+    [
+        ("method", {"method": "pearsom"}),
+        ("kind", {"kind": "corelation"}),
+        ("dataset", {"y": "f.b"}),
+        ("join", {"y": "e.b"}),
+        ("join", {"y": "e.b", "join": "v"}),
+        ("x_or_y", {"y": "d.bb"}),
+        ("resampling_unit", {"resampling_unit": "v"}),
+        ("claimed", {"claimed": "0.9"}),
+        ("claimed_range", {"claimed": None, "claimed_range": [0.9, 0.1]}),
+        ("claimed_range", {"claimed_range": [0.8, 1.0]}),
+        ("max_ci_width", {"max_ci_width": -1}),
+        ("tie_tol", {"tie_tol": 0.1}),
+        ("n_perm", {"n_perm": 0}),
+        ("family", {"family": 3}),
+        ("alpha", {"method": "bedroc"}),
+        ("baseline", {"baseline": "d.a"}),
+        ("x_or_y", {"method": "roc_auc_difference", "baseline": "d."}),
+        ("baseline", {"method": "roc_auc_difference"}),
+        ("baseline", {"method": "roc_auc_difference", "baseline": "e.a"}),
+        ("x_or_y", {"method": "roc_auc_difference", "baseline": "d.b", "y": "d.a"}),
+        ("event", {"kind": "value", "method": "sign_test", "event": "lower"}),
+        ("x_or_y", {"kind": "value", "method": "binomial_count"}),
+        ("p_null", {"kind": "value", "method": "binomial_count", "y": "d.a", "p_null": 2}),
+        ("x_or_y", {"kind": "value", "method": "topn_recovery", "y": "d.a"}),
+        ("group", {"kind": "value", "method": "pooled_sd", "y": "d.a"}),
+        ("resampling_unit", {"kind": "value", "method": "pooled_sd", "y": "d.a", "group": "b"}),
+        (
+            "resampling_unit",
+            {"resampling_unit": None, "kind": "value", "method": "pooled_sd", "y": "d.a", "group": "b"},
+        ),
+        ("x_or_y", {"kind": "value", "method": "pooled_sd", "group": "u"}),
+        ("interval", {"kind": "value", "method": "pooled_sd", "y": "d.a", "group": "u", "interval": "boot"}),
+        ("replicate_mean", {"kind": "value", "method": "pooled_se", "y": "d.a", "group": "u", "replicate_mean": "x"}),
+        ("claimed", {"kind": "value", "method": "pool_check", "y": "d.a", "group": "u", "claimed": 0}),
+        ("kT", {"kind": "value", "method": "stratified_dF", "y": "e.b"}),
+        ("x_or_y", {"kind": "value", "method": "stratified_dF", "kT": 0.6}),
+    ],
+)
+def test_a_mistake_in_a_claim_is_no_answer_of_the_data(tmp_path, key, wrong):
+    """`relate` names the key and ends with an error, and `validate` has found the mistake before."""
     from claimcheck import relate as R
 
-    d = _ctx(tmp_path)
-    (d / "context.toml").write_text(
-        (d / "context.toml").read_text().replace('method = "mean"', 'method = "not_a_method"')
-    )
-    got = R.check(d)
-    assert got["n_spec_errors"] == 1
-    assert got["spec_errors"][0]["key"] == "method"
+    context = '[project]\nname = "t"\n'
+    for table in "de":
+        (tmp_path / f"{table}.csv").write_text("u,a,b\n" + "".join(f"u{i // 2},{i},{i % 5}\n" for i in range(20)))
+        context += f'[[datasets]]\nid = "{table}"\norigin = "computed"\nfiles = ["{table}.csv"]\n'
+        context += 'resampling_unit = "u"\n'
+        context += "".join(f'[[variables]]\ndataset = "{table}"\nname = "{c}"\nunit = "1"\n' for c in "ab")
+    claim = {"id": "C", "x": "d.a", "y": "d.b", "kind": "correlation", "method": "pearson", "claimed": 0.9}
+    claim |= {"resampling_unit": "u"} | wrong
+    context += "[[relationships]]\n" + "".join(f"{k} = {json.dumps(v)}\n" for k, v in claim.items() if v is not None)
+    (tmp_path / "context.toml").write_text(context)
+    assert R.main([str(tmp_path), str(tmp_path / "claims.json")]) == 1
+    report = json.loads((tmp_path / "claims.json").read_text())
+    assert [(e["id"], e["key"]) for e in report["spec_errors"]] == [("C", key)]
+    assert report["relationships"][0]["verdict"] == "unverifiable" and "estimate" not in report["relationships"][0]
+    found = V.validate(tmp_path)
+    assert found["n_errors"] or (wrong == {"y": "e.b"} and found["n_warnings"]), "without a `join` it only warns"
 
 
 def test_the_sound_claims_are_still_adjudicated_beside_a_broken_one(tmp_path):
@@ -345,8 +382,10 @@ def test_the_join_column_has_to_be_in_both_tables(tmp_path):
 def test_the_unit_of_a_dataset_is_looked_up_like_that_of_a_claim(tmp_path):
     d = _ctx(tmp_path)
     text = (d / "context.toml").read_text().replace('\nresampling_unit = "edge_id"', "")
-    for unit, wrong in (("edge_id", []), ("ghost", ["resampling_unit"])):
-        with_unit = text.replace('origin = "computed"', f'origin = "computed"\nresampling_unit = "{unit}"')
+    # A pooled claim names its unit in `group` too, and a blank one is none.
+    pooled = text.replace('method = "mean"', 'method = "pooled_sd"\ngroup = "edge_id"')
+    for claim, unit, wrong in ((text, "edge_id", []), (text, "ghost", ["resampling_unit"]), (pooled, "", [])):
+        with_unit = claim.replace('origin = "computed"', f'origin = "computed"\nresampling_unit = "{unit}"')
         assert [p["key"] for p in V.validate(d, context_text=with_unit)["problems"]] == wrong
 
 

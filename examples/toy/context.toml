@@ -1,4 +1,4 @@
-# The declaration. Four kinds of block, and nothing else configures claimcheck.
+# The declaration, in four kinds of block: the project, its data, their columns, and the claims.
 
 [project]
 name = "widget_proxy"

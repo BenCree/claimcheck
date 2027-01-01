@@ -118,6 +118,14 @@ def test_a_pass_that_confirms_nothing_is_amber_in_the_table_and_on_the_card():
             assert re.findall(r"<circle [^>]*fill='([^']+)'", svg)[0] == colour
 
 
+def test_a_pool_check_that_was_not_computed_shows_the_reason():
+    """There are no criteria to draw, for example because a column has no unit."""
+    row = {"method": "pool_check", "verdict": "unverifiable", "why": "no unit declared for dG"}
+    assert "no unit declared for dG" in D._render_ci_box(row) and "POOL CHECK" not in D._render_ci_box(row)
+    assert D._plain_ruling(row) == "No 95% CI could be computed -> no unit declared for dG"
+    assert "POOL CHECK" in D._render_ci_box(row | {"pool_criteria": {"fmax": {"result": "pass"}}})
+
+
 def test_a_tick_keeps_two_decimals():
     ticks = {
         12.34: "12.34",

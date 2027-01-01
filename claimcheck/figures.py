@@ -1283,13 +1283,13 @@ def pairs_for(
     yd, y = _ref(str(claim["y"]), only)
     if xd not in sets or yd not in sets:
         return [], None, x, y
-    unit = claim.get("resampling_unit")
+    unit = str(claim.get("resampling_unit") or "")
     if xd == yd:
         rows, cols = sets[xd]["rows"], columns_of(sets[xd]["rows"])
     else:
         rel: dict[str, Any] = next((r for r in ctx.get("relationships", []) if r.get("id") == claim.get("id")), {})
         key = rel.get("join")
-        if not key:
+        if not isinstance(key, str):
             return [], None, x, y
         pr, report = join(sets[xd], sets[yd], key)
         base = str(claim.get("baseline") or "").rpartition(".")[2] or None

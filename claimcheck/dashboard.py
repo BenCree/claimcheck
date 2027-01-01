@@ -237,7 +237,7 @@ def _has_pool_criteria(row: dict[str, Any]) -> bool:
 
     A `pool_check` goes by them alone and has no interval. A `pooled_sd` or `pooled_se` has them beside its interval.
     """
-    return row.get("method") == "pool_check" or bool(row.get("pool_criteria"))
+    return bool(row.get("pool_criteria"))
 
 
 def _finite_float(val: Any) -> float | None:
@@ -386,7 +386,7 @@ def _plain_ruling(row: dict[str, Any]) -> str:
         return f"{prefix}Mistake in context.toml -> run python -m claimcheck.validate to see what to correct"
 
     # A pool check asks whether several groups scatter alike. It goes by criteria and has no interval.
-    if row.get("method") == "pool_check":
+    if row.get("method") == "pool_check" and _has_pool_criteria(row):
         if verdict == "agrees":
             return f"{prefix}Equal-variance & protocol criteria pass -> pooling across groups is justified"
         if verdict == "refuted":

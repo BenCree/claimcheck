@@ -189,8 +189,8 @@ To show the check beside the estimate, write `pool_check = "<claim id>"` in the 
 text then ends with the verdict and the reason of that check, and the result has `pool_check`, `pool_check_verdict`
 and `pool_check_same_data`. The verdict of the claim itself does not change. If there is no such claim, or it is not a
 `pool_check`, the text says so. The check should read the same column and group as the estimate. If it does not,
-`pool_check_same_data` is false and the text says that too. Give the check the `protocol` column as well, otherwise it
-does not look at it.
+`pool_check_same_data` is false and the text says that too. For a check with a mistake in it, it is null. Give the
+check the `protocol` column as well, otherwise it does not look at it.
 
 ## A worked example
 

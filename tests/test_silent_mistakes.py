@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from claimcheck import relate, validate
+from claimcheck import figures, relate, validate
 from claimcheck.datasets import DatasetError
 from claimcheck.relate import AGREES, REFUTED, UNVERIFIABLE
 
@@ -287,6 +287,7 @@ def test_a_list_where_a_column_name_belongs_is_a_specification_error(tmp_path, k
     claim = (CORR.replace('join = "mol"\n', "") if key == "join" else CORR) + "claimed = 0.1\n"
     r = one(tmp_path, tables, claim + wrong * (where == "claim"), on_last_dataset=wrong * (where == "dataset"))
     assert (r["verdict"], r["spec_error_key"]) == (UNVERIFIABLE, key) and "['mol']" in r["why"]
+    assert relate.main([str(tmp_path)]) == 1 and figures.main([str(tmp_path)]) == 0, "it stops no figure"
     assert key in {p["key"] for p in validate.validate(tmp_path)["problems"] if p["code"] == validate.ERROR}
 
 

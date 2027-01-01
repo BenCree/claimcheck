@@ -161,6 +161,14 @@ of independent units, the coverage of a join and the reason for each verdict. Bo
 [checks for simulations](bestpractices.md) that fail. The run time grows with the number of independent units more than
 with the number of claims: 7 claims took 3 s, and 22 claims over 15,501 units took 17 minutes.
 
+A claim that cannot be tested as it is written, such as one with a misspelt method or two tables without a `join`, is
+listed as a specification error, has `spec_error` in the JSON, and ends the command with exit status 1. Two claims with
+the same `id`, or an `id` without quotes, stop it at once. `relate` does not see every mistake, so run `validate` too,
+which also finds a misspelt key and a claim without a number.
+
+In a rule of your own, write `python -m claimcheck.relate . {output} || test -s {output}`. Otherwise Snakemake deletes
+the verdicts on all your claims when one of them has a mistake in it.
+
 The bootstrap draws the units that you name in `resampling_unit`, and claimcheck never guesses them. A unit is
 whatever your rows are independent across: a compound, a batch, a replica. Drawing single rows takes the rows as
 independent, and they usually are not. In the example, 200 rows come from 160 compounds, and drawing rows makes the
@@ -1285,7 +1293,7 @@ One block per claim to check.
 | `method` | yes | one of the [methods](#methods), and the declared one is the one that runs |
 | `claimed` | this or `claimed_range` | the value somebody asserted |
 | `claimed_range` | this or `claimed` | `[lo, hi]`, with `-inf` or `inf` for an open side. The claim agrees when the whole interval lies inside the range, is refuted when all of it lies outside, and is `unverifiable` when it crosses a bound |
-| `id` | no | the claim's name in the output and in the names of its figures |
+| `id` | no | the claim's name in the output and in the names of its figures. No two claims may have the same one. Without one the claim has no line in `verdicts.jsonl`, so an edit gets no `changed_claim` warning |
 | `level` | no | what the data are, instead of the dataset's `level`. The verdicts are counted for each level |
 | `join` | when `x` and `y` are in different datasets | a column in both that identifies a row; duplicates are refused. The column read as `y` (or `baseline`) must not also be a column of `x`'s dataset |
 | `resampling_unit` | recommended | overrides the dataset's |

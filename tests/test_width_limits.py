@@ -13,6 +13,7 @@ import pytest
 
 from claimcheck.relate import AGREES, ESTIMATORS, METHOD_RANGE, REFUTED, UNVERIFIABLE, check, default_width_limit
 from claimcheck.scrutiny import CANNOT_FAIL, NO_WIDTH_LIMIT, scrutinise
+from claimcheck.validate import validate
 
 
 def adjudicate(tmp_path: Path, cols: dict[str, list], *claims: str) -> tuple[list[dict], list[tuple[str, str]]]:
@@ -50,15 +51,15 @@ def test_three_numbers_that_hold_three_contradictory_claims_say_so(tmp_path):
     assert all(words in w["why"] for words in ("claimed 0.0 lies in [-9, 12]", "max_ci_width", "claimed_range"))
 
 
-@pytest.mark.parametrize("limit, verdict", [(20.9, UNVERIFIABLE), (21.0, AGREES), (21.1, AGREES)])
+@pytest.mark.parametrize("limit, verdict", [(0, UNVERIFIABLE), (20.9, UNVERIFIABLE), (21.0, AGREES), (21.1, AGREES)])
 def test_a_declared_limit_decides_a_value_claim_at_its_own_width(tmp_path, limit, verdict):
     """The interval for the mean of -9, 1 and 12 is [-9, 12], which is exactly 21 wide. The limit is the
-    widest interval that still agrees."""
+    widest interval that still agrees. With 0 the result has to be exact."""
     (r,), warned = adjudicate(tmp_path, THREE, mean(f"claimed = 0.0\nmax_ci_width = {limit}"))
     assert (r["ci_lo"], r["ci_hi"]) == (-9.0, 12.0) and r["verdict"] == verdict and r["max_ci_width"] == limit, r[
         "why"
     ]
-    assert warned == []
+    assert warned == [] and not [p for p in validate(tmp_path)["problems"] if p["key"] == "max_ci_width"]
 
 
 @pytest.mark.parametrize("limit, verdict", [(0.6, AGREES), (0.59, UNVERIFIABLE)])

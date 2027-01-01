@@ -284,12 +284,12 @@ def test_a_list_in_a_family_key_is_said_in_the_family_verdict(tmp_path, wrong):
     assert [p["claim"] for p in warned] == ["A"] and warned[0]["code"] == "warning"
 
 
-def test_a_claimed_range_that_is_a_table_names_no_side(tmp_path):
-    """The null of its family is rejected, so the family verdict asks which side the claim predicts."""
+def test_a_claimed_range_that_is_a_table_gets_no_family_verdict(tmp_path):
+    """It is a mistake in the claim, so nothing is computed for it."""
     family = 'family = "f"\nclaimed_family_alpha = 0.05\n'
     wrong = corr("A", "f0", 0.9, family).replace("claimed = 0.9", "claimed_range = {lo = 0.5, hi = 1.0}")
     a = rows_by_id(project(tmp_path, screen(n_null=1), wrong + corr("B", "f1", 0, family)))["A"]
-    assert a["family_verdict"] == UNVERIFIABLE and "does not predict a side" in a["family_why"]
+    assert a["spec_error"] and a["family_verdict"] == UNVERIFIABLE and "no p value" in a["family_why"]
 
 
 def test_family_method_maxT_decides_when_declared(tmp_path):

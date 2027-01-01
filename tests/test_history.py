@@ -113,6 +113,13 @@ def test_a_claim_that_showed_no_estimate_may_still_be_repaired(project):
     assert _judge(project, ("claimed = 5.0", "claimed = 4.0"))[:2] == (["refuted"], [])
 
 
+def test_a_mistake_that_is_corrected_is_no_change_of_the_claim(project):
+    """`relate` asks for the correction, and it shows no result before."""
+    (project / "context.toml").write_text(CONTEXT.replace("claimed = 5.0", "claimed_range = [9.0, 4.0]"))
+    assert relate.main([str(project)]) == 1
+    assert _judge(project, ("claimed = 5.0", "claimed_range = [4.0, 9.0]"))[:2] == (["refuted"], [])
+
+
 def test_a_damaged_record_is_named_and_does_not_stop_the_verdicts(project, capsys):
     """It is a tracked file that two branches add to, so a merge may leave its markers in it."""
     (project / history.FILE).write_text("<<<<<<< HEAD\n")

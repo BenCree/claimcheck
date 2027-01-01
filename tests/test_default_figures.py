@@ -136,8 +136,10 @@ def test_the_shared_rule_runs_figures_but_does_not_declare_the_directory():
 
 
 def test_the_screening_methods_each_get_a_figure(tmp_path):
-    """One claim for each of three ways to judge a ranking of compounds, and a `bedroc` claim without its `alpha`,
-    which has no estimate to draw."""
+    """One claim for each of three ways to judge a ranking of compounds, and a `bedroc` claim without its `alpha`.
+
+    That one is a mistake, so `relate` ends with 1 and there is no estimate to draw.
+    """
     pytest.importorskip("matplotlib")
     import random
 
@@ -165,7 +167,7 @@ def test_the_screening_methods_each_get_a_figure(tmp_path):
         + head
         + 'id = "top20"\ny = "d.in_top20"\nkind = "value"\nmethod = "topn_recovery"\nclaimed_range = [0.0, 1.0]\n'
     )
-    assert relate_main([str(tmp_path), str(tmp_path / "results" / "claims.json")]) == 0
+    assert relate_main([str(tmp_path), str(tmp_path / "results" / "claims.json")]) == 1
     verdicts = {r["id"]: r for r in json.loads((tmp_path / "results" / "claims.json").read_text())["relationships"]}
     assert verdicts["bedroc_no_alpha"]["verdict"] == "unverifiable" and verdicts["top20"]["n_shortlist"] == 20
     assert verdicts["bedroc20"]["alpha"] == 20.0 and verdicts["top20"]["n_actives"] == 9

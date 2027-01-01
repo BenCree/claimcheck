@@ -52,6 +52,7 @@ from claimcheck.relate import (
     STRATIFIED_METHODS,
     TIE_TOL_METHODS,
     _family_rule,
+    _is_num,
     declared_unit,
     join_collision,
     join_collision_message,
@@ -175,11 +176,6 @@ def _misspelt(where: str, found: list[tuple[str, str]]) -> list[Problem]:
         )
         for key, meant in found
     ]
-
-
-def _is_num(val: Any) -> TypeGuard[int | float]:
-    """Whether the value is a number. Python counts True and False as numbers too, but here they are not."""
-    return isinstance(val, (int, float)) and not isinstance(val, bool)
 
 
 def _nonempty_str(val: Any) -> TypeGuard[str]:
@@ -462,8 +458,8 @@ def _validate_claimed_fields(cid: str, rel: dict, method: str | None, problems: 
 
     # The widest confidence interval with which a claimed number may still agree. A claimed range does not use it.
     limit = rel.get("max_ci_width")
-    if limit is not None and (not _is_num(limit) or not math.isfinite(float(limit)) or float(limit) <= 0):
-        problems.append(_error(cid, "max_ci_width", f"`max_ci_width` must be a finite positive number, got {limit!r}"))
+    if limit is not None and (not _is_num(limit) or not math.isfinite(float(limit)) or float(limit) < 0):
+        problems.append(_error(cid, "max_ci_width", f"`max_ci_width` must be finite and not negative, got {limit!r}"))
 
     # The same levels as for a dataset.
     level = rel.get("level")
@@ -481,7 +477,7 @@ def _validate_method_specific(
     bref: tuple[str, str] | None,
     problems: list[Problem],
 ) -> None:
-    """Check the keys that only one method or a few have: the needed ones are there, and each has a value that fits.
+    """Check the keys that not every claim has: the needed ones are there, and each has a value that fits.
 
     Each block below stands for itself, so a new method with a key of its own gets a new block. `xref`, `yref` and
     `bref` are the dataset and the column of `x`, `y` and `baseline`, or None where that is not clear. What each key
@@ -736,6 +732,13 @@ def _validate_method_specific(
                     detail=f"tie_tol must be a positive number on method {', '.join(others)} or {last}",
                 )
             )
+
+    # How often the values are shuffled for the p value, and which claims are corrected together with this one.
+    n_perm, family = rel.get("n_perm"), rel.get("family")
+    if n_perm is not None and not _is_pos_int(n_perm):
+        problems.append(_error(cid, "n_perm", f"n_perm must be a whole number, 1 or more, got {n_perm!r}"))
+    if family is not None and (not isinstance(family, str) or not family):
+        problems.append(_error(cid, "family", f"family must be a name, got {family!r}"))
 
 
 def _untested(rels: list[Any], only: str | None) -> list[dict[str, Any]]:
@@ -1087,8 +1090,12 @@ def _claim_problems(
     problems += found
     _validate_claimed_fields(cid, rel, method, problems)
     xref, yref, bref = (_resolve_ref(rel.get(key), only) for key in COLUMN_KEYS)
+    # A claim without a `resampling_unit` takes the one of its dataset.
+    named = _datasets_named(rel, only)
+    x_spec, y_spec = (specs.get(named.get(key, ""), {}) for key in ("x", "y"))
+    unit = declared_unit(rel, x_spec, y_spec) or None
     if method is not None:
-        _validate_method_specific(cid, rel, method, xref, yref, bref, problems)
+        _validate_method_specific(cid, {**rel, "resampling_unit": unit}, method, xref, yref, bref, problems)
 
     # A claim over two tables needs `join`. Only `stratified_dF` reads two tables without lining them up.
     if xref is not None and yref is not None and xref[0] != yref[0] and method not in STRATIFIED_METHODS:
@@ -1101,15 +1108,12 @@ def _claim_problems(
     problems += _missing_units(cid, refs, specs, info, declared)
 
     # Do the columns exist? `x`, `y` and `baseline` say themselves which table to look in.
-    named = _datasets_named(rel, only)
     for key in COLUMN_KEYS:
         text = rel.get(key)
         if isinstance(text, str) and text:
             problems += _column_problems(cid, key, text, named.get(key), specs, info)
-    # The other keys name a column alone. A claim without a `resampling_unit` takes the one of its dataset.
-    columns = {key: rel.get(key) for key in UNIT_KEYS}
-    x_spec, y_spec = (specs.get(named.get(key, ""), {}) for key in ("x", "y"))
-    columns["resampling_unit"] = declared_unit(rel, x_spec, y_spec)
+    # The other keys name a column alone.
+    columns = {key: rel.get(key) for key in UNIT_KEYS} | {"resampling_unit": unit}
     # Any table of the claim may have such a column, and if the claim names no table, all are searched. But
     # `stratified_dF` does not join its two tables, so there each key belongs to one of them.
     only_in = {"y_resampling_unit": "y", "offset": "y"}

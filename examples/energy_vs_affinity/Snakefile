@@ -20,7 +20,8 @@ rule all:
         "results/dcat.ttl",
 
 
-# Check the claims. Everything below reads these verdicts.
+# Check the claims. Everything below reads these verdicts. If one claim has a mistake in it, `relate` ends with an error
+# after it has written the verdicts of all, and Snakemake would delete them. So `test -s` looks whether they are there.
 rule check_claims:
     input:
         data="data/energies.csv",
@@ -31,7 +32,7 @@ rule check_claims:
     params:
         py=PY,
     shell:
-        "{params.py} -m claimcheck.relate . {output}"
+        "{params.py} -m claimcheck.relate . {output} || test -s {output}"
 
 
 # What else is in doubt, now that a claim was refuted.

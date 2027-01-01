@@ -1093,6 +1093,13 @@ def test_a_link_to_a_missing_or_wrong_claim_is_said_not_silently_dropped(tmp_pat
         rid="SD",
     )
     assert other_col["pool_check_same_data"] is False and "reads a different column or group" in other_col["why"]
+    mistaken = one(
+        fresh(tmp_path, "m"),
+        d,
+        rel("SD", "pooled_sd", rng=[0.0, 1.0], extra='pool_check = "PC"\n') + check_rel(claimed=0),
+        rid="SD",
+    )
+    assert mistaken["pool_check_same_data"] is None and "a different column" not in mistaken["why"]
 
 
 def test_default_figures_draw_a_pool_check_claim(tmp_path):
